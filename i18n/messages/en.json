@@ -4389,6 +4389,20 @@
             "fix": "That row’s grade was not saved — the reason is shown under it (e.g. above the question’s maximum). The others were saved: fix it and click “Save grades & feedback” again."
           }
         ]
+      },
+      "integrity": {
+        "title": "Assessment integrity (optional companion)",
+        "description": "Records integrity signals during quizzes and shows them next to each answer in the grading assistant.",
+        "honest": "Signals are counts and times: how much of an answer was pasted, when the student left the page and whether text appeared without typing. No camera, screen, microphone or AI detector, and nothing leaves your Moodle. Signals are not proof: the teacher reviews and decides. For high-stakes exams, also use Safe Exam Browser, which ships with Moodle.",
+        "download": "Assessment integrity plugin",
+        "stepsTitle": "How to install and use",
+        "steps": [
+          "Download the file and install it in Site administration → Plugins → Install plugins, like the grading assistant. No Tutoria key or settings needed.",
+          "In each quiz you want to follow, open Settings → Assessment integrity (Tutoria) and tick “Record integrity signals”.",
+          "Students see a notice before they start and must tick “I am aware”.",
+          "When grading, signals appear in the grading assistant window, on the attempt review and on the “View integrity signals” page on the quiz screen.",
+          "Adjust the “Worth a look” thresholds, retention (180 days by default) and whether students see their own signals in Site administration → Plugins → Assessment integrity."
+        ]
       }
     }
   },

@@ -18,7 +18,7 @@ export interface AvaPlugin {
   guide?: string;
 }
 
-export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading', AvaPlugin> = {
+export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading' | 'integrity', AvaPlugin> = {
   activity: {
     file: '/downloads/tutoria-plugin.zip',
     version: '1.0.0',
@@ -35,11 +35,21 @@ export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading', AvaPlugin> = 
   // root folder is `tutoria/`; Moodle installs it to mod/quiz/report/tutoria.
   grading: {
     file: '/downloads/quiz-tutoria.zip',
-    version: '1.3.0',
-    updatedAt: '2026-10-02',
-    size: '39 KB',
+    version: '1.5.0',
+    updatedAt: '2026-11-25',
+    size: '71 KB',
     // pt-BR only. The plugin's in-page help links here too
     // (quiz_tutoria report.php GUIDE_URL) — keep the path stable.
     guide: '/downloads/guia-assistente-de-correcao.pdf',
+  },
+  // Integridade nas Avaliações — Moodle quiz access rule (quizaccess_integridade).
+  // Optional companion: records integrity signals during quizzes and shows them
+  // in the grading assistant. The ZIP's root folder is `integridade/`; Moodle
+  // installs it to mod/quiz/accessrule/integridade.
+  integrity: {
+    file: '/downloads/quizaccess-integridade.zip',
+    version: '1.0.0',
+    updatedAt: '2026-11-25',
+    size: '38 KB',
   },
 };

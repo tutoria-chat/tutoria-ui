@@ -4711,6 +4711,20 @@
             "fix": "La nota de esa fila no se guardó — el motivo aparece debajo (por ejemplo, supera el valor de la pregunta). Las demás ya se guardaron: corrígela y haz clic en “Save grades & feedback” de nuevo."
           }
         ]
+      },
+      "integrity": {
+        "title": "Integridad en las evaluaciones (complemento opcional)",
+        "description": "Registra señales de integridad durante los cuestionarios y las muestra junto a cada respuesta en el Asistente de corrección.",
+        "honest": "Las señales son conteos y horarios: cuánto de la respuesta se pegó, cuándo el estudiante salió de la página y si apareció texto sin escribir. Sin cámara, pantalla, micrófono ni detector de IA, y nada sale de tu Moodle. Las señales no son prueba: el profesor revisa y decide. Para exámenes de alto peso, usa también Safe Exam Browser, que viene con Moodle.",
+        "download": "Plugin Integridad en las evaluaciones",
+        "stepsTitle": "Cómo instalar y usar",
+        "steps": [
+          "Descarga el archivo e instálalo en Administración del sitio → Extensiones → Instalar extensiones, como el Asistente de corrección. No necesita clave ni configuración de Tutoria.",
+          "En cada cuestionario que quieras seguir, abre Configuración → “Assessment integrity (Tutoria)” y marca “Record integrity signals” (el plugin está en inglés y portugués).",
+          "El estudiante ve un aviso antes de empezar y debe marcar “I am aware”.",
+          "Al corregir, las señales aparecen en la ventana del Asistente de corrección, en la revisión del intento y en la página “View integrity signals”, en la pantalla del cuestionario.",
+          "Ajusta los límites de la etiqueta “Worth a look”, el plazo de guarda (180 días por defecto) y si el estudiante ve sus propias señales en Administración del sitio → Extensiones → Assessment integrity."
+        ]
       }
     }
   },
