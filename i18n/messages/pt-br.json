@@ -173,7 +173,8 @@
       "majorsHelp": "Graduações a que esta disciplina pertence. O tutor usa isso para responder a que curso/graduação a disciplina se refere.",
       "durationLabel": "Duração da disciplina",
       "durationHelp": "O prazo começa quando o primeiro estudante é cadastrado. Quando termina, os professores recebem um aviso e, 7 dias depois, os estudantes são removidos da disciplina (as contas deles continuam). Dá para pausar ou adiar na página da disciplina.",
-      "durationRequired": "Escolha a duração da disciplina"
+      "durationRequired": "Escolha a duração da disciplina",
+      "externalCourseIdInvalid": "Não encontramos um número de disciplina. Digite o ID (ex.: 12345) ou cole o link da disciplina."
     },
     "edit": {
       "title": "Editar Disciplina",
@@ -5339,7 +5340,10 @@
         "institutionId": "ID da instituição",
         "institutionIdHint": "Cole no campo “ID da instituição”.",
         "key": "Chave da API",
-        "noInstitution": "Selecione uma instituição no seletor do topo da página para ver o ID e gerar a chave."
+        "noInstitution": "Sua conta não está ligada a uma instituição. Fale com a equipe Tutoria para ver o ID e gerar a chave.",
+        "pickInstitution": "Instituição",
+        "pickInstitutionPlaceholder": "Escolha a instituição",
+        "pickInstitutionFirst": "Escolha a instituição acima para ver o ID e gerar a chave."
       },
       "keys": {
         "askManager": "A chave é gerada pelo gestor da instituição nesta mesma página. Peça para ele gerar uma e enviá-la ao administrador do Moodle.",

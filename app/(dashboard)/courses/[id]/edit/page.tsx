@@ -40,6 +40,9 @@ export default function EditCoursePage() {
     externalCourseId: null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // What the user typed in "ID da Disciplina na Plataforma" (an id or a URL);
+  // parsed into formData.externalCourseId when they leave the field and on save.
+  const [externalIdText, setExternalIdText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [majors, setMajors] = useState<Major[]>([]);
@@ -76,6 +79,7 @@ export default function EditCoursePage() {
         durationMonths: data.durationMonths ?? null,
       };
       setFormData(initialData);
+      setExternalIdText(data.externalCourseId ? String(data.externalCourseId) : '');
       setOriginalFormData(initialData);
       // Pre-select the course's current majors
       const currentMajorIds = (data.majors ?? []).map(m => String(m.id));
@@ -132,6 +136,11 @@ export default function EditCoursePage() {
       newErrors.code = tForm('codeRequired');
     }
 
+    const parsedExternalId = parseExternalCourseId(externalIdText);
+    if (parsedExternalId && !/^\d+$/.test(parsedExternalId)) {
+      newErrors.externalCourseId = tForm('externalCourseIdInvalid');
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -145,7 +154,12 @@ export default function EditCoursePage() {
 
     setIsLoading(true);
     try {
-      await apiClient.updateCourse(courseId, { ...formData, majorIds: selectedMajorIds.map(Number) });
+      const parsedExternalId = parseExternalCourseId(externalIdText);
+      await apiClient.updateCourse(courseId, {
+        ...formData,
+        externalCourseId: /^\d+$/.test(parsedExternalId) ? parseInt(parsedExternalId, 10) : null,
+        majorIds: selectedMajorIds.map(Number),
+      });
       router.push(`/courses/${courseId}`);
     } catch (error) {
       console.error('Failed to update course:', error);
@@ -270,17 +284,31 @@ export default function EditCoursePage() {
                   <Input
                     id="externalCourseId"
                     type="text"
-                    value={formData.externalCourseId?.toString() ?? ''}
+                    value={externalIdText}
                     onChange={(e) => {
-                      const parsed = parseExternalCourseId(e.target.value);
+                      const raw = e.target.value;
+                      setExternalIdText(raw);
+                      // Plain numbers update right away (so "Salvar" enables); URLs on blur.
+                      const parsed = parseExternalCourseId(raw);
+                      if (parsed === '' || /^\d+$/.test(raw.trim())) {
+                        setFormData(prev => ({ ...prev, externalCourseId: parsed ? parseInt(parsed, 10) : null }));
+                      }
+                      if (errors.externalCourseId) setErrors(prev => ({ ...prev, externalCourseId: '' }));
+                    }}
+                    onBlur={() => {
+                      const parsed = parseExternalCourseId(externalIdText);
+                      setExternalIdText(parsed);
                       setFormData(prev => ({
                         ...prev,
-                        externalCourseId: parsed ? parseInt(parsed, 10) : null,
+                        externalCourseId: /^\d+$/.test(parsed) ? parseInt(parsed, 10) : null,
                       }));
                     }}
                     placeholder={tForm('externalCourseIdPlaceholder')}
                   />
                   <p className="text-xs text-muted-foreground mt-1">{tForm('externalCourseIdHelp')}</p>
+                  {errors.externalCourseId && (
+                    <p className="text-sm text-destructive mt-1">{errors.externalCourseId}</p>
+                  )}
                 </div>
               )}
 

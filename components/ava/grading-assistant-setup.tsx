@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CopyField } from '@/components/ui/copy-field';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -27,6 +28,7 @@ import { apiClient, API_CONFIG } from '@/lib/api';
 import { AVA_PLUGINS } from '@/lib/ava-plugins';
 import { formatDateShort } from '@/lib/utils';
 import type {
+  University,
   CreatedUniversityApiKey,
   UniversityApiKey,
   UniversityApiKeySetupInfo,
@@ -42,7 +44,18 @@ export function GradingAssistantSetup() {
   const t = useTranslations('ava.grading');
   const tAva = useTranslations('ava');
   const { user } = useAuth();
-  const universityId = user?.universityId ?? null;
+  // A super_admin has no institution of their own: they pick which one to set up.
+  const isSuperAdmin = user?.userType === 'super_admin';
+  const [universities, setUniversities] = useState<University[]>([]);
+  const [pickedUniversityId, setPickedUniversityId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isSuperAdmin || user?.universityId) return;
+    apiClient.getUniversities({ size: 1000 })
+      .then((response) => setUniversities(response.items))
+      .catch(() => setUniversities([]));
+  }, [isSuperAdmin, user?.universityId]);
+  const universityId = user?.universityId ?? pickedUniversityId;
+  const noInstitutionText = isSuperAdmin ? t('values.pickInstitutionFirst') : t('values.noInstitution');
   const plugin = AVA_PLUGINS.grading;
 
   const integrity = AVA_PLUGINS.integrity;
@@ -124,6 +137,29 @@ export function GradingAssistantSetup() {
 
             <CopyField label={t('values.url')} value={API_CONFIG.baseURL} hint={t('values.urlHint')} />
 
+            {isSuperAdmin && !user?.universityId && (
+              <div className="space-y-1.5">
+                <Label htmlFor="grading-institution" className="text-xs text-muted-foreground">
+                  {t('values.pickInstitution')}
+                </Label>
+                <Select
+                  value={pickedUniversityId ? String(pickedUniversityId) : undefined}
+                  onValueChange={(v) => setPickedUniversityId(Number(v))}
+                >
+                  <SelectTrigger id="grading-institution" className="w-full sm:w-80">
+                    <SelectValue placeholder={t('values.pickInstitutionPlaceholder')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {universities.map((u) => (
+                      <SelectItem key={u.id} value={String(u.id)}>
+                        {u.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             {universityId ? (
               <CopyField
                 label={t('values.institutionId')}
@@ -132,7 +168,7 @@ export function GradingAssistantSetup() {
               />
             ) : (
               <p className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
-                {t('values.noInstitution')}
+                {noInstitutionText}
               </p>
             )}
 
@@ -147,10 +183,10 @@ export function GradingAssistantSetup() {
                 }
               >
                 {universityId ? (
-                  <KeyManager universityId={universityId} />
+                  <KeyManager key={universityId} universityId={universityId} />
                 ) : (
                   <p className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
-                    {t('values.noInstitution')}
+                    {noInstitutionText}
                   </p>
                 )}
               </AdminOnly>

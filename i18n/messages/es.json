@@ -173,7 +173,8 @@
       "majorsHelp": "Carreras a las que pertenece este curso. El tutor lo usa para responder a qué carrera pertenece el curso.",
       "durationLabel": "Duración del curso",
       "durationHelp": "El plazo empieza cuando se registra el primer estudiante. Al terminar, los profesores reciben un aviso y, 7 días después, los estudiantes salen del curso (sus cuentas se mantienen). Puedes pausarlo o aplazarlo en la página del curso.",
-      "durationRequired": "Elige la duración del curso"
+      "durationRequired": "Elige la duración del curso",
+      "externalCourseIdInvalid": "No encontramos un número de asignatura. Escribe el ID (ej.: 12345) o pega el enlace de la asignatura."
     },
     "edit": {
       "title": "Editar Curso",
@@ -4629,7 +4630,10 @@
         "institutionId": "ID de la institución",
         "institutionIdHint": "Pégalo en el campo “Institution ID”.",
         "key": "Clave de la API",
-        "noInstitution": "Selecciona una institución en el selector de la parte superior para ver su ID y generar la clave."
+        "noInstitution": "Tu cuenta no está vinculada a una institución. Habla con el equipo de Tutoria para ver el ID y generar la clave.",
+        "pickInstitution": "Institución",
+        "pickInstitutionPlaceholder": "Elige la institución",
+        "pickInstitutionFirst": "Elige la institución arriba para ver su ID y generar la clave."
       },
       "keys": {
         "askManager": "La clave la genera el gestor de la institución en esta misma página. Pídele que genere una y la envíe al administrador de Moodle.",

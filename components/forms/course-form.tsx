@@ -153,6 +153,8 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
     if (!formData.universityId) newErrors.universityId = t('universityRequired');
     if (enableEnem && !enemArea) newErrors.enemArea = t('enemAreaRequired');
     if (isCreateMode && !durationMonths) newErrors.durationMonths = t('durationRequired');
+    const parsedExternalId = parseExternalCourseId(formData.externalCourseId);
+    if (parsedExternalId && !/^\d+$/.test(parsedExternalId)) newErrors.externalCourseId = t('externalCourseIdInvalid');
 
     setErrors(newErrors);
 
@@ -173,7 +175,9 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
         code: formData.code.trim(),
         description: formData.description.trim() || undefined,
         universityId: Number(formData.universityId),
-        externalCourseId: formData.externalCourseId ? parseInt(formData.externalCourseId, 10) : null,
+        externalCourseId: /^\d+$/.test(parseExternalCourseId(formData.externalCourseId))
+          ? parseInt(parseExternalCourseId(formData.externalCourseId), 10)
+          : null,
         titleTracks: titleTracks.length > 0 ? titleTracks.join(',') : '',
         enableEnem,
         enemArea: enableEnem ? (enemArea || null) : null,
@@ -198,10 +202,15 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
     if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
   };
 
+  // Keep exactly what the user types (parsing on every keystroke broke typing a
+  // URL); parse when they leave the field and again on submit.
   const handleExternalCourseIdChange = (raw: string) => {
-    const parsed = parseExternalCourseId(raw);
-    setFormData(prev => ({ ...prev, externalCourseId: parsed }));
+    setFormData(prev => ({ ...prev, externalCourseId: raw }));
     if (errors.externalCourseId) setErrors(prev => ({ ...prev, externalCourseId: '' }));
+  };
+
+  const handleExternalCourseIdBlur = () => {
+    setFormData(prev => ({ ...prev, externalCourseId: parseExternalCourseId(prev.externalCourseId) }));
   };
 
   return (
@@ -323,6 +332,7 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
                   placeholder={t('externalCourseIdPlaceholder')}
                   value={formData.externalCourseId}
                   onChange={(e) => handleExternalCourseIdChange(e.target.value)}
+                  onBlur={handleExternalCourseIdBlur}
                   disabled={isLoading}
                   className={errors.externalCourseId ? 'border-destructive' : ''}
                 />
