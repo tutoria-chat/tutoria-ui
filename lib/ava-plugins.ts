@@ -48,8 +48,8 @@ export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading' | 'integrity',
   // installs it to mod/quiz/accessrule/integridade.
   integrity: {
     file: '/downloads/quizaccess-integridade.zip',
-    version: '1.0.1',
+    version: '1.1.0',
     updatedAt: '2026-12-01',
-    size: '37 KB',
+    size: '52 KB',
   },
 };

@@ -5429,12 +5429,12 @@
       "integrity": {
         "title": "Integridade nas Avaliações (complemento opcional)",
         "description": "Registra sinais de integridade durante os questionários e mostra ao lado de cada resposta no Assistente de Correção.",
-        "honest": "Os sinais são contagens e horários: quanto da resposta foi colado, quando o aluno saiu da página e se algum texto apareceu sem digitação. Não há câmera, tela, microfone nem detector de IA, e nada sai do seu Moodle. Sinais não são prova: o professor revisa e decide. Para provas de alto peso, use também o Safe Exam Browser, que já vem no Moodle.",
+        "honest": "Os sinais são contagens e horários: quanto da resposta foi colado, quando o aluno saiu da página e se algum texto apareceu sem digitação. Não há câmera, tela, microfone nem detector de texto escrito por IA, e nada sai do seu Moodle. Opcionalmente, cada questionário pode verificar extensões de IA conhecidas no navegador (como Claude in Chrome), só registrando ou impedindo a tentativa enquanto estiverem ativas. Funciona no Chrome, Edge e afins, não no Firefox nem no Safari, e outro navegador ou aparelho contorna a verificação. Sinais não são prova: o professor revisa e decide. Para provas de alto peso, use também o Safe Exam Browser, que já vem no Moodle.",
         "download": "Plugin Integridade nas Avaliações",
         "stepsTitle": "Como instalar e usar",
         "steps": [
           "Baixe o arquivo e instale em Administração do site → Plugins → Instalar plugins, como o Assistente de Correção. Não precisa de chave nem configuração da Tutoria.",
-          "Em cada questionário que quiser acompanhar, abra Configurações → Integridade nas Avaliações (Tutoria) e marque “Registrar sinais de integridade”.",
+          "Em cada questionário que quiser acompanhar, abra Configurações → Integridade nas Avaliações (Tutoria) e marque “Registrar sinais de integridade”. Em “Extensões de IA no navegador”, escolha se quer só registrar ou impedir a tentativa; alunos que usam uma extensão como tecnologia assistiva podem ser dispensados ali mesmo.",
           "O aluno vê um aviso antes de começar e precisa marcar “Estou ciente”.",
           "Ao corrigir, os sinais aparecem na janela do Assistente de Correção, na revisão da tentativa e na página “Ver sinais de integridade”, na tela do questionário.",
           "Ajuste os limites do rótulo “Vale conferir”, o prazo de guarda (180 dias por padrão) e se o aluno vê os próprios sinais em Administração do site → Plugins → Integridade nas Avaliações."
