@@ -18,17 +18,16 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Combobox } from '@/components/ui/combobox';
 import { CopyField } from '@/components/ui/copy-field';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 import { AdminOnly } from '@/components/auth/role-guard';
 import { useAuth } from '@/components/auth/auth-provider';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { apiClient, API_CONFIG } from '@/lib/api';
 import { AVA_PLUGINS } from '@/lib/ava-plugins';
 import { formatDateShort } from '@/lib/utils';
 import type {
-  University,
   CreatedUniversityApiKey,
   UniversityApiKey,
   UniversityApiKeySetupInfo,
@@ -46,14 +45,8 @@ export function GradingAssistantSetup() {
   const { user } = useAuth();
   // A super_admin has no institution of their own: they pick which one to set up.
   const isSuperAdmin = user?.userType === 'super_admin';
-  const [universities, setUniversities] = useState<University[]>([]);
+  // Picked from a server-searched, paginated list (the API caps a page at 100).
   const [pickedUniversityId, setPickedUniversityId] = useState<number | null>(null);
-  useEffect(() => {
-    if (!isSuperAdmin || user?.universityId) return;
-    apiClient.getUniversities({ size: 1000 })
-      .then((response) => setUniversities(response.items))
-      .catch(() => setUniversities([]));
-  }, [isSuperAdmin, user?.universityId]);
   const universityId = user?.universityId ?? pickedUniversityId;
   const noInstitutionText = isSuperAdmin ? t('values.pickInstitutionFirst') : t('values.noInstitution');
   const plugin = AVA_PLUGINS.grading;
@@ -142,10 +135,9 @@ export function GradingAssistantSetup() {
                 <Label htmlFor="grading-institution" className="text-xs text-muted-foreground">
                   {t('values.pickInstitution')}
                 </Label>
-                <Combobox
+                <UniversityCombobox
                   id="grading-institution"
                   className="sm:w-80"
-                  options={universities.map((u) => ({ value: String(u.id), label: u.name }))}
                   value={pickedUniversityId ? String(pickedUniversityId) : undefined}
                   onValueChange={(v) => setPickedUniversityId(v ? Number(v) : null)}
                   placeholder={t('values.pickInstitutionPlaceholder')}

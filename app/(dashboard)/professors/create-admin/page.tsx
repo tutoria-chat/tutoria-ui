@@ -10,11 +10,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Combobox } from '@/components/ui/combobox';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { SuperAdminOnly } from '@/components/auth/role-guard';
 import { apiClient } from '@/lib/api';
 import { Shield, Mail, AlertCircle, Building2 } from 'lucide-react';
-import type { BreadcrumbItem } from '@/lib/types';
+import type { BreadcrumbItem, Professor } from '@/lib/types';
 import { toast } from 'sonner';
 import { validatePasswordStrength } from '@/lib/utils';
 
@@ -26,9 +26,10 @@ export default function CreateAdminProfessorPage() {
   const tPwValidation = useTranslations('common.passwordValidation');
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [newUser, setNewUser] = useState<any>(null);
-  const [universities, setUniversities] = useState<any[]>([]);
-  const [loadingUniversities, setLoadingUniversities] = useState(true);
+  const [newUser, setNewUser] = useState<Professor | null>(null);
+  // Name of the picked institution (trigger label + success screen); the picker searches the API.
+  const [universityName, setUniversityName] = useState('');
+  const [loadingUniversities, setLoadingUniversities] = useState(false);
   const [passwordValidation, setPasswordValidation] = useState(validatePasswordStrength(''));
 
   const [formData, setFormData] = useState({
@@ -51,12 +52,10 @@ export default function CreateAdminProfessorPage() {
   useEffect(() => {
     const universityIdFromUrl = searchParams.get('universityId');
     if (universityIdFromUrl) {
-      // If university_id in URL, load that specific university first
+      // If university_id in URL, preselect that specific university
       loadUniversityById(parseInt(universityIdFromUrl));
-    } else {
-      // Otherwise load all universities
-      loadUniversities();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   // Validate password whenever it changes
@@ -68,27 +67,10 @@ export default function CreateAdminProfessorPage() {
     setLoadingUniversities(true);
     try {
       const university = await apiClient.getUniversity(universityId);
-      // Set the selected university and also add it to the list
-      setUniversities([university]);
+      setUniversityName(university.name);
       setFormData(prev => ({ ...prev, universityId: String(university.id) }));
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error loading university:', error);
-      toast.error(t('errorLoadingUniversities'));
-      // Fallback to loading all universities
-      loadUniversities();
-    } finally {
-      setLoadingUniversities(false);
-    }
-  };
-
-  const loadUniversities = async () => {
-    try {
-      const data = await apiClient.getUniversities();
-      // Handle paginated response
-      const universities = Array.isArray(data) ? data : (data.items || []);
-      setUniversities(universities);
-    } catch (error: any) {
-      console.error('Error loading universities:', error);
       toast.error(t('errorLoadingUniversities'));
     } finally {
       setLoadingUniversities(false);
@@ -142,9 +124,9 @@ export default function CreateAdminProfessorPage() {
       setNewUser(response);
       setShowSuccess(true);
       toast.success(t('adminCreatedSuccess'));
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error creating admin professor:', error);
-      const errorMessage = error.message || t('errorCreatingAdmin');
+      const errorMessage = (error instanceof Error && error.message) || t('errorCreatingAdmin');
 
       // Check for specific validation errors and show them inline
       if (errorMessage.toLowerCase().includes('username already exists')) {
@@ -161,10 +143,7 @@ export default function CreateAdminProfessorPage() {
     }
   };
 
-  const getUniversityName = () => {
-    const university = universities.find(u => u.id === parseInt(formData.universityId));
-    return university?.name || '';
-  };
+  const getUniversityName = () => (formData.universityId ? universityName : '');
 
   if (showSuccess) {
     return (
@@ -183,7 +162,7 @@ export default function CreateAdminProfessorPage() {
                 {t('successCardTitle')}
               </CardTitle>
               <CardDescription className="text-green-700 dark:text-green-300">
-                {t('successCardDescription', { firstName: newUser?.firstName, lastName: newUser?.lastName })}
+                {t('successCardDescription', { firstName: newUser?.firstName ?? '', lastName: newUser?.lastName ?? '' })}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -284,16 +263,15 @@ export default function CreateAdminProfessorPage() {
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="universityId">{t('universityLabel')}</Label>
-                <Combobox
-                  options={universities.map((university) => ({
-                    value: String(university.id),
-                    label: university.name,
-                  }))}
+                <UniversityCombobox
+                  id="universityId"
                   value={formData.universityId}
-                  onValueChange={(value) => setFormData({ ...formData, universityId: value })}
+                  selectedLabel={formData.universityId && universityName ? universityName : undefined}
+                  onValueChange={(value, option) => {
+                    setUniversityName(option?.label ?? '');
+                    setFormData({ ...formData, universityId: value });
+                  }}
                   placeholder={loadingUniversities ? tCommon('loading') : t('selectUniversity')}
-                  searchPlaceholder={t('searchUniversity') || 'Search university...'}
-                  emptyMessage={t('noUniversitiesFound') || 'No universities found.'}
                   disabled={loadingUniversities}
                 />
                 {errors.universityId && (

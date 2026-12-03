@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CalendarRange, Plus, Trash2, Pencil, Trophy } from 'lucide-react';
+import { Plus, Trash2, Pencil, Trophy } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Combobox } from '@/components/ui/combobox';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useAuth } from '@/components/auth/auth-provider';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { apiClient } from '@/lib/api';
-import type { Semester, University } from '@/lib/types';
+import type { Semester } from '@/lib/types';
 import { toast } from 'sonner';
 
 const toIsoStart = (d: string) => new Date(`${d}T00:00:00Z`).toISOString();
@@ -25,7 +25,6 @@ export default function SemestersPage() {
   const { user } = useAuth();
   const isSuperAdmin = user?.userType === 'super_admin';
 
-  const [universities, setUniversities] = useState<University[]>([]);
   const [universityId, setUniversityId] = useState<number | undefined>(
     isSuperAdmin ? undefined : user?.universityId,
   );
@@ -35,13 +34,6 @@ export default function SemestersPage() {
   const [form, setForm] = useState<{ id?: number; label: string; start: string; end: string }>({
     label: '', start: '', end: '',
   });
-
-  useEffect(() => {
-    if (!isSuperAdmin) return;
-    apiClient.getUniversities({ size: 200 })
-      .then((res) => setUniversities(res.items))
-      .catch(() => {});
-  }, [isSuperAdmin]);
 
   const load = useCallback(async () => {
     if (!universityId) { setSemesters([]); setLoading(false); return; }
@@ -112,10 +104,10 @@ export default function SemestersPage() {
       {isSuperAdmin && (
         <Card>
           <CardContent className="pt-6">
-            <Combobox
-              options={universities.map((u) => ({ value: String(u.id), label: u.name }))}
+            <UniversityCombobox
+              aria-label={t('selectUniversity')}
               value={universityId ? String(universityId) : ''}
-              onValueChange={(v) => setUniversityId(Number(v))}
+              onValueChange={(v) => setUniversityId(v ? Number(v) : undefined)}
               placeholder={t('selectUniversity')}
             />
           </CardContent>

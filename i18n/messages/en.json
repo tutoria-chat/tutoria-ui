@@ -2287,6 +2287,19 @@
     "last365Days": "Last 365 days"
   },
   "common": {
+    "asyncCombobox": {
+      "placeholder": "Choose an option",
+      "search": "Search…",
+      "loading": "Loading…",
+      "loadMore": "Load more",
+      "empty": "No results found.",
+      "error": "Couldn't load. Try searching again."
+    },
+    "institutionPicker": {
+      "placeholder": "Select an institution",
+      "search": "Search institutions…",
+      "empty": "No institution found."
+    },
     "buttons": {
       "save": "Save",
       "cancel": "Cancel",

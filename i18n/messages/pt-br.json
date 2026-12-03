@@ -2287,6 +2287,19 @@
     "last365Days": "Últimos 365 dias"
   },
   "common": {
+    "asyncCombobox": {
+      "placeholder": "Escolha uma opção",
+      "search": "Buscar…",
+      "loading": "Carregando…",
+      "loadMore": "Carregar mais",
+      "empty": "Nenhum resultado encontrado.",
+      "error": "Não foi possível carregar. Tente buscar de novo."
+    },
+    "institutionPicker": {
+      "placeholder": "Selecione uma instituição",
+      "search": "Buscar instituição…",
+      "empty": "Nenhuma instituição encontrada."
+    },
     "buttons": {
       "save": "Salvar",
       "cancel": "Cancelar",
