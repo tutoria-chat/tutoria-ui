@@ -4311,6 +4311,8 @@
         "noInstitution": "Your account is not linked to an institution. Ask the Tutoria team to see the ID and generate a key.",
         "pickInstitution": "Institution",
         "pickInstitutionPlaceholder": "Choose the institution",
+        "searchInstitution": "Search institutions…",
+        "noInstitutionFound": "No institution found.",
         "pickInstitutionFirst": "Choose the institution above to see its ID and generate a key."
       },
       "keys": {

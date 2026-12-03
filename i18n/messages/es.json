@@ -4633,6 +4633,8 @@
         "noInstitution": "Tu cuenta no está vinculada a una institución. Habla con el equipo de Tutoria para ver el ID y generar la clave.",
         "pickInstitution": "Institución",
         "pickInstitutionPlaceholder": "Elige la institución",
+        "searchInstitution": "Buscar institución…",
+        "noInstitutionFound": "No se encontró ninguna institución.",
         "pickInstitutionFirst": "Elige la institución arriba para ver su ID y generar la clave."
       },
       "keys": {

@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { CopyField } from '@/components/ui/copy-field';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -142,21 +142,16 @@ export function GradingAssistantSetup() {
                 <Label htmlFor="grading-institution" className="text-xs text-muted-foreground">
                   {t('values.pickInstitution')}
                 </Label>
-                <Select
+                <Combobox
+                  id="grading-institution"
+                  className="sm:w-80"
+                  options={universities.map((u) => ({ value: String(u.id), label: u.name }))}
                   value={pickedUniversityId ? String(pickedUniversityId) : undefined}
-                  onValueChange={(v) => setPickedUniversityId(Number(v))}
-                >
-                  <SelectTrigger id="grading-institution" className="w-full sm:w-80">
-                    <SelectValue placeholder={t('values.pickInstitutionPlaceholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {universities.map((u) => (
-                      <SelectItem key={u.id} value={String(u.id)}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onValueChange={(v) => setPickedUniversityId(v ? Number(v) : null)}
+                  placeholder={t('values.pickInstitutionPlaceholder')}
+                  searchPlaceholder={t('values.searchInstitution')}
+                  emptyMessage={t('values.noInstitutionFound')}
+                />
               </div>
             )}
 
