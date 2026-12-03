@@ -11,6 +11,7 @@ import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/for
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Switch } from '@/components/ui/switch';
 import { CourseDurationSelect } from '@/components/courses/course-duration-select';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { useAuth } from '@/components/auth/auth-provider';
 import { apiClient, ApiError } from '@/lib/api';
 import { toast } from 'sonner';
@@ -57,7 +58,8 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
   const [enableEnem, setEnableEnem] = useState<boolean>(course?.enableEnem ?? false);
   const [enemArea, setEnemArea] = useState<string>(course?.enemArea ?? '');
   const [durationMonths, setDurationMonths] = useState<number | null>(course?.durationMonths ?? null);
-  const [universities, setUniversities] = useState<University[]>([]);
+  // The picked institution (super_admin): its name for the trigger and its hasAssignments flag.
+  const [selectedUniversity, setSelectedUniversity] = useState<University | null>(null);
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [selectedProfessorIds, setSelectedProfessorIds] = useState<string[]>([]);
   const [loadingProfessors, setLoadingProfessors] = useState(false);
@@ -70,33 +72,25 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
 
   const isCreateMode = !course;
 
-  // Derive effective hasAssignments: prop OR selected university's flag (for super_admin with loaded list)
-  const effectiveHasAssignments = universityHasAssignments ||
-    (universities.find(u => u.id === Number(formData.universityId))?.hasAssignments ?? false);
+  const pickedUniversity =
+    selectedUniversity && selectedUniversity.id === Number(formData.universityId) ? selectedUniversity : null;
 
-  // Load universities for super admin
+  // Derive effective hasAssignments: prop OR selected university's flag (super_admin picker)
+  const effectiveHasAssignments = universityHasAssignments || (pickedUniversity?.hasAssignments ?? false);
+
+  // Super admin: load only the preset/current institution (name + flags); the
+  // picker itself searches the API page by page.
+  const presetUniversityId = initialUniversityId || course?.universityId;
   useEffect(() => {
-    const loadUniversities = async () => {
-      if (user?.role !== 'super_admin') return;
-
-      setLoadingUniversities(true);
-      try {
-        if (initialUniversityId) {
-          const university = await apiClient.getUniversity(initialUniversityId);
-          setUniversities([university]);
-        } else {
-          const response = await apiClient.getUniversities({ size: 1000 });
-          setUniversities(response.items);
-        }
-      } catch (error) {
-        console.error('Failed to load universities:', error);
-      } finally {
-        setLoadingUniversities(false);
-      }
-    };
-
-    loadUniversities();
-  }, [user?.role, initialUniversityId]);
+    if (user?.role !== 'super_admin' || !presetUniversityId) return;
+    let cancelled = false;
+    setLoadingUniversities(true);
+    apiClient.getUniversity(presetUniversityId)
+      .then((university) => { if (!cancelled) setSelectedUniversity(university); })
+      .catch((error) => console.error('Failed to load university:', error))
+      .finally(() => { if (!cancelled) setLoadingUniversities(false); });
+    return () => { cancelled = true; };
+  }, [user?.role, presetUniversityId]);
 
   // Load professors when university changes (create mode only)
   useEffect(() => {
@@ -153,6 +147,8 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
     if (!formData.universityId) newErrors.universityId = t('universityRequired');
     if (enableEnem && !enemArea) newErrors.enemArea = t('enemAreaRequired');
     if (isCreateMode && !durationMonths) newErrors.durationMonths = t('durationRequired');
+    const parsedExternalId = parseExternalCourseId(formData.externalCourseId);
+    if (parsedExternalId && !/^\d+$/.test(parsedExternalId)) newErrors.externalCourseId = t('externalCourseIdInvalid');
 
     setErrors(newErrors);
 
@@ -173,7 +169,9 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
         code: formData.code.trim(),
         description: formData.description.trim() || undefined,
         universityId: Number(formData.universityId),
-        externalCourseId: formData.externalCourseId ? parseInt(formData.externalCourseId, 10) : null,
+        externalCourseId: /^\d+$/.test(parseExternalCourseId(formData.externalCourseId))
+          ? parseInt(parseExternalCourseId(formData.externalCourseId), 10)
+          : null,
         titleTracks: titleTracks.length > 0 ? titleTracks.join(',') : '',
         enableEnem,
         enemArea: enableEnem ? (enemArea || null) : null,
@@ -198,10 +196,15 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
     if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
   };
 
+  // Keep exactly what the user types (parsing on every keystroke broke typing a
+  // URL); parse when they leave the field and again on submit.
   const handleExternalCourseIdChange = (raw: string) => {
-    const parsed = parseExternalCourseId(raw);
-    setFormData(prev => ({ ...prev, externalCourseId: parsed }));
+    setFormData(prev => ({ ...prev, externalCourseId: raw }));
     if (errors.externalCourseId) setErrors(prev => ({ ...prev, externalCourseId: '' }));
+  };
+
+  const handleExternalCourseIdBlur = () => {
+    setFormData(prev => ({ ...prev, externalCourseId: parseExternalCourseId(prev.externalCourseId) }));
   };
 
   return (
@@ -252,15 +255,16 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
             <FormItem>
               <FormLabel htmlFor="universityId">{t('universityLabel')}</FormLabel>
               {user?.role === 'super_admin' ? (
-                <Combobox
-                  options={universities.map((university) => ({
-                    value: String(university.id),
-                    label: university.name,
-                  }))}
+                <UniversityCombobox
+                  id="universityId"
                   value={String(formData.universityId)}
-                  onValueChange={(value) => handleInputChange('universityId', value)}
+                  selectedLabel={pickedUniversity?.name ?? (course && course.universityId === Number(formData.universityId) ? course.universityName : undefined)}
+                  onValueChange={(value, option) => {
+                    setSelectedUniversity(option?.data ?? null);
+                    handleInputChange('universityId', value);
+                  }}
                   placeholder={loadingUniversities ? t('loadingUniversities') : t('universityPlaceholder')}
-                  disabled={isLoading || loadingUniversities}
+                  disabled={isLoading || !!initialUniversityId}
                 />
               ) : (
                 <Input
@@ -323,6 +327,7 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
                   placeholder={t('externalCourseIdPlaceholder')}
                   value={formData.externalCourseId}
                   onChange={(e) => handleExternalCourseIdChange(e.target.value)}
+                  onBlur={handleExternalCourseIdBlur}
                   disabled={isLoading}
                   className={errors.externalCourseId ? 'border-destructive' : ''}
                 />

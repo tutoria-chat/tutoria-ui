@@ -10,10 +10,10 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { SectionErrorBoundary } from '@/components/ui/error-boundary';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Users, RefreshCw, Download, Sparkles, UserX, Building2, TrendingDown, AlertTriangle, Brain, ChevronRight, ChevronDown, GraduationCap, Trophy, Flame, Zap, Medal, Award, TrendingUp, Lock } from 'lucide-react';
+import { Users, RefreshCw, Download, Sparkles, UserX, Building2, TrendingDown, AlertTriangle, Brain, ChevronRight, ChevronDown, GraduationCap, Trophy, Flame, Zap, Award, TrendingUp, Lock } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
 import { apiClient } from '@/lib/api';
 import { toast } from 'sonner';
@@ -31,7 +31,6 @@ import type {
   PedagogicalAlertsResponseDto,
   RankingsResponseDto,
   RankingValueDto,
-  University,
 } from '@/lib/types';
 
 const StatsCard = lazy(() => import('@/components/analytics/stats-card').then(mod => ({ default: mod.StatsCard })));
@@ -82,7 +81,8 @@ export default function AnalyticsPage() {
   // admin-only panels (daily AI summary, quiz recompute) need analytics:read.
   const isCourseScoped = user?.role === 'professor' && !user?.isAdmin;
   const canSeeAdminAnalytics = isSuperAdmin || (user?.permissions?.includes('analytics:read') ?? false);
-  const [universities, setUniversities] = useState<University[]>([]);
+  // Kept here (not only in the picker): the page swaps to a spinner while reloading.
+  const [selectedUniversityName, setSelectedUniversityName] = useState<string | undefined>(undefined);
   const [selectedUniversityId, setSelectedUniversityId] = useState<number | undefined>(undefined);
 
   const [uniqueStudents, setUniqueStudents] = useState(0);
@@ -124,16 +124,10 @@ export default function AnalyticsPage() {
     setDateRange(newDateRange);
   };
 
-  // Super admins can scope every panel to a single institution
-  useEffect(() => {
-    if (!isSuperAdmin) return;
-    apiClient.getUniversities({ size: 1000 })
-      .then(response => setUniversities(response.items))
-      .catch(() => {});
-  }, [isSuperAdmin]);
-
   useEffect(() => {
     loadAnalytics();
+    // loadAnalytics is recreated every render; reload only when the filters change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateRange, selectedUniversityId]);
 
   const loadAnalytics = async () => {
@@ -164,9 +158,9 @@ export default function AnalyticsPage() {
       apiClient.getAnalyticsCourseStats(30, selectedUniversityId).then(setCourseStats).catch(() => {});
       apiClient.getAnalyticsPedagogicalAlerts(14, selectedUniversityId).then(setPedagogicalAlerts).catch(() => {});
       apiClient.getAnalyticsRankings(selectedUniversityId, filters.startDate, filters.endDate).then(setRankings).catch(() => {});
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error loading analytics:', error);
-      toast.error(`${t('loadError')}: ${error?.message ?? 'Unknown error'}`);
+      toast.error(`${t('loadError')}: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
     }
@@ -275,14 +269,14 @@ export default function AnalyticsPage() {
         none: t('exec.none'),
       });
       toast.success(t('exec.success'));
-    } catch (error: any) {
-      toast.error(`${t('exec.error')}: ${error?.message ?? ''}`);
+    } catch (error) {
+      toast.error(`${t('exec.error')}: ${error instanceof Error ? error.message : ''}`);
     }
   };
 
   const handleExportPDF = () => {
     exportAnalyticsToPDF({
-      summary: { overview: { uniqueStudents, totalMessages: 0, activeModules: 0, activeCourses: 0, totalCostUSD: 0 } } as any,
+      summary: { overview: { uniqueStudents, totalMessages: 0, activeModules: 0, activeCourses: 0, totalCostUSD: 0 } } as unknown as Parameters<typeof exportAnalyticsToPDF>[0]['summary'],
       todayUsage: null,
       todayCost: null,
       frequentQuestions: [],
@@ -354,23 +348,20 @@ export default function AnalyticsPage() {
           <DateRangePicker date={dateRange} onDateChange={handleDateRangeChange} />
 
           {isSuperAdmin && (
-            <Select
-              value={selectedUniversityId ? String(selectedUniversityId) : 'all'}
-              onValueChange={(value) => setSelectedUniversityId(value === 'all' ? undefined : Number(value))}
-            >
-              <SelectTrigger className="w-[260px]">
-                <Building2 className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
-                <SelectValue placeholder={t('filters.allInstitutions')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('filters.allInstitutions')}</SelectItem>
-                {universities.map((university) => (
-                  <SelectItem key={university.id} value={String(university.id)}>
-                    {university.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            // Super admins can scope every panel to a single institution (server-searched, paginated)
+            <UniversityCombobox
+              className="w-[260px]"
+              aria-label={t('export.university')}
+              icon={<Building2 aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />}
+              value={selectedUniversityId ? String(selectedUniversityId) : ''}
+              selectedLabel={selectedUniversityName}
+              onValueChange={(value, option) => {
+                setSelectedUniversityId(value ? Number(value) : undefined);
+                setSelectedUniversityName(value ? option?.label : undefined);
+              }}
+              placeholder={t('filters.allInstitutions')}
+              clearOptionLabel={t('filters.allInstitutions')}
+            />
           )}
 
           <Button onClick={handleExportPDF} variant="outline" size="sm">

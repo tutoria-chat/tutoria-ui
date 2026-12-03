@@ -173,7 +173,8 @@
       "majorsHelp": "Graduações a que esta disciplina pertence. O tutor usa isso para responder a que curso/graduação a disciplina se refere.",
       "durationLabel": "Duração da disciplina",
       "durationHelp": "O prazo começa quando o primeiro estudante é cadastrado. Quando termina, os professores recebem um aviso e, 7 dias depois, os estudantes são removidos da disciplina (as contas deles continuam). Dá para pausar ou adiar na página da disciplina.",
-      "durationRequired": "Escolha a duração da disciplina"
+      "durationRequired": "Escolha a duração da disciplina",
+      "externalCourseIdInvalid": "Não encontramos um número de disciplina. Digite o ID (ex.: 12345) ou cole o link da disciplina."
     },
     "edit": {
       "title": "Editar Disciplina",
@@ -2286,6 +2287,19 @@
     "last365Days": "Últimos 365 dias"
   },
   "common": {
+    "asyncCombobox": {
+      "placeholder": "Escolha uma opção",
+      "search": "Buscar…",
+      "loading": "Carregando…",
+      "loadMore": "Carregar mais",
+      "empty": "Nenhum resultado encontrado.",
+      "error": "Não foi possível carregar. Tente buscar de novo."
+    },
+    "institutionPicker": {
+      "placeholder": "Selecione uma instituição",
+      "search": "Buscar instituição…",
+      "empty": "Nenhuma instituição encontrada."
+    },
     "buttons": {
       "save": "Salvar",
       "cancel": "Cancelar",
@@ -5339,7 +5353,12 @@
         "institutionId": "ID da instituição",
         "institutionIdHint": "Cole no campo “ID da instituição”.",
         "key": "Chave da API",
-        "noInstitution": "Selecione uma instituição no seletor do topo da página para ver o ID e gerar a chave."
+        "noInstitution": "Sua conta não está ligada a uma instituição. Fale com a equipe Tutoria para ver o ID e gerar a chave.",
+        "pickInstitution": "Instituição",
+        "pickInstitutionPlaceholder": "Escolha a instituição",
+        "searchInstitution": "Buscar instituição…",
+        "noInstitutionFound": "Nenhuma instituição encontrada.",
+        "pickInstitutionFirst": "Escolha a instituição acima para ver o ID e gerar a chave."
       },
       "keys": {
         "askManager": "A chave é gerada pelo gestor da instituição nesta mesma página. Peça para ele gerar uma e enviá-la ao administrador do Moodle.",
@@ -5420,6 +5439,20 @@
             "problem": "Uma linha ficou vermelha depois de lançar",
             "fix": "A nota dessa linha não foi salva — o motivo aparece embaixo dela (por exemplo, passou do valor da questão). As outras já foram salvas: corrija e clique em “Lançar notas e feedback” de novo."
           }
+        ]
+      },
+      "integrity": {
+        "title": "Integridade nas Avaliações (complemento opcional)",
+        "description": "Registra sinais de integridade durante os questionários e mostra ao lado de cada resposta no Assistente de Correção.",
+        "honest": "Os sinais são contagens e horários: quanto da resposta foi colado, quando o aluno saiu da página e se algum texto apareceu sem digitação. Não há câmera, tela, microfone nem detector de texto escrito por IA, e nada sai do seu Moodle. Opcionalmente, cada questionário pode verificar extensões de IA conhecidas no navegador (como Claude in Chrome), só registrando ou impedindo a tentativa enquanto estiverem ativas. Funciona no Chrome, Edge e afins, não no Firefox nem no Safari, e outro navegador ou aparelho contorna a verificação. Sinais não são prova: o professor revisa e decide. Para provas de alto peso, use também o Safe Exam Browser, que já vem no Moodle.",
+        "download": "Plugin Integridade nas Avaliações",
+        "stepsTitle": "Como instalar e usar",
+        "steps": [
+          "Baixe o arquivo e instale em Administração do site → Plugins → Instalar plugins, como o Assistente de Correção. Não precisa de chave nem configuração da Tutoria.",
+          "Em cada questionário que quiser acompanhar, abra Configurações → Integridade nas Avaliações (Tutoria) e marque “Registrar sinais de integridade”. Em “Extensões de IA no navegador”, escolha se quer só registrar ou impedir a tentativa; alunos que usam uma extensão como tecnologia assistiva podem ser dispensados ali mesmo.",
+          "O aluno vê um aviso antes de começar e precisa marcar “Estou ciente”.",
+          "Ao corrigir, os sinais aparecem na janela do Assistente de Correção, na revisão da tentativa e na página “Ver sinais de integridade”, na tela do questionário.",
+          "Ajuste os limites do rótulo “Vale conferir”, o prazo de guarda (180 dias por padrão) e se o aluno vê os próprios sinais em Administração do site → Plugins → Integridade nas Avaliações."
         ]
       }
     }
@@ -6049,7 +6082,8 @@
       "difficulty": "Dificuldade",
       "answer": "Resposta",
       "source": "Origem",
-      "actions": "Ações"
+      "actions": "Ações",
+      "status": "Status"
     },
     "difficulty": {
       "easy": "Fácil",
@@ -6114,7 +6148,37 @@
       "supportedFormats": "Formatos suportados: PDF, DOC, DOCX, TXT, PPT, PPTX",
       "maxSize": "Tamanho máximo: {maxSizeMB}MB"
     },
-    "manageOnCourse": "Gerenciar banco de questões na disciplina"
+    "manageOnCourse": "Gerenciar banco de questões na disciplina",
+    "manage": {
+      "statusActive": "Ativa",
+      "statusInactive": "Desativada",
+      "enableOne": "Ativar questão",
+      "disableOne": "Desativar questão",
+      "deleteOne": "Excluir questão",
+      "enabledOne": "Questão ativada",
+      "disabledOne": "Questão desativada: os estudantes não a recebem mais",
+      "enabledMany": "{count, plural, one {# questão ativada} other {# questões ativadas}}",
+      "disabledMany": "{count, plural, one {# questão desativada} other {# questões desativadas}}",
+      "deletedMany": "{count, plural, one {# questão excluída} other {# questões excluídas}}",
+      "error": "Não foi possível atualizar as questões",
+      "selectAll": "Selecionar todas",
+      "selectRow": "Selecionar questão {number}",
+      "selected": "{count, plural, one {# selecionada} other {# selecionadas}}",
+      "enableSelected": "Ativar",
+      "disableSelected": "Desativar",
+      "deleteSelected": "Excluir",
+      "clearSelection": "Limpar seleção",
+      "filterLabel": "Filtrar por status",
+      "filter": {
+        "all": "Todas",
+        "active": "Ativas",
+        "inactive": "Desativadas"
+      },
+      "activeOfTotal": "{active} ativas",
+      "emptyFiltered": "Nenhuma questão com este filtro.",
+      "deleteManyConfirm": "Excluir {count} questões?",
+      "deleteConfirmDesc": "Esta ação não pode ser desfeita. Para só tirar uma questão dos estudantes, desative-a."
+    }
   },
   "privacyPolicy": {
     "title": "Política de Privacidade",

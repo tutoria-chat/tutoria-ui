@@ -23,6 +23,7 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 import { AdminOnly } from '@/components/auth/role-guard';
 import { useAuth } from '@/components/auth/auth-provider';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { apiClient, API_CONFIG } from '@/lib/api';
 import { AVA_PLUGINS } from '@/lib/ava-plugins';
 import { formatDateShort } from '@/lib/utils';
@@ -42,9 +43,16 @@ export function GradingAssistantSetup() {
   const t = useTranslations('ava.grading');
   const tAva = useTranslations('ava');
   const { user } = useAuth();
-  const universityId = user?.universityId ?? null;
+  // A super_admin has no institution of their own: they pick which one to set up.
+  const isSuperAdmin = user?.userType === 'super_admin';
+  // Picked from a server-searched, paginated list (the API caps a page at 100).
+  const [pickedUniversityId, setPickedUniversityId] = useState<number | null>(null);
+  const universityId = user?.universityId ?? pickedUniversityId;
+  const noInstitutionText = isSuperAdmin ? t('values.pickInstitutionFirst') : t('values.noInstitution');
   const plugin = AVA_PLUGINS.grading;
 
+  const integrity = AVA_PLUGINS.integrity;
+  const integritySteps = t.raw('integrity.steps') as string[];
   const installSteps = t.raw('install.steps') as string[];
   const usageSteps = t.raw('usage.steps') as string[];
   const troubleshooting = t.raw('troubleshooting.items') as { problem: string; fix: string }[];
@@ -122,6 +130,23 @@ export function GradingAssistantSetup() {
 
             <CopyField label={t('values.url')} value={API_CONFIG.baseURL} hint={t('values.urlHint')} />
 
+            {isSuperAdmin && !user?.universityId && (
+              <div className="space-y-1.5">
+                <Label htmlFor="grading-institution" className="text-xs text-muted-foreground">
+                  {t('values.pickInstitution')}
+                </Label>
+                <UniversityCombobox
+                  id="grading-institution"
+                  className="sm:w-80"
+                  value={pickedUniversityId ? String(pickedUniversityId) : undefined}
+                  onValueChange={(v) => setPickedUniversityId(v ? Number(v) : null)}
+                  placeholder={t('values.pickInstitutionPlaceholder')}
+                  searchPlaceholder={t('values.searchInstitution')}
+                  emptyMessage={t('values.noInstitutionFound')}
+                />
+              </div>
+            )}
+
             {universityId ? (
               <CopyField
                 label={t('values.institutionId')}
@@ -130,7 +155,7 @@ export function GradingAssistantSetup() {
               />
             ) : (
               <p className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
-                {t('values.noInstitution')}
+                {noInstitutionText}
               </p>
             )}
 
@@ -145,10 +170,10 @@ export function GradingAssistantSetup() {
                 }
               >
                 {universityId ? (
-                  <KeyManager universityId={universityId} />
+                  <KeyManager key={universityId} universityId={universityId} />
                 ) : (
                   <p className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
-                    {t('values.noInstitution')}
+                    {noInstitutionText}
                   </p>
                 )}
               </AdminOnly>
@@ -191,6 +216,37 @@ export function GradingAssistantSetup() {
               ))}
             </dl>
           </details>
+        </CardContent>
+      </Card>
+
+      {/* 3. Optional companion: Integridade nas Avaliações */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">{t('integrity.title')}</CardTitle>
+          <CardDescription>{t('integrity.description')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <p className="text-sm text-muted-foreground">{t('integrity.honest')}</p>
+          <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-semibold">{t('integrity.download')}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span>v{integrity.version}</span>
+                <span className="inline-flex items-center gap-1">
+                  <RefreshCw aria-hidden="true" className="h-3 w-3" />
+                  {tAva('download.updated', { date: formatDateShort(integrity.updatedAt) })}
+                </span>
+                <span>{integrity.size}</span>
+              </p>
+            </div>
+            <Button asChild variant="outline" className="shrink-0">
+              <a href={integrity.file} download>
+                <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+                {tAva('download.button')}
+              </a>
+            </Button>
+          </div>
+          <Steps title={t('integrity.stepsTitle')} steps={integritySteps} />
         </CardContent>
       </Card>
     </div>

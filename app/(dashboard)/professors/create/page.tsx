@@ -10,11 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { apiClient } from '@/lib/api';
-import { UserPlus, Mail, Building2, BookOpen, Search, CheckCircle2, Info } from 'lucide-react';
-import type { BreadcrumbItem } from '@/lib/types';
+import { UserPlus, Mail, Building2, BookOpen, CheckCircle2, Info } from 'lucide-react';
+import type { BreadcrumbItem, Course } from '@/lib/types';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-provider';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 
 export default function CreateProfessorPage() {
   const router = useRouter();
@@ -24,10 +25,8 @@ export default function CreateProfessorPage() {
   const tCommon = useTranslations('common');
   const [loading, setLoading] = useState(false);
   const [inviteResult, setInviteResult] = useState<'invited' | 'added' | null>(null);
-  const [universities, setUniversities] = useState<any[]>([]);
-  const [universitySearch, setUniversitySearch] = useState('');
-  const [selectedUniversity, setSelectedUniversity] = useState<any>(null);
-  const [courses, setCourses] = useState<any[]>([]);
+  const [selectedUniversity, setSelectedUniversity] = useState<{ id: number; name: string } | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [loadingUniversities, setLoadingUniversities] = useState(false);
   const [loadingCourses, setLoadingCourses] = useState(false);
   const [universityLocked, setUniversityLocked] = useState(false);
@@ -63,6 +62,7 @@ export default function CreateProfessorPage() {
       setUniversityLocked(true);
       loadUniversityById(parseInt(universityIdFromUrl));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, user, isSuperAdmin]);
 
   // Load courses when university changes
@@ -72,34 +72,15 @@ export default function CreateProfessorPage() {
     } else {
       setCourses([]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.universityId]);
-
-  // Debounced university search
-  useEffect(() => {
-    if (universityLocked || !universitySearch) return;
-    const timer = setTimeout(() => searchUniversities(universitySearch), 300);
-    return () => clearTimeout(timer);
-  }, [universitySearch, universityLocked]);
 
   const loadUniversityById = async (universityId: number) => {
     setLoadingUniversities(true);
     try {
       const university = await apiClient.getUniversity(universityId);
-      setSelectedUniversity(university);
-      setUniversitySearch(university.name);
+      setSelectedUniversity({ id: university.id, name: university.name });
       setFormData(prev => ({ ...prev, universityId: String(university.id) }));
-    } catch {
-      toast.error(t('errorLoadingUniversities'));
-    } finally {
-      setLoadingUniversities(false);
-    }
-  };
-
-  const searchUniversities = async (search: string) => {
-    setLoadingUniversities(true);
-    try {
-      const data = await apiClient.getUniversities({ search, size: 10 });
-      setUniversities(data.items);
     } catch {
       toast.error(t('errorLoadingUniversities'));
     } finally {
@@ -163,8 +144,8 @@ export default function CreateProfessorPage() {
         setInviteResult('invited');
         toast.success(t('inviteSentSuccess'));
       }
-    } catch (error: any) {
-      const msg = error.message || t('errorCreatingProfessor');
+    } catch (error) {
+      const msg = (error instanceof Error && error.message) || t('errorCreatingProfessor');
       if (msg.toLowerCase().includes('email already exists')) {
         setErrors({ email: t('emailAlreadyExists') });
         toast.error(t('emailAlreadyExists'));
@@ -188,7 +169,6 @@ export default function CreateProfessorPage() {
     });
     if (!universityLocked) {
       setSelectedUniversity(null);
-      setUniversitySearch('');
     }
   };
 
@@ -322,44 +302,17 @@ export default function CreateProfessorPage() {
             {/* University */}
             <div className="space-y-2">
               <Label htmlFor="universityId">{t('universityLabel')}</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="universityId"
-                  value={universitySearch}
-                  onChange={(e) => {
-                    setUniversitySearch(e.target.value);
-                    if (!e.target.value) {
-                      setSelectedUniversity(null);
-                      setFormData(prev => ({ ...prev, universityId: '', courseIds: [] }));
-                    }
-                  }}
-                  placeholder={loadingUniversities ? tCommon('loading') : t('selectUniversity')}
-                  className="pl-10"
-                  disabled={universityLocked}
-                />
-                {!universityLocked && universitySearch && universities.length > 0 && !selectedUniversity && (
-                  <div className="absolute z-50 w-full mt-1 bg-background border rounded-md shadow-lg max-h-60 overflow-auto">
-                    {universities.map((u) => (
-                      <div
-                        key={u.id}
-                        onClick={() => {
-                          setSelectedUniversity(u);
-                          setUniversitySearch(u.name);
-                          setFormData(prev => ({ ...prev, universityId: String(u.id), courseIds: [] }));
-                        }}
-                        className="px-3 py-2 cursor-pointer hover:bg-muted flex items-center"
-                      >
-                        <Building2 className="h-4 w-4 mr-2 text-muted-foreground" />
-                        <div>
-                          <p className="text-sm font-medium">{u.name}</p>
-                          {u.code && <p className="text-xs text-muted-foreground">{u.code}</p>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <UniversityCombobox
+                id="universityId"
+                value={formData.universityId}
+                selectedLabel={selectedUniversity && String(selectedUniversity.id) === formData.universityId ? selectedUniversity.name : undefined}
+                onValueChange={(value, option) => {
+                  setSelectedUniversity(option ? { id: Number(option.value), name: option.label } : null);
+                  setFormData(prev => ({ ...prev, universityId: value, courseIds: [] }));
+                }}
+                placeholder={loadingUniversities ? tCommon('loading') : t('selectUniversity')}
+                disabled={universityLocked || loadingUniversities}
+              />
               {errors.universityId && <p className="text-sm text-destructive">{errors.universityId}</p>}
               {universityLocked && selectedUniversity && (
                 <p className="text-xs text-muted-foreground">
