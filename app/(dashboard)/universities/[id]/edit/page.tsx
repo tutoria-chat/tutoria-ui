@@ -14,6 +14,7 @@ import { SuperAdminOnly } from '@/components/auth/role-guard';
 import { Loading } from '@/components/ui/loading-spinner';
 import { apiClient } from '@/lib/api';
 import { GradingModeCard } from '@/components/universities/GradingModeCard';
+import { GradingLimitsCard } from '@/components/universities/GradingLimitsCard';
 import { formatCNPJ, formatBrazilianPhone, formatCEP, fetchViaCEP } from '@/lib/utils';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import type { University, UniversityUpdate, BreadcrumbItem } from '@/lib/types';
@@ -56,6 +57,7 @@ export default function EditUniversityPage() {
   const [isEnterprise, setIsEnterprise] = useState(false);
   const [hasAssignments, setHasAssignments] = useState(false);
   const [hasAIQuizzes, setHasAIQuizzes] = useState(false);
+  const [hasTutorChat, setHasTutorChat] = useState(true);
   const [maxCourses, setMaxCourses] = useState<number>(0);
   const [maxModules, setMaxModules] = useState<number>(0);
   const [maxStudents, setMaxStudents] = useState<number>(0);
@@ -97,6 +99,7 @@ export default function EditUniversityPage() {
       setIsEnterprise(data.isEnterprise || false);
       setHasAssignments(data.hasAssignments || false);
       setHasAIQuizzes(data.hasAIQuizzes || false);
+      setHasTutorChat(data.hasTutorChat ?? true);
       setMaxCourses(data.maxCourses ?? 999);
       setMaxModules(data.maxModules ?? 9999);
       setMaxStudents(data.maxStudents ?? 0);
@@ -197,6 +200,7 @@ export default function EditUniversityPage() {
         isEnterprise,
         hasAssignments,
         hasAIQuizzes,
+        hasTutorChat,
         maxCourses: isEnterprise ? maxCourses : null,
         maxModules: isEnterprise ? maxModules : null,
         maxStudents: isEnterprise ? maxStudents : null,
@@ -384,6 +388,22 @@ export default function EditUniversityPage() {
                       id="hasAssignments"
                       checked={hasAssignments}
                       onCheckedChange={setHasAssignments}
+                    />
+                  </div>
+                  {/* Tutor (widget) — off for a grading-only customer (Moodle correction + integrity) */}
+                  <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
+                    <div>
+                      <label htmlFor="hasTutorChat" className="text-sm font-medium">
+                        {tTiers('hasTutorChatLabel')}
+                      </label>
+                      <p className="text-xs text-muted-foreground">
+                        {tTiers('hasTutorChatHelp')}
+                      </p>
+                    </div>
+                    <Switch
+                      id="hasTutorChat"
+                      checked={hasTutorChat}
+                      onCheckedChange={setHasTutorChat}
                     />
                   </div>
                   {/* AI Quizzes — university-level override of the plan feature */}
@@ -666,6 +686,7 @@ export default function EditUniversityPage() {
           </CardContent>
         </Card>
         <GradingModeCard universityId={Number(universityId)} />
+        <GradingLimitsCard universityId={Number(universityId)} />
         </div>
       </div>
     </SuperAdminOnly>

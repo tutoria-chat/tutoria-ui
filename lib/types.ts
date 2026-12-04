@@ -128,6 +128,39 @@ export type InstitutionType = 'university' | 'corporate';
 /** "feedback" = AI never suggests a grade (required for MEC/CNE); "score" = corporate only. */
 export type GradingMode = 'feedback' | 'score';
 
+export interface GradingQuizUsage {
+  externalCourseId: number;
+  externalQuizId: number;
+  courseName?: string | null;
+  runs: number;
+  reanalysesToday: number;
+  reanalysesTotal: number;
+  dailyLimit: number;
+  totalLimit: number;
+  extraGranted: number;
+  analysedAnswers: number;
+  lastRunAt?: string | null;
+  nextDailySlotAt?: string | null;
+}
+
+export interface GradingExtraAllowance {
+  id: number;
+  externalCourseId: number;
+  externalQuizId: number;
+  extraReanalyses: number;
+  priceBRL: number;
+  note?: string | null;
+  grantedByUserId: number;
+  createdAt?: string | null;
+}
+
+export interface GradingLimits {
+  dailyLimit: number;
+  totalLimit: number;
+  quizzes: GradingQuizUsage[];
+  extras: GradingExtraAllowance[];
+}
+
 export interface GradingModeSettings {
   universityId: number;
   institutionType: InstitutionType;
@@ -162,6 +195,7 @@ export interface University {
   isEnterprise?: boolean;
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
+  hasTutorChat?: boolean;
   // Grading assistant mode (read-only here; changed via the grading-mode endpoint, super_admin).
   institutionType?: InstitutionType;
   gradingMode?: GradingMode;
@@ -205,6 +239,7 @@ export interface UniversityCreate {
   isEnterprise?: boolean;
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
+  hasTutorChat?: boolean;
   maxCourses?: number | null;
   maxModules?: number | null;
   maxStudents?: number | null;
@@ -234,6 +269,7 @@ export interface UniversityUpdate {
   isEnterprise?: boolean;
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
+  hasTutorChat?: boolean;
   maxCourses?: number | null;
   maxModules?: number | null;
   maxStudents?: number | null;
