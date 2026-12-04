@@ -1187,7 +1187,9 @@
       "hasAIQuizzesLabel": "AI Quizzes Feature",
       "hasAIQuizzesHelp": "Enable AI-generated practice quizzes for students in the widget (overrides the subscription plan)",
       "hasTutorChatLabel": "AI tutor (study widget)",
-      "hasTutorChatHelp": "Turn off for customers who only contracted Moodle grading and integrity: the widget and chat become unavailable for the institution."
+      "hasTutorChatHelp": "Turn off for customers who only contracted Moodle grading and integrity: the widget and chat become unavailable for the institution.",
+      "dailyChatMessageLimitLabel": "Daily tutor message limit",
+      "dailyChatMessageLimitHelp": "Messages per student per day (Brasília time). Default 75; the student app uses its plan limits."
     },
     "appearance": {
       "title": "Widget Appearance",

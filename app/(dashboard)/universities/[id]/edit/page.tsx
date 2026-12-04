@@ -58,6 +58,7 @@ export default function EditUniversityPage() {
   const [hasAssignments, setHasAssignments] = useState(false);
   const [hasAIQuizzes, setHasAIQuizzes] = useState(false);
   const [hasTutorChat, setHasTutorChat] = useState(true);
+  const [dailyChatMessageLimit, setDailyChatMessageLimit] = useState('75');
   const [maxCourses, setMaxCourses] = useState<number>(0);
   const [maxModules, setMaxModules] = useState<number>(0);
   const [maxStudents, setMaxStudents] = useState<number>(0);
@@ -100,6 +101,7 @@ export default function EditUniversityPage() {
       setHasAssignments(data.hasAssignments || false);
       setHasAIQuizzes(data.hasAIQuizzes || false);
       setHasTutorChat(data.hasTutorChat ?? true);
+      setDailyChatMessageLimit(String(data.dailyChatMessageLimit ?? 75));
       setMaxCourses(data.maxCourses ?? 999);
       setMaxModules(data.maxModules ?? 9999);
       setMaxStudents(data.maxStudents ?? 0);
@@ -201,6 +203,7 @@ export default function EditUniversityPage() {
         hasAssignments,
         hasAIQuizzes,
         hasTutorChat,
+        dailyChatMessageLimit: Math.min(1000, Math.max(1, parseInt(dailyChatMessageLimit, 10) || 75)),
         maxCourses: isEnterprise ? maxCourses : null,
         maxModules: isEnterprise ? maxModules : null,
         maxStudents: isEnterprise ? maxStudents : null,
@@ -406,6 +409,27 @@ export default function EditUniversityPage() {
                       onCheckedChange={setHasTutorChat}
                     />
                   </div>
+                  {hasTutorChat && (
+                    <div className="flex items-center justify-between gap-4 p-3 border rounded-md bg-background mt-3">
+                      <div>
+                        <label htmlFor="dailyChatMessageLimit" className="text-sm font-medium">
+                          {tTiers('dailyChatMessageLimitLabel')}
+                        </label>
+                        <p className="text-xs text-muted-foreground">
+                          {tTiers('dailyChatMessageLimitHelp')}
+                        </p>
+                      </div>
+                      <Input
+                        id="dailyChatMessageLimit"
+                        type="number"
+                        min={1}
+                        max={1000}
+                        className="w-24"
+                        value={dailyChatMessageLimit}
+                        onChange={(e) => setDailyChatMessageLimit(e.target.value)}
+                      />
+                    </div>
+                  )}
                   {/* AI Quizzes — university-level override of the plan feature */}
                   <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
                     <div>

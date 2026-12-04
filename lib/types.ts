@@ -196,6 +196,7 @@ export interface University {
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
   hasTutorChat?: boolean;
+  dailyChatMessageLimit?: number;
   // Grading assistant mode (read-only here; changed via the grading-mode endpoint, super_admin).
   institutionType?: InstitutionType;
   gradingMode?: GradingMode;
@@ -240,6 +241,7 @@ export interface UniversityCreate {
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
   hasTutorChat?: boolean;
+  dailyChatMessageLimit?: number;
   maxCourses?: number | null;
   maxModules?: number | null;
   maxStudents?: number | null;
@@ -270,6 +272,7 @@ export interface UniversityUpdate {
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
   hasTutorChat?: boolean;
+  dailyChatMessageLimit?: number;
   maxCourses?: number | null;
   maxModules?: number | null;
   maxStudents?: number | null;

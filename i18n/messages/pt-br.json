@@ -1129,7 +1129,9 @@
       "hasAIQuizzesLabel": "Funcionalidade de Quizzes IA",
       "hasAIQuizzesHelp": "Habilita quizzes de prática gerados por IA para os alunos no widget (sobrepõe o plano de assinatura)",
       "hasTutorChatLabel": "Tutor IA (widget de estudo)",
-      "hasTutorChatHelp": "Desligue para clientes que contrataram só a correção e a integridade no Moodle: o widget e o chat ficam indisponíveis para a instituição."
+      "hasTutorChatHelp": "Desligue para clientes que contrataram só a correção e a integridade no Moodle: o widget e o chat ficam indisponíveis para a instituição.",
+      "dailyChatMessageLimitLabel": "Limite diário de mensagens do tutor",
+      "dailyChatMessageLimitHelp": "Mensagens por aluno por dia (horário de Brasília). Padrão 75; o app de estudantes usa os limites dos planos."
     },
     "appearance": {
       "title": "Aparência do Widget",
