@@ -10,6 +10,7 @@ import type {
   University,
   GradingMode,
   GradingModeSettings,
+  GradingLimits,
   InstitutionType,
   UniversityCreate,
   UniversityUpdate,
@@ -624,6 +625,22 @@ class TutoriaAPIClient {
   // accepted for corporate institutions outside MEC — the API refuses it otherwise.
   async getGradingMode(id: number): Promise<GradingModeSettings> {
     return this.get(`/api/universities/${id}/grading-mode`);
+  }
+
+  async getGradingLimits(id: number): Promise<GradingLimits> {
+    return this.get(`/api/universities/${id}/grading-limits`);
+  }
+
+  async updateGradingLimits(id: number, data: { dailyLimit: number; totalLimit: number }): Promise<void> {
+    await this.put(`/api/universities/${id}/grading-limits`, data);
+  }
+
+  async grantGradingExtra(id: number, data: { externalCourseId: number; quizCmid: number; extraReanalyses: number; priceBRL: number; note?: string }): Promise<{ id: number }> {
+    return this.post(`/api/universities/${id}/grading-limits/extras`, data);
+  }
+
+  async deleteGradingExtra(id: number, extraId: number): Promise<void> {
+    await this.delete(`/api/universities/${id}/grading-limits/extras/${extraId}`);
   }
 
   async updateGradingMode(id: number, data: { institutionType: InstitutionType; gradingMode: GradingMode; contractRef?: string | null }): Promise<GradingModeSettings> {
