@@ -35,9 +35,9 @@ export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading' | 'integrity',
   // root folder is `tutoria/`; Moodle installs it to mod/quiz/report/tutoria.
   grading: {
     file: '/downloads/quiz-tutoria.zip',
-    version: '1.6.2',
-    updatedAt: '2026-12-03',
-    size: '70 KB',
+    version: '1.9.0',
+    updatedAt: '2026-12-05',
+    size: '79 KB',
     // pt-BR only. The plugin's in-page help links here too
     // (quiz_tutoria report.php GUIDE_URL) — keep the path stable.
     guide: '/downloads/guia-assistente-de-correcao.pdf',
@@ -48,8 +48,8 @@ export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading' | 'integrity',
   // installs it to mod/quiz/accessrule/integridade.
   integrity: {
     file: '/downloads/quizaccess-integridade.zip',
-    version: '1.1.1',
-    updatedAt: '2026-12-01',
+    version: '1.1.2',
+    updatedAt: '2026-12-05',
     size: '52 KB',
   },
 };
