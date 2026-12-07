@@ -94,20 +94,13 @@
       "deleteError": "Failed to delete file",
       "processing": "Processing..."
     },
-    "howToUse": {
-      "title": "How to use",
-      "step1": "1. Click \"Open agent\". The widget opens already signed in.",
-      "step2": "2. Pick a course (and optionally a module) so the agent reads the materials and the class data.",
-      "step3": "3. Ask for analyses, material and activity ideas, feedback for the class or news in your field.",
-      "step4": "4. Use \"Test mode\" to see the widget as a student and check how the course answers."
-    },
     "open": {
-      "title": "Open my agent",
-      "description": "Opens the widget with your agent: it knows your courses, the materials and the class data (aggregated, no names).",
-      "button": "Open agent",
-      "testHint": "At the top of the widget, turn on \"Test mode\" to use the Learning Support Center as a student and fine-tune the course. You get 100 messages a month, not counted in the statistics.",
+      "testHint": "Use the \"Test mode\" switch at the top to chat as a student and fine-tune the course. You get 100 messages per month, which do not count toward statistics.",
       "university": "Institution",
-      "universityPlaceholder": "Choose the institution"
+      "universityPlaceholder": "Choose the institution",
+      "newTab": "Open in a new tab",
+      "frameTitle": "Professor agent",
+      "configTitle": "Your agent setup"
     }
   },
   "courses": {
@@ -2225,7 +2218,8 @@
     "collapse": "Collapse",
     "expand": "Expand sidebar",
     "integrations": "Integrations",
-    "avaConfig": "LMS Setup"
+    "avaConfig": "LMS Setup",
+    "myAgent": "My agent"
   },
   "header": {
     "profile": "Profile",

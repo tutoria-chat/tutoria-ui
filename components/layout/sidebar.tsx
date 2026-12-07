@@ -30,7 +30,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
-  School
+  School,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -86,6 +87,13 @@ export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleC
       label: t('dashboard'),
       href: '/dashboard',
       icon: Home,
+    },
+    {
+      // The widget (professor agent + test mode) embedded in the dashboard.
+      label: t('myAgent'),
+      href: '/professor-agent',
+      icon: Sparkles,
+      requiredPermission: 'students:read',
     },
     ...(FEATURE_FLAGS.TUTORIALS_ENABLED ? [{
       label: t('tutorials'),
@@ -227,6 +235,7 @@ export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleC
       onClose();
     }
   };
+
 
   const hasAdminAccess = user.role === 'super_admin' || (user.permissions?.includes('staff:create') ?? false);
 

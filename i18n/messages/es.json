@@ -1800,20 +1800,13 @@
       "deleteError": "Error al eliminar archivo",
       "processing": "Procesando..."
     },
-    "howToUse": {
-      "title": "Cómo usar",
-      "step1": "1. Haz clic en \"Abrir agente\". El widget se abre ya con tu acceso.",
-      "step2": "2. Elige una asignatura (y, si quieres, un módulo) para que el agente lea el material y los datos del grupo.",
-      "step3": "3. Pide análisis, ideas de material y actividades, feedback para el grupo o novedades de tu área.",
-      "step4": "4. Usa el \"Modo prueba\" para ver el widget como un estudiante y comprobar cómo responde la asignatura."
-    },
     "open": {
-      "title": "Abrir mi agente",
-      "description": "Abre el widget con tu agente: conoce tus asignaturas, el material y los datos del grupo (agregados, sin nombres).",
-      "button": "Abrir agente",
-      "testHint": "Arriba en el widget, activa el \"Modo prueba\" para usar el Centro de apoyo como un estudiante y ajustar la asignatura. Son 100 mensajes al mes, que no cuentan en las estadísticas.",
+      "testHint": "Usa el interruptor \"Modo prueba\" arriba para conversar como un estudiante y ajustar la asignatura. Son 100 mensajes al mes, que no cuentan en las estadísticas.",
       "university": "Institución",
-      "universityPlaceholder": "Elige la institución"
+      "universityPlaceholder": "Elige la institución",
+      "newTab": "Abrir en una pestaña nueva",
+      "frameTitle": "Agente del profesor",
+      "configTitle": "Configuración de tu agente"
     }
   },
   "tokens": {
@@ -2225,7 +2218,8 @@
     "collapse": "Contraer",
     "expand": "Expandir menú",
     "integrations": "Integraciones",
-    "avaConfig": "Configuración del AVA"
+    "avaConfig": "Configuración del AVA",
+    "myAgent": "Mi agente"
   },
   "header": {
     "profile": "Perfil",
