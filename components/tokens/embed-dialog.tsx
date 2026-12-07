@@ -47,7 +47,7 @@ export function EmbedDialog({ token, onClose, previewAuthToken }: EmbedDialogPro
   // copyable code below never does.
   const previewUrl =
     token && previewAuthToken
-      ? `${widgetUrl}&auth_token=${encodeURIComponent(previewAuthToken)}`
+      ? `${widgetUrl}&mode=test&auth_token=${encodeURIComponent(previewAuthToken)}`
       : widgetUrl;
   const code = token
     ? `<iframe

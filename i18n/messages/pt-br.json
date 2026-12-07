@@ -1772,11 +1772,10 @@
     }
   },
   "professorAgent": {
-    "title": "Agente de IA do Professor",
-    "description": "Seu assistente de IA pessoal para feedback sobre materiais didáticos",
+    "title": "Agente do professor",
+    "description": "Seu assistente pessoal para melhorar as aulas com base no material e no que a turma pergunta",
     "noAgent": {
-      "message": "Você ainda não possui um agente de IA. Por favor, entre em contato com o administrador da sua instituição de ensino para criar um para você.",
-      "adminOnly": "Apenas administradores podem criar agentes de IA para professores."
+      "defaultAgent": "Você está usando o agente padrão. Um administrador pode personalizar nome, instruções e modelo, e você poderá enviar arquivos de referência."
     },
     "agentInfo": {
       "title": "Informações do Agente",
@@ -1790,26 +1789,6 @@
       "active": "Ativo",
       "inactive": "Inativo"
     },
-    "tokens": {
-      "title": "Tokens de Acesso",
-      "description": "Gere tokens para acessar seu agente de IA através do widget",
-      "newButton": "Novo Token",
-      "createSuccess": "Token criado com sucesso!",
-      "createError": "Falha ao criar token",
-      "copySuccess": "Token copiado para a área de transferência!",
-      "copyError": "Falha ao copiar token",
-      "noTokens": "Nenhum token ainda. Crie um para acessar seu agente de IA.",
-      "clickToAccess": "Clique em um token para acessar o widget e obter feedback de IA sobre seus materiais didáticos.",
-      "name": "Nome",
-      "createdAt": "Criado em",
-      "expires": "Expira",
-      "expired": "Expirado",
-      "noExpiry": "Sem expiração",
-      "openWidget": "Abrir Widget",
-      "copy": "Copiar",
-      "deleteSuccess": "Token excluído",
-      "deleteError": "Falha ao excluir token"
-    },
     "files": {
       "title": "Arquivos de Referência",
       "description": "Envie arquivos extras para seu agente de IA usar como referência em todas as conversas",
@@ -1821,12 +1800,13 @@
       "deleteError": "Falha ao excluir arquivo",
       "processing": "Processando..."
     },
-    "howToUse": {
-      "title": "Como Usar",
-      "step1": "1. Crie um token de acesso acima",
-      "step2": "2. Clique em \"Abrir Widget\" para abrir o assistente de IA em uma nova aba",
-      "step3": "3. Faça perguntas sobre seus materiais didáticos e receba feedback baseado em IA",
-      "step4": "4. Compartilhe a URL do widget com colegas usando o token"
+    "open": {
+      "testHint": "Use a chave \"Modo teste\" no topo para conversar como um estudante e ajustar a disciplina. São 100 mensagens por mês, que não contam nas estatísticas.",
+      "university": "Instituição",
+      "universityPlaceholder": "Escolha a instituição",
+      "newTab": "Abrir em nova aba",
+      "frameTitle": "Agente do professor",
+      "configTitle": "Configuração do seu agente"
     }
   },
   "tokens": {
@@ -2238,7 +2218,8 @@
     "collapse": "Recolher",
     "expand": "Expandir menu",
     "integrations": "Integrações",
-    "avaConfig": "Configuração do AVA"
+    "avaConfig": "Configuração do AVA",
+    "myAgent": "Meu agente"
   },
   "header": {
     "profile": "Perfil",

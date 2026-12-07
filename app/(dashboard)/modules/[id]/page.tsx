@@ -57,6 +57,7 @@ import { useCourseRosterWarning } from '@/components/courses/use-course-roster-w
 import { apiClient } from '@/lib/api';
 import { formatDateShort, formatDateTimeShort, isValidYouTubeUrl } from '@/lib/utils';
 import { APP_CONFIG } from '@/lib/constants';
+import { staffWidgetUrl } from '@/lib/staff-widget';
 import type { Module, File as FileType, ModuleAccessToken, TableColumn, BreadcrumbItem, PaginatedResponse, UniversityLimits } from '@/lib/types';
 
 export default function ModuleDetailsPage() {
@@ -678,11 +679,10 @@ export default function ModuleDetailsPage() {
       label: t('columns.actions'),
       width: '220px',
       render: (_, token) => {
-        const jwtToken = typeof window !== 'undefined' ? localStorage.getItem('tutoria_token') : null;
         // shareUrl: no auth_token — safe to share with students
         const shareUrl = `${APP_CONFIG.widgetUrl}/?module_token=${token.token}`;
-        // testUrl: includes auth_token — bypasses verification gate for testing as yourself
-        const testUrl = `${APP_CONFIG.widgetUrl}/?module_token=${token.token}${jwtToken ? `&auth_token=${encodeURIComponent(jwtToken)}` : ''}`;
+        // testUrl: opens the widget as yourself, in test mode on this module
+        const testUrl = staffWidgetUrl({ moduleToken: token.token, mode: 'test' });
         return (
           <div className="flex items-center space-x-1">
             {/* Copy URL — no auth_token, safe for students */}

@@ -7,23 +7,66 @@ import { Badge } from '@/components/ui/badge';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { PageHeader } from '@/components/layout/page-header';
 import { apiClient } from '@/lib/api';
-import type { ProfessorAgent, ProfessorAgentToken, ProfessorAgentFile } from '@/lib/types';
-import { ExternalLink, Plus, Copy, Check, Bot, Key, Info, Upload, Trash2, FileText } from 'lucide-react';
+import type { ProfessorAgent, ProfessorAgentFile } from '@/lib/types';
+import { openStaffWidget, staffWidgetUrl } from '@/lib/staff-widget';
+import { useTheme } from 'next-themes';
+import { useAuth } from '@/components/auth/auth-provider';
+import { useFetch } from '@/lib/hooks';
+import { Combobox } from '@/components/ui/combobox';
+import type { PaginatedResponse, University } from '@/lib/types';
+import { ExternalLink, Bot, Upload, Trash2, FileText, FlaskConical } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import { formatDateShort } from '@/lib/utils';
 
 export default function ProfessorAgentPage() {
   const t = useTranslations('professorAgent');
   const [loading, setLoading] = useState(true);
   const [agent, setAgent] = useState<ProfessorAgent | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [creatingToken, setCreatingToken] = useState(false);
   const [agentFiles, setAgentFiles] = useState<ProfessorAgentFile[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [deletingFileId, setDeletingFileId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { user } = useAuth();
+  const isSuperAdmin = user?.userType === 'super_admin';
+  // Which institution the agent opens in: super admins pick any; staff linked to
+  // several institutions pick one of theirs.
+  const { data: allUniversities } = useFetch<PaginatedResponse<University>>(
+    isSuperAdmin ? '/api/universities/?size=100' : null
+  );
+  const universityOptions = isSuperAdmin
+    ? (allUniversities?.items ?? [])
+        // The system institution and the B2C student-app tenant have no classes to look at.
+        .filter((u) => u.code !== 'SYSTEM' && u.code !== 'TUTORIA-ESTUDANTES')
+        .map((u) => ({ value: String(u.id), label: u.name }))
+    : (user?.universities ?? []).map((u) => ({ value: String(u.id), label: u.name }));
+  // Remember the last institution picked.
+  const [universityId, setUniversityIdState] = useState<string>(() =>
+    typeof window !== 'undefined' ? localStorage.getItem('tutoria_agent_university') || '' : ''
+  );
+  const setUniversityId = (val: string) => {
+    setUniversityIdState(val);
+    if (val) localStorage.setItem('tutoria_agent_university', val);
+    else localStorage.removeItem('tutoria_agent_university');
+  };
+  const homeId = user?.universityId ? String(user.universityId) : '';
+  const pickedIsValid = !!universityId && universityOptions.some((o) => o.value === universityId);
+  const effectiveUniversityId = pickedIsValid
+    ? universityId
+    : isSuperAdmin
+      ? universityOptions[0]?.value ?? ''
+      : homeId || universityOptions[0]?.value || '';
+  // The widget is embedded here so staff never leave the dashboard. Built on the
+  // client (it carries the dashboard token, which the widget strips from its URL).
+  const { resolvedTheme } = useTheme();
+  const [widgetSrc, setWidgetSrc] = useState('');
+  useEffect(() => {
+    if (!resolvedTheme || (isSuperAdmin && !effectiveUniversityId)) return;
+    setWidgetSrc(staffWidgetUrl({
+      universityId: effectiveUniversityId ? Number(effectiveUniversityId) : null,
+      dark: resolvedTheme === 'dark',
+    }));
+  }, [effectiveUniversityId, resolvedTheme, isSuperAdmin]);
 
   useEffect(() => {
     loadAgent();
@@ -37,8 +80,8 @@ export default function ProfessorAgentPage() {
       setError(null);
       const files = await apiClient.getProfessorAgentFiles(agentData.id);
       setAgentFiles(files);
-    } catch (err: any) {
-      if (err.message?.includes('404')) {
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('404')) {
         setAgent(null);
         setError('no_agent');
       } else {
@@ -91,330 +134,193 @@ export default function ProfessorAgentPage() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  async function createToken() {
-    if (!agent) return;
-    setCreatingToken(true);
-    try {
-      const newToken = await apiClient.createProfessorAgentToken(agent.id, {
-        professorAgentId: agent.id,
-        name: `Token ${new Date().toLocaleDateString()}`,
-        description: 'Professor feedback widget access',
-        allowChat: true,
-      });
-
-      toast.success(t('tokens.createSuccess'));
-      await loadAgent();
-      await copyToClipboard(newToken.token);
-    } catch (err) {
-      console.error('Error creating token:', err);
-      toast.error(t('tokens.createError'));
-    } finally {
-      setCreatingToken(false);
-    }
-  }
-
-  async function copyToClipboard(token: string) {
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopied(token);
-      toast.success(t('tokens.copySuccess'));
-      setTimeout(() => setCopied(null), 3000);
-    } catch {
-      toast.error(t('tokens.copyError'));
-    }
-  }
-
-  function openWidget(token: string) {
-    const widgetUrl = process.env.NEXT_PUBLIC_WIDGET_URL || 'http://localhost:4321';
-    window.open(`${widgetUrl}/?professor_agent_token=${token}`, '_blank');
-  }
-
-  function getWidgetUrl(token: string) {
-    const widgetUrl = process.env.NEXT_PUBLIC_WIDGET_URL || 'http://localhost:4321';
-    return `${widgetUrl}/?professor_agent_token=${token}`;
-  }
-
   function getLanguageLabel(lang: string) {
     if (lang === 'pt-br') return t('agentInfo.languagePortuguese');
     if (lang === 'en') return t('agentInfo.languageEnglish');
     return t('agentInfo.languageSpanish');
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <LoadingSpinner size="xl" className="text-primary" />
-      </div>
-    );
-  }
-
-  if (error === 'no_agent') {
-    return (
-      <div className="container mx-auto py-8 px-4">
-        <Card className="max-w-2xl mx-auto">
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Bot className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <CardTitle>{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg border border-dashed p-8 text-center space-y-2">
-              <Bot className="h-10 w-10 text-muted-foreground mx-auto" />
-              <p className="text-muted-foreground">{t('noAgent.message')}</p>
-              <p className="text-sm text-muted-foreground">{t('noAgent.adminOnly')}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!agent) return null;
-
-  const tokens: ProfessorAgentToken[] = agent.tokens ?? [];
-
-  return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="max-w-4xl mx-auto space-y-6">
-
-        {/* Page heading — this page had no <h1>; PageHeader supplies it. */}
-        <PageHeader title={t('title')} description={t('description')} />
-
-        {/* Agent Info */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Bot className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <CardTitle>{agent.name}</CardTitle>
-                <CardDescription>{agent.description || t('description')}</CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  {t('agentInfo.language')}
-                </span>
-                <span>{getLanguageLabel(agent.tutorLanguage)}</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  {t('agentInfo.aiModel')}
-                </span>
-                <span>{agent.aiModelDisplayName || t('agentInfo.defaultModel')}</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  {t('agentInfo.status')}
-                </span>
-                <Badge variant={agent.isActive ? 'default' : 'secondary'} className="w-fit">
-                  {agent.isActive ? t('agentInfo.active') : t('agentInfo.inactive')}
-                </Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Access Tokens */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
-                  <Key className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <CardTitle>{t('tokens.title')}</CardTitle>
-                  <CardDescription>{t('tokens.description')}</CardDescription>
-                </div>
-              </div>
-              <Button onClick={createToken} size="sm" disabled={creatingToken}>
-                {creatingToken ? (
-                  <LoadingSpinner size="sm" className="mr-2" />
-                ) : (
-                  <Plus className="mr-2 h-4 w-4" />
-                )}
-                {t('tokens.newButton')}
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {tokens.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-8 text-center">
-                <Key className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">{t('tokens.noTokens')}</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {tokens.map((tok) => {
-                  const isExpired = tok.isExpired;
-                  const widgetUrl = getWidgetUrl(tok.token);
-                  return (
-                    <div
-                      key={tok.id}
-                      className={`rounded-lg border p-4 space-y-3 ${isExpired ? 'opacity-60 bg-muted/30' : ''}`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-sm">{tok.name}</span>
-                            {isExpired && (
-                              <Badge variant="destructive" className="text-xs">
-                                {t('tokens.expired')}
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {t('tokens.createdAt')}: {formatDateShort(tok.createdAt)}
-                            {tok.expiresAt && (
-                              <span className="ml-3">
-                                {t('tokens.expires')}: {formatDateShort(tok.expiresAt)}
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => copyToClipboard(tok.token)}
-                            title={t('tokens.copy')}
-                          >
-                            {copied === tok.token ? (
-                              <Check className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <Copy className="h-4 w-4" />
-                            )}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openWidget(tok.token)}
-                            disabled={isExpired}
-                          >
-                            <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                            {t('tokens.openWidget')}
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="rounded bg-muted/50 px-3 py-1.5">
-                        <p className="text-xs font-mono text-muted-foreground truncate">{widgetUrl}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Agent Files */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <CardTitle>{t('files.title')}</CardTitle>
-                  <CardDescription>{t('files.description')}</CardDescription>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingFile}
-              >
-                {uploadingFile ? (
-                  <LoadingSpinner size="sm" className="mr-2" />
-                ) : (
-                  <Upload className="mr-2 h-4 w-4" />
-                )}
-                {t('files.uploadButton')}
-              </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                accept=".pdf,.txt,.docx,.doc,.pptx,.ppt,.xlsx,.xls"
-                onChange={handleFileUpload}
+  const header = (
+    <PageHeader
+      title={t('title')}
+      description={t('description')}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          {universityOptions.length > 1 && (
+            <div className="w-64">
+              <Combobox
+                options={universityOptions}
+                value={effectiveUniversityId}
+                onValueChange={(val) => setUniversityId(val || '')}
+                placeholder={t('open.universityPlaceholder')}
               />
             </div>
-          </CardHeader>
-          <CardContent>
-            {agentFiles.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-8 text-center">
-                <FileText className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">{t('files.noFiles')}</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {agentFiles.map((file) => (
-                  <div key={file.id} className="flex items-center justify-between rounded-lg border px-4 py-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{file.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {file.fileType.toUpperCase()}
-                          {file.fileSize ? ` · ${formatFileSize(file.fileSize)}` : ''}
-                          {file.processingStatus === 'pending' && (
-                            <span className="ml-2 text-amber-500">{t('files.processing')}</span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteFile(file.id)}
-                      disabled={deletingFileId === file.id}
-                      className="text-destructive hover:text-destructive shrink-0"
-                    >
-                      {deletingFileId === file.id ? (
-                        <LoadingSpinner size="sm" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => openStaffWidget({ universityId: effectiveUniversityId ? Number(effectiveUniversityId) : null })}
+            disabled={isSuperAdmin && !effectiveUniversityId}
+          >
+            <ExternalLink className="mr-2 h-4 w-4" />
+            {t('open.newTab')}
+          </Button>
+        </div>
+      }
+    />
+  );
+
+  const widgetFrame = (
+    <div
+      className="overflow-hidden rounded-xl border bg-card shadow-sm"
+      style={{ height: 'calc(100vh - 230px)', minHeight: 560 }}
+    >
+      {widgetSrc ? (
+        <iframe
+          src={widgetSrc}
+          title={t('open.frameTitle')}
+          className="h-full w-full border-0"
+          allow="microphone; clipboard-write; clipboard-read; autoplay"
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center">
+          <LoadingSpinner size="xl" className="text-primary" />
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
+      {header}
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
+        {t('open.testHint')}
+      </p>
+      {widgetFrame}
+
+      {/* Admin-configured agent: setup details and reference files. */}
+      {!loading && agent && (
+        <div className="space-y-4 pt-4">
+          <h2 className="text-lg font-semibold">{t('open.configTitle')}</h2>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Bot className="h-5 w-5 text-primary" />
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <div>
+                    <CardTitle>{agent.name}</CardTitle>
+                    <CardDescription>{agent.description || t('description')}</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      {t('agentInfo.language')}
+                    </span>
+                    <span>{getLanguageLabel(agent.tutorLanguage)}</span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      {t('agentInfo.aiModel')}
+                    </span>
+                    <span>{agent.aiModelDisplayName || t('agentInfo.defaultModel')}</span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      {t('agentInfo.status')}
+                    </span>
+                    <Badge variant={agent.isActive ? 'default' : 'secondary'} className="w-fit">
+                      {agent.isActive ? t('agentInfo.active') : t('agentInfo.inactive')}
+                    </Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-        {/* How to use */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Info className="h-4 w-4 text-muted-foreground" />
-              <CardTitle className="text-base">{t('howToUse.title')}</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ol className="space-y-2 text-sm text-muted-foreground list-none">
-              <li>{t('howToUse.step1')}</li>
-              <li>{t('howToUse.step2')}</li>
-              <li>{t('howToUse.step3')}</li>
-              <li>{t('howToUse.step4')}</li>
-            </ol>
-          </CardContent>
-        </Card>
-
-      </div>
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <CardTitle>{t('files.title')}</CardTitle>
+                      <CardDescription>{t('files.description')}</CardDescription>
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingFile}
+                  >
+                    {uploadingFile ? (
+                      <LoadingSpinner size="sm" className="mr-2" />
+                    ) : (
+                      <Upload className="mr-2 h-4 w-4" />
+                    )}
+                    {t('files.uploadButton')}
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    accept=".pdf,.txt,.docx,.doc,.pptx,.ppt,.xlsx,.xls"
+                    onChange={handleFileUpload}
+                  />
+                </div>
+              </CardHeader>
+              <CardContent>
+                {agentFiles.length === 0 ? (
+                  <div className="rounded-lg border border-dashed p-8 text-center">
+                    <FileText className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">{t('files.noFiles')}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {agentFiles.map((file) => (
+                      <div key={file.id} className="flex items-center justify-between rounded-lg border px-4 py-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">{file.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {file.fileType.toUpperCase()}
+                              {file.fileSize ? ` · ${formatFileSize(file.fileSize)}` : ''}
+                              {file.processingStatus === 'pending' && (
+                                <span className="ml-2 text-amber-500">{t('files.processing')}</span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteFile(file.id)}
+                          disabled={deletingFileId === file.id}
+                          className="text-destructive hover:text-destructive shrink-0"
+                        >
+                          {deletingFileId === file.id ? (
+                            <LoadingSpinner size="sm" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -66,11 +66,10 @@
     }
   },
   "professorAgent": {
-    "title": "Professor AI Agent",
-    "description": "Your personal AI assistant for course material feedback",
+    "title": "Professor agent",
+    "description": "Your personal assistant to improve your classes using the materials and what the class asks",
     "noAgent": {
-      "message": "You don't have an AI agent yet. Please contact your institution admin to create one for you.",
-      "adminOnly": "Only administrators can create professor AI agents."
+      "defaultAgent": "You are using the default agent. An administrator can customize its name, instructions and model, and then you can upload reference files."
     },
     "agentInfo": {
       "title": "Agent Information",
@@ -84,26 +83,6 @@
       "active": "Active",
       "inactive": "Inactive"
     },
-    "tokens": {
-      "title": "Access Tokens",
-      "description": "Generate tokens to access your AI agent via the widget",
-      "newButton": "New Token",
-      "createSuccess": "Token created successfully!",
-      "createError": "Failed to create token",
-      "copySuccess": "Token copied to clipboard!",
-      "copyError": "Failed to copy token",
-      "noTokens": "No tokens yet. Create one to access your AI agent.",
-      "clickToAccess": "Click on a token to access the widget and get AI feedback on your course materials.",
-      "name": "Name",
-      "createdAt": "Created",
-      "expires": "Expires",
-      "expired": "Expired",
-      "noExpiry": "No expiry",
-      "openWidget": "Open Widget",
-      "copy": "Copy",
-      "deleteSuccess": "Token deleted",
-      "deleteError": "Failed to delete token"
-    },
     "files": {
       "title": "Reference Files",
       "description": "Upload extra files for your AI agent to use as reference in all conversations",
@@ -115,12 +94,13 @@
       "deleteError": "Failed to delete file",
       "processing": "Processing..."
     },
-    "howToUse": {
-      "title": "How to Use",
-      "step1": "1. Create an access token above",
-      "step2": "2. Click \"Open Widget\" to open the AI assistant in a new tab",
-      "step3": "3. Ask questions about your course materials and get AI-powered feedback",
-      "step4": "4. Share the widget URL with colleagues using the token"
+    "open": {
+      "testHint": "Use the \"Test mode\" switch at the top to chat as a student and fine-tune the course. You get 100 messages per month, which do not count toward statistics.",
+      "university": "Institution",
+      "universityPlaceholder": "Choose the institution",
+      "newTab": "Open in a new tab",
+      "frameTitle": "Professor agent",
+      "configTitle": "Your agent setup"
     }
   },
   "courses": {
@@ -2238,7 +2218,8 @@
     "collapse": "Collapse",
     "expand": "Expand sidebar",
     "integrations": "Integrations",
-    "avaConfig": "LMS Setup"
+    "avaConfig": "LMS Setup",
+    "myAgent": "My agent"
   },
   "header": {
     "profile": "Profile",
