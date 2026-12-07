@@ -34,6 +34,8 @@ import { TitleBadge } from '@/components/students/title-badge';
 import { CourseCalendarTab } from '@/components/courses/course-calendar-tab';
 import { CourseAssignmentsTab } from '@/components/courses/course-assignments-tab';
 import { CourseQuizBankTab } from '@/components/courses/course-quiz-bank-tab';
+import { CourseProvasTab } from '@/components/courses/course-provas-tab';
+import { AddStudentDialog } from '@/components/students/add-student-dialog';
 import { CourseLifecycleCard } from '@/components/courses/course-lifecycle-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,7 +64,7 @@ import type { CourseWithDetails, Module, Professor, Student, StudentImportResult
 import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 
-const COURSE_TABS = ['modules', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading'] as const;
+const COURSE_TABS = ['modules', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading', 'provas'] as const;
 type CourseTab = (typeof COURSE_TABS)[number];
 
 export default function CourseDetailsPage() {
@@ -75,6 +77,7 @@ export default function CourseDetailsPage() {
   const tModules = useTranslations('modules');
   const tStudents = useTranslations('courses.detail.studentsTab');
   const tImport = useTranslations('students.import');
+  const tAddStudent = useTranslations('students.add');
   const tProfTab = useTranslations('courses.detail.professorsTab');
 
   const [activeTab, setActiveTab] = useState<CourseTab>('modules');
@@ -126,6 +129,7 @@ export default function CourseDetailsPage() {
 
   // Import dialog state
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [importResult, setImportResult] = useState<StudentImportResult | null>(null);
@@ -173,6 +177,7 @@ export default function CourseDetailsPage() {
   // Assignments tab: the shared CourseAssignmentsTab owns the data; the page
   // only tracks the count for the tab badge.
   const [assignmentsCount, setAssignmentsCount] = useState(0);
+  const [examsCount, setExamsCount] = useState(0);
   const [quizBankCount, setQuizBankCount] = useState(0);
 
   // Grading tab state
@@ -1036,6 +1041,22 @@ export default function CourseDetailsPage() {
               </button>
             </>
           )}
+
+          {course.university?.hasExams && (
+            <button
+              onClick={() => setActiveTab('provas')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'provas'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
+              }`}
+            >
+              {t('tabs.provas')}
+              {examsCount > 0 && (
+                <Badge variant="secondary" className="ml-2">{examsCount}</Badge>
+              )}
+            </button>
+          )}
         </nav>
       </div>
 
@@ -1142,6 +1163,13 @@ export default function CourseDetailsPage() {
         {/* Students Tab */}
         {activeTab === 'students' && (
           <>
+            <AddStudentDialog
+              open={isAddStudentOpen}
+              onOpenChange={setIsAddStudentOpen}
+              courseId={parseInt(courseId)}
+              courseName={course?.name}
+              onAdded={loadStudents}
+            />
             {/* Student Stats Cards */}
             <div className="grid gap-4 md:grid-cols-2">
               <Card>
@@ -1184,6 +1212,10 @@ export default function CourseDetailsPage() {
                         <Link href="/students">
                           {tStudents('viewAll')}
                         </Link>
+                      </Button>
+                      <Button variant="outline" onClick={() => setIsAddStudentOpen(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        {tAddStudent('button')}
                       </Button>
                       <Button onClick={() => setIsImportOpen(true)}>
                         <Upload className="mr-2 h-4 w-4" />
@@ -1262,6 +1294,16 @@ export default function CourseDetailsPage() {
           <CourseAssignmentsTab
             courseId={parseInt(courseId)}
             onCountChange={setAssignmentsCount}
+          />
+        )}
+
+        {/* Provas Tab — graded exams (module switch: university.hasExams) */}
+        {activeTab === 'provas' && course.university?.hasExams && (
+          <CourseProvasTab
+            courseId={parseInt(courseId)}
+            courseName={course.name}
+            modules={allModules}
+            onCountChange={setExamsCount}
           />
         )}
 

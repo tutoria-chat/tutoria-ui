@@ -196,6 +196,8 @@ export interface University {
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
   hasTutorChat?: boolean;
+  /** Provas (graded exams) module switch — super_admin only. */
+  hasExams?: boolean;
   dailyChatMessageLimit?: number;
   // Grading assistant mode (read-only here; changed via the grading-mode endpoint, super_admin).
   institutionType?: InstitutionType;
@@ -272,6 +274,7 @@ export interface UniversityUpdate {
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
   hasTutorChat?: boolean;
+  hasExams?: boolean;
   dailyChatMessageLimit?: number;
   maxCourses?: number | null;
   maxModules?: number | null;
@@ -1970,4 +1973,151 @@ export interface LtiContextMapping {
   courseName?: string | null;
   lastSeenAt?: string | null;
   isMapped: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Provas (graded exams) — .NET professor API `api/exams`. All dates are UTC ISO.
+// ---------------------------------------------------------------------------
+
+export type ExamStatus = 'hidden' | 'upcoming' | 'open' | 'closed';
+export type ExamAvailabilityMode = 'schedule' | 'manual';
+export type ExamQuestionType = 'multiple_choice' | 'open';
+export type ExamAttemptStatus = 'in_progress' | 'submitted' | 'expired';
+
+export interface ExamBankMatch {
+  quizId: number;
+  questionText: string;
+}
+
+export interface ExamListItem {
+  id: number;
+  courseId: number;
+  moduleId: number | null;
+  moduleName: string | null;
+  title: string;
+  isVisible: boolean;
+  availabilityMode: ExamAvailabilityMode;
+  isOpen: boolean;
+  opensAt: string | null;
+  closesAt: string | null;
+  timeLimitMinutes: number | null;
+  maxAttempts: number;
+  questionCount: number;
+  totalPoints: number;
+  hasOpenQuestions: boolean;
+  attemptCount: number;
+  submittedCount: number;
+  status: ExamStatus;
+  /** true once the exam has ≥ 1 attempt: questions and attempt rules are frozen. */
+  locked: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExamQuestion {
+  id: number;
+  position: number;
+  type: ExamQuestionType;
+  text: string;
+  points: number;
+  options: string[] | null;
+  correctOptionIndex: number | null;
+  expectedAnswer: string | null;
+  sourceQuizId: number | null;
+  bankMatch: ExamBankMatch | null;
+}
+
+export interface ExamDetail extends ExamListItem {
+  instructions: string | null;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  questions: ExamQuestion[];
+}
+
+export interface ExamUpsertRequest {
+  courseId: number;
+  moduleId?: number | null;
+  title: string;
+  instructions?: string | null;
+  availabilityMode: ExamAvailabilityMode;
+  opensAt?: string | null;
+  closesAt?: string | null;
+  timeLimitMinutes?: number | null;
+  maxAttempts: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+}
+
+export interface ExamQuestionUpsertRequest {
+  type: ExamQuestionType;
+  text: string;
+  points: number;
+  options?: string[] | null;
+  correctOptionIndex?: number | null;
+  expectedAnswer?: string | null;
+  acknowledgeBankMatch: boolean;
+}
+
+export interface ExamImportRequest {
+  quizIds: number[];
+  points?: number | null;
+  acknowledgeBankMatch: boolean;
+}
+
+export interface ExamIntegrityCounts {
+  leftPage: number;
+  leftPageSeconds: number;
+  paste: number;
+  pastedChars: number;
+  copyBlocked: number;
+  keylessInput: number;
+  fullscreenExit: number;
+  aiExtension: number;
+  concurrentSession: number;
+  resumed: number;
+}
+
+export interface ExamAttemptSummary {
+  id: number;
+  studentId: number;
+  studentName: string;
+  matricula: string | null;
+  attemptNumber: number;
+  status: ExamAttemptStatus;
+  startedAt: string;
+  submittedAt: string | null;
+  deadlineAt: string | null;
+  autoScore: number | null;
+  autoMaxScore: number | null;
+  hasOpenQuestions: boolean;
+  integrity: ExamIntegrityCounts;
+  /** A signal worth a human look — never a verdict. */
+  flagged: boolean;
+}
+
+export interface ExamPinRosterItem {
+  studentId: number;
+  name: string;
+  matricula: string | null;
+  email: string | null;
+  hasPin: boolean;
+  issuedAt: string | null;
+  lockedUntil: string | null;
+}
+
+export interface ExamPinGenerateRequest {
+  courseId: number;
+  studentIds?: number[] | null;
+  regenerate: boolean;
+  sendEmail: boolean;
+}
+
+/** Plaintext PINs exist ONLY in this response — never stored or refetchable. */
+export interface ExamPinGenerated {
+  studentId: number;
+  name: string;
+  matricula: string | null;
+  email: string | null;
+  pin: string;
+  emailed: boolean;
 }

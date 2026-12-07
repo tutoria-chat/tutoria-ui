@@ -58,6 +58,7 @@ export default function EditUniversityPage() {
   const [hasAssignments, setHasAssignments] = useState(false);
   const [hasAIQuizzes, setHasAIQuizzes] = useState(false);
   const [hasTutorChat, setHasTutorChat] = useState(true);
+  const [hasExams, setHasExams] = useState(false);
   const [dailyChatMessageLimit, setDailyChatMessageLimit] = useState('75');
   const [maxCourses, setMaxCourses] = useState<number>(0);
   const [maxModules, setMaxModules] = useState<number>(0);
@@ -101,6 +102,7 @@ export default function EditUniversityPage() {
       setHasAssignments(data.hasAssignments || false);
       setHasAIQuizzes(data.hasAIQuizzes || false);
       setHasTutorChat(data.hasTutorChat ?? true);
+      setHasExams(data.hasExams ?? false);
       setDailyChatMessageLimit(String(data.dailyChatMessageLimit ?? 75));
       setMaxCourses(data.maxCourses ?? 999);
       setMaxModules(data.maxModules ?? 9999);
@@ -203,6 +205,7 @@ export default function EditUniversityPage() {
         hasAssignments,
         hasAIQuizzes,
         hasTutorChat,
+        hasExams,
         dailyChatMessageLimit: Math.min(1000, Math.max(1, parseInt(dailyChatMessageLimit, 10) || 75)),
         maxCourses: isEnterprise ? maxCourses : null,
         maxModules: isEnterprise ? maxModules : null,
@@ -430,6 +433,22 @@ export default function EditUniversityPage() {
                       />
                     </div>
                   )}
+                  {/* Provas — graded exams module (contracted separately) */}
+                  <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
+                    <div>
+                      <label htmlFor="hasExams" className="text-sm font-medium">
+                        {tTiers('hasExamsLabel')}
+                      </label>
+                      <p className="text-xs text-muted-foreground">
+                        {tTiers('hasExamsHelp')}
+                      </p>
+                    </div>
+                    <Switch
+                      id="hasExams"
+                      checked={hasExams}
+                      onCheckedChange={setHasExams}
+                    />
+                  </div>
                   {/* AI Quizzes — university-level override of the plan feature */}
                   <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
                     <div>
