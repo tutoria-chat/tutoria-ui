@@ -128,6 +128,16 @@ import type {
   LtiRegistration,
   LtiRegistrationCreate,
   LtiContextMapping,
+  ExamListItem,
+  ExamDetail,
+  ExamQuestion,
+  ExamUpsertRequest,
+  ExamQuestionUpsertRequest,
+  ExamImportRequest,
+  ExamAttemptSummary,
+  ExamPinRosterItem,
+  ExamPinGenerateRequest,
+  ExamPinGenerated,
 } from './types';
 
 export class ApiError extends Error {
@@ -137,12 +147,15 @@ export class ApiError extends Error {
   code?: string;
   /** Structured context for localizing the message (e.g. found headers, limits). */
   context?: Record<string, unknown>;
+  /** Raw parsed JSON error body, for endpoints that return extra fields (e.g. exams' 409 bankMatch). */
+  body?: Record<string, unknown>;
   constructor(
     message: string,
     status: number,
     validationErrors?: Record<string, string[]>,
     code?: string,
     context?: Record<string, unknown>,
+    body?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -150,6 +163,7 @@ export class ApiError extends Error {
     this.validationErrors = validationErrors;
     this.code = code;
     this.context = context;
+    this.body = body;
   }
 
   get isPlanLimitError(): boolean {
@@ -381,7 +395,8 @@ class TutoriaAPIClient {
         // the frontend can localize the message instead of showing raw English.
         const code = typeof errorData.code === 'string' ? errorData.code : undefined;
         const context = errorData.context as Record<string, unknown> | undefined;
-        throw new ApiError(errorMessage, response.status, validationErrors, code, context);
+        const body = errorData && typeof errorData === 'object' ? (errorData as Record<string, unknown>) : undefined;
+        throw new ApiError(errorMessage, response.status, validationErrors, code, context, body);
       }
 
       // 204 No Content (DELETEs, revokes…) has no body — response.json() would
@@ -864,6 +879,72 @@ class TutoriaAPIClient {
 
   async togglePublishAssignment(id: number): Promise<Assignment> {
     return this.post(`/api/assignments/${id}/publish`, {});
+  }
+
+  // Provas (graded exams) — .NET `api/exams`. Gated by university.hasExams
+  // (403 exams_not_contracted). Question writes may 409 bank_match / exam_locked.
+  async getExams(courseId: number): Promise<ExamListItem[]> {
+    return this.get('/api/exams', { courseId });
+  }
+
+  async getExam(id: number): Promise<ExamDetail> {
+    return this.get(`/api/exams/${id}`);
+  }
+
+  async createExam(data: ExamUpsertRequest): Promise<ExamDetail> {
+    return this.post('/api/exams', data);
+  }
+
+  async updateExam(id: number, data: ExamUpsertRequest): Promise<ExamDetail> {
+    return this.put(`/api/exams/${id}`, data);
+  }
+
+  async deleteExam(id: number): Promise<void> {
+    return this.delete(`/api/exams/${id}`);
+  }
+
+  async setExamVisibility(id: number, isVisible: boolean): Promise<ExamDetail> {
+    return this.post(`/api/exams/${id}/visibility`, { isVisible });
+  }
+
+  async setExamOpen(id: number, isOpen: boolean): Promise<ExamDetail> {
+    return this.post(`/api/exams/${id}/open`, { isOpen });
+  }
+
+  async createExamQuestion(examId: number, data: ExamQuestionUpsertRequest): Promise<ExamQuestion> {
+    return this.post(`/api/exams/${examId}/questions`, data);
+  }
+
+  async updateExamQuestion(examId: number, questionId: number, data: ExamQuestionUpsertRequest): Promise<ExamQuestion> {
+    return this.put(`/api/exams/${examId}/questions/${questionId}`, data);
+  }
+
+  async deleteExamQuestion(examId: number, questionId: number): Promise<void> {
+    return this.delete(`/api/exams/${examId}/questions/${questionId}`);
+  }
+
+  async reorderExamQuestions(examId: number, questionIds: number[]): Promise<ExamQuestion[]> {
+    return this.put(`/api/exams/${examId}/questions/order`, { questionIds });
+  }
+
+  async importExamQuestions(examId: number, data: ExamImportRequest): Promise<ExamQuestion[]> {
+    return this.post(`/api/exams/${examId}/questions/import`, data);
+  }
+
+  async getExamAttempts(examId: number): Promise<ExamAttemptSummary[]> {
+    return this.get(`/api/exams/${examId}/attempts`);
+  }
+
+  async getExamPins(courseId: number): Promise<ExamPinRosterItem[]> {
+    return this.get('/api/exams/pins', { courseId });
+  }
+
+  async generateExamPins(data: ExamPinGenerateRequest): Promise<ExamPinGenerated[]> {
+    return this.post('/api/exams/pins/generate', data);
+  }
+
+  async unlockExamPin(studentId: number, courseId: number): Promise<void> {
+    return this.post(`/api/exams/pins/${studentId}/unlock?courseId=${courseId}`, {});
   }
 
   // Grading job endpoints

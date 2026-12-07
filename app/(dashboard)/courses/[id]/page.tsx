@@ -34,6 +34,7 @@ import { TitleBadge } from '@/components/students/title-badge';
 import { CourseCalendarTab } from '@/components/courses/course-calendar-tab';
 import { CourseAssignmentsTab } from '@/components/courses/course-assignments-tab';
 import { CourseQuizBankTab } from '@/components/courses/course-quiz-bank-tab';
+import { CourseProvasTab } from '@/components/courses/course-provas-tab';
 import { CourseLifecycleCard } from '@/components/courses/course-lifecycle-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,7 +63,7 @@ import type { CourseWithDetails, Module, Professor, Student, StudentImportResult
 import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 
-const COURSE_TABS = ['modules', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading'] as const;
+const COURSE_TABS = ['modules', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading', 'provas'] as const;
 type CourseTab = (typeof COURSE_TABS)[number];
 
 export default function CourseDetailsPage() {
@@ -173,6 +174,7 @@ export default function CourseDetailsPage() {
   // Assignments tab: the shared CourseAssignmentsTab owns the data; the page
   // only tracks the count for the tab badge.
   const [assignmentsCount, setAssignmentsCount] = useState(0);
+  const [examsCount, setExamsCount] = useState(0);
   const [quizBankCount, setQuizBankCount] = useState(0);
 
   // Grading tab state
@@ -1036,6 +1038,22 @@ export default function CourseDetailsPage() {
               </button>
             </>
           )}
+
+          {course.university?.hasExams && (
+            <button
+              onClick={() => setActiveTab('provas')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'provas'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
+              }`}
+            >
+              {t('tabs.provas')}
+              {examsCount > 0 && (
+                <Badge variant="secondary" className="ml-2">{examsCount}</Badge>
+              )}
+            </button>
+          )}
         </nav>
       </div>
 
@@ -1262,6 +1280,16 @@ export default function CourseDetailsPage() {
           <CourseAssignmentsTab
             courseId={parseInt(courseId)}
             onCountChange={setAssignmentsCount}
+          />
+        )}
+
+        {/* Provas Tab — graded exams (module switch: university.hasExams) */}
+        {activeTab === 'provas' && course.university?.hasExams && (
+          <CourseProvasTab
+            courseId={parseInt(courseId)}
+            courseName={course.name}
+            modules={allModules}
+            onCountChange={setExamsCount}
           />
         )}
 
