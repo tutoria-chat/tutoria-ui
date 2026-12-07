@@ -5593,7 +5593,17 @@
       "deleteError": "Could not delete the question.",
       "reorderError": "Could not change the order.",
       "imported": "{count, plural, one {# question imported} other {# questions imported}}",
-      "importError": "Could not import the questions."
+      "importError": "Could not import the questions.",
+      "sendToBank": "Send to practice bank",
+      "inBank": "In the practice bank",
+      "sendToBankUnavailable": "Available after the exam closes and there are confirmed gradings.",
+      "sendToBankOptionCount": "The bank accepts questions with 4 or 5 options.",
+      "sendToBankTitle": "Send to the practice bank?",
+      "sendToBankDescription": "The question becomes a practice question in this course and is visible to students. The assistant writes an explanation for each option.",
+      "sendToBankConfirm": "Send",
+      "sending": "Sending…",
+      "sentToBank": "Question sent to the practice bank",
+      "sendToBankError": "Could not send the question to the bank."
     },
     "questionForm": {
       "createTitle": "New question",
@@ -5662,7 +5672,6 @@
       "openPending": "+ open-ended",
       "openPendingHelp": "Open-ended questions are graded in the review.",
       "review": "Open review",
-      "reviewSoon": "Coming soon",
       "legendButton": "What are the signals?",
       "legendTitle": "Integrity signals",
       "legendFooter": "These are signals, not verdicts: nothing is applied automatically. We don't record camera, microphone, screen or copied content.",
@@ -5696,7 +5705,14 @@
         "aiExtension": "AI extension",
         "concurrentSession": "Other device",
         "resumed": "Reopened the exam"
-      }
+      },
+      "correction": "Grading",
+      "finalScore": "Final grade",
+      "correctionPending": "Pending {done}/{total}",
+      "correctionApproved": "Confirmed",
+      "correctionReleased": "Released",
+      "correct": "Grade",
+      "popupBlocked": "The browser blocked the review window. Allow pop-ups for this site and try again."
     },
     "pins": {
       "title": "Student PINs",
@@ -5742,6 +5758,152 @@
       "printInstructions": "Use this PIN to open exams in Tutoria. It's personal: don't share it.",
       "printBlocked": "The browser blocked the print window. Allow pop-ups and try again.",
       "csvFileName": "exam-pins"
+    },
+    "review": {
+      "pageTitle": "Review — {title}",
+      "windowTitle": "Review",
+      "loadError": "Could not load the exam.",
+      "attemptLoadError": "Could not load this attempt.",
+      "genericError": "Something went wrong. Please try again.",
+      "refresh": "Refresh",
+      "cancel": "Cancel",
+      "counters": {
+        "pending": "{count, plural, one {# pending} other {# pending}}",
+        "approved": "{count, plural, one {# confirmed} other {# confirmed}}",
+        "released": "{count, plural, one {# released} other {# released}}"
+      },
+      "releaseAll": "Release confirmed grades ({count})",
+      "releaseAllTitle": "Release the confirmed grades?",
+      "releaseAllDescription": "{count, plural, one {# student will see their grade} other {# students will see their grades}} and your comments in the widget. Only gradings you have already confirmed are included.",
+      "releaseConfirm": "Release",
+      "releasedToast": "{count, plural, =0 {No grades released} one {# grade released} other {# grades released}}",
+      "list": {
+        "search": "Search by name or student ID",
+        "filters": {
+          "all": "All",
+          "pending": "Pending",
+          "approved": "Confirmed",
+          "released": "Released",
+          "flagged": "Worth a look"
+        },
+        "empty": "No attempts yet.",
+        "noResults": "No attempts in this filter.",
+        "attemptNumber": "Attempt {number}",
+        "progress": "{done}/{total} checked",
+        "inProgress": "In progress",
+        "inProgressHelp": "The student is still taking the exam.",
+        "statusPending": "Pending",
+        "statusApproved": "Confirmed",
+        "statusReleased": "Released"
+      },
+      "selectPrompt": "Pick an attempt from the list to grade.",
+      "inProgressAttempt": "The student is still taking this exam. Grading opens once they submit or time runs out.",
+      "nextPending": "Next pending",
+      "noNextPending": "No other pending attempts",
+      "student": {
+        "matricula": "Student ID {matricula}",
+        "attempt": "Attempt {number}",
+        "submittedAt": "Submitted on {time}",
+        "expiredAt": "Time ran out on {time}"
+      },
+      "integrity": {
+        "title": "Integrity signals",
+        "none": "No signals recorded.",
+        "note": "These are signals, not a verdict. Use them to decide what deserves a closer look.",
+        "showEvents": "Show timeline ({count})",
+        "hideEvents": "Hide timeline",
+        "noEvents": "No events recorded.",
+        "eventQuestion": "Question {position}",
+        "eventChars": "{count} characters",
+        "eventDuration": "{seconds}s away",
+        "events": {
+          "left_page": "Left the page",
+          "paste": "Pasted text",
+          "copy_blocked": "Tried to copy",
+          "context_menu_blocked": "Tried to open the right-click menu",
+          "keyless_input": "Text without typing",
+          "fullscreen_exit": "Left full screen",
+          "ai_extension": "AI extension detected",
+          "concurrent_session": "Another device or tab",
+          "resumed": "Reopened the exam",
+          "other": "Other event"
+        }
+      },
+      "question": {
+        "number": "Question {position}",
+        "points": "{points} pts",
+        "typeMultipleChoice": "Multiple choice",
+        "typeOpen": "Open-ended",
+        "studentChoice": "Student's choice",
+        "key": "Answer key",
+        "gotRight": "Right",
+        "gotWrong": "Wrong",
+        "blank": "No answer",
+        "studentAnswer": "Student's answer",
+        "expectedAnswer": "Expected answer",
+        "noExpectedAnswer": "No expected answer was provided."
+      },
+      "grading": {
+        "markCorrect": "Right",
+        "markWrong": "Wrong",
+        "points": "Points",
+        "pointsOf": "of {points}",
+        "pointsInvalid": "Use a value from 0 to {points}.",
+        "keySuggestion": "Answer key suggests {points} pts. Check it and mark as checked.",
+        "comment": "Comment for the student (optional)",
+        "commentPlaceholder": "The student sees this comment once the grade is released.",
+        "reviewed": "Checked",
+        "reviewedHelp": "Tick after reading the answer and giving the points.",
+        "needPoints": "Give the points before marking it as checked.",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "saveError": "Could not save."
+      },
+      "assistant": {
+        "button": "Assistant help",
+        "regenerate": "{count, plural, =0 {No more suggestions} one {Generate again (# left)} other {Generate again (# left)}}",
+        "label": "Assistant's suggestion — the grading is yours",
+        "summary": "Summary",
+        "covered": "What the answer covers",
+        "missing": "What is missing",
+        "feedback": "Suggested comment",
+        "useAsComment": "Use as comment",
+        "verdict": "Suggested assessment: {verdict}",
+        "verdictPoints": "Suggested assessment: {verdict} ({points} pts)",
+        "verdicts": {
+          "correct": "right",
+          "partial": "partial",
+          "incorrect": "wrong"
+        },
+        "loading": "The assistant is reading the answer…",
+        "error": "Could not reach the assistant.",
+        "empty": "Nothing here."
+      },
+      "footer": {
+        "progress": "{done} of {total} checked",
+        "score": "Grade: {score} / {max}",
+        "generalComment": "General comment for the student (optional)",
+        "generalCommentPlaceholder": "Shown with the grade once it is released.",
+        "approve": "Confirm grading",
+        "approveHint": "Check every question to confirm the grading.",
+        "approvedToast": "Grading confirmed",
+        "finalScore": "Final grade: {score} / {max}",
+        "approvedBy": "Confirmed by {name} on {time}",
+        "approvedAt": "Confirmed on {time}",
+        "releasedBy": "Released by {name} on {time}",
+        "releasedAt": "Released on {time}",
+        "notReleased": "The student cannot see the grade yet.",
+        "release": "Release grade",
+        "releaseTitle": "Release the grade?",
+        "releaseDescription": "{name} will see the grade and your comments in the widget.",
+        "releasedToast": "Grade released",
+        "reopen": "Reopen grading",
+        "reopenTitle": "Reopen the grading?",
+        "reopenDescription": "The grading goes back to pending and you can change points and comments. Then confirm it again.",
+        "reopenReleasedWarning": "The grade was already released: it will be hidden from the student until you confirm and release it again.",
+        "reopenedToast": "Grading reopened",
+        "readOnly": "Grading confirmed. To change anything, reopen the grading."
+      }
     }
   }
 }

@@ -205,7 +205,7 @@ export function ExamDetail({ examId, courseId, modules, onBack, onExamChanged }:
           <ExamQuestions exam={exam} courseId={courseId} onChanged={refresh} onLocked={refresh} />
         </TabsContent>
         <TabsContent value="results" className="pt-3">
-          <ExamResults examId={exam.id} />
+          <ExamResults examId={exam.id} onReviewChanged={refresh} />
         </TabsContent>
       </Tabs>
 

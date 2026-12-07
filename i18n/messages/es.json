@@ -5830,7 +5830,17 @@
       "deleteError": "No se pudo eliminar la pregunta.",
       "reorderError": "No se pudo cambiar el orden.",
       "imported": "{count, plural, one {# pregunta importada} other {# preguntas importadas}}",
-      "importError": "No se pudieron importar las preguntas."
+      "importError": "No se pudieron importar las preguntas.",
+      "sendToBank": "Enviar al banco de práctica",
+      "inBank": "En el banco de práctica",
+      "sendToBankUnavailable": "Disponible después de que el examen cierre y haya correcciones confirmadas.",
+      "sendToBankOptionCount": "El banco acepta preguntas con 4 o 5 alternativas.",
+      "sendToBankTitle": "¿Enviar al banco de práctica?",
+      "sendToBankDescription": "La pregunta se convierte en una pregunta de práctica de este curso y queda visible para los alumnos. El asistente escribe una explicación para cada alternativa.",
+      "sendToBankConfirm": "Enviar",
+      "sending": "Enviando…",
+      "sentToBank": "Pregunta enviada al banco de práctica",
+      "sendToBankError": "No se pudo enviar la pregunta al banco."
     },
     "questionForm": {
       "createTitle": "Nueva pregunta",
@@ -5899,7 +5909,6 @@
       "openPending": "+ de desarrollo",
       "openPendingHelp": "Las preguntas de desarrollo se corrigen en la revisión.",
       "review": "Abrir revisión",
-      "reviewSoon": "Próximamente",
       "legendButton": "¿Qué son las señales?",
       "legendTitle": "Señales de integridad",
       "legendFooter": "Son señales, no un veredicto: nada se aplica automáticamente. No grabamos cámara, micrófono, pantalla ni el contenido copiado.",
@@ -5933,7 +5942,14 @@
         "aiExtension": "Extensión de IA",
         "concurrentSession": "Otro dispositivo",
         "resumed": "Reabrió el examen"
-      }
+      },
+      "correction": "Corrección",
+      "finalScore": "Nota final",
+      "correctionPending": "Pendiente {done}/{total}",
+      "correctionApproved": "Confirmada",
+      "correctionReleased": "Publicada",
+      "correct": "Corregir",
+      "popupBlocked": "El navegador bloqueó la ventana de revisión. Permita ventanas emergentes para este sitio e intente de nuevo."
     },
     "pins": {
       "title": "PIN de los alumnos",
@@ -5979,6 +5995,152 @@
       "printInstructions": "Use este PIN para abrir los exámenes en Tutoria. Es personal: no lo comparta.",
       "printBlocked": "El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes e intente de nuevo.",
       "csvFileName": "pin-examenes"
+    },
+    "review": {
+      "pageTitle": "Revisión — {title}",
+      "windowTitle": "Revisión",
+      "loadError": "No se pudo cargar el examen.",
+      "attemptLoadError": "No se pudo cargar este intento.",
+      "genericError": "Algo salió mal. Intente de nuevo.",
+      "refresh": "Actualizar",
+      "cancel": "Cancelar",
+      "counters": {
+        "pending": "{count, plural, one {# pendiente} other {# pendientes}}",
+        "approved": "{count, plural, one {# confirmada} other {# confirmadas}}",
+        "released": "{count, plural, one {# publicada} other {# publicadas}}"
+      },
+      "releaseAll": "Publicar notas confirmadas ({count})",
+      "releaseAllTitle": "¿Publicar las notas confirmadas?",
+      "releaseAllDescription": "{count, plural, one {# alumno verá su nota} other {# alumnos verán su nota}} y sus comentarios en el widget. Solo se incluyen las correcciones que usted ya confirmó.",
+      "releaseConfirm": "Publicar",
+      "releasedToast": "{count, plural, =0 {Ninguna nota publicada} one {# nota publicada} other {# notas publicadas}}",
+      "list": {
+        "search": "Buscar por nombre o matrícula",
+        "filters": {
+          "all": "Todas",
+          "pending": "Pendientes",
+          "approved": "Confirmadas",
+          "released": "Publicadas",
+          "flagged": "Vale revisar"
+        },
+        "empty": "Aún no hay intentos.",
+        "noResults": "Ningún intento en este filtro.",
+        "attemptNumber": "Intento {number}",
+        "progress": "{done}/{total} revisadas",
+        "inProgress": "En curso",
+        "inProgressHelp": "El alumno todavía está haciendo el examen.",
+        "statusPending": "Pendiente",
+        "statusApproved": "Confirmada",
+        "statusReleased": "Publicada"
+      },
+      "selectPrompt": "Elija un intento de la lista para corregir.",
+      "inProgressAttempt": "El alumno todavía está haciendo este examen. La corrección se abre cuando lo envíe o se acabe el tiempo.",
+      "nextPending": "Siguiente pendiente",
+      "noNextPending": "No hay otros intentos pendientes",
+      "student": {
+        "matricula": "Matrícula {matricula}",
+        "attempt": "Intento {number}",
+        "submittedAt": "Enviado el {time}",
+        "expiredAt": "Tiempo agotado el {time}"
+      },
+      "integrity": {
+        "title": "Señales de integridad",
+        "none": "Ninguna señal registrada.",
+        "note": "Son señales, no un veredicto. Sirven para decidir qué mirar con más atención.",
+        "showEvents": "Ver línea de tiempo ({count})",
+        "hideEvents": "Ocultar línea de tiempo",
+        "noEvents": "Ningún evento registrado.",
+        "eventQuestion": "Pregunta {position}",
+        "eventChars": "{count} caracteres",
+        "eventDuration": "{seconds}s fuera",
+        "events": {
+          "left_page": "Salió de la página",
+          "paste": "Pegó texto",
+          "copy_blocked": "Intentó copiar",
+          "context_menu_blocked": "Intentó abrir el menú del botón derecho",
+          "keyless_input": "Texto sin escribir",
+          "fullscreen_exit": "Salió de pantalla completa",
+          "ai_extension": "Extensión de IA detectada",
+          "concurrent_session": "Otro dispositivo o pestaña",
+          "resumed": "Reabrió el examen",
+          "other": "Otro evento"
+        }
+      },
+      "question": {
+        "number": "Pregunta {position}",
+        "points": "{points} pts",
+        "typeMultipleChoice": "Opción múltiple",
+        "typeOpen": "Desarrollo",
+        "studentChoice": "Elección del alumno",
+        "key": "Clave",
+        "gotRight": "Acertó",
+        "gotWrong": "Falló",
+        "blank": "Sin respuesta",
+        "studentAnswer": "Respuesta del alumno",
+        "expectedAnswer": "Respuesta esperada",
+        "noExpectedAnswer": "No hay respuesta esperada registrada."
+      },
+      "grading": {
+        "markCorrect": "Correcta",
+        "markWrong": "Incorrecta",
+        "points": "Puntos",
+        "pointsOf": "de {points}",
+        "pointsInvalid": "Use un valor de 0 a {points}.",
+        "keySuggestion": "Sugerencia de la clave: {points} pts. Revise y marque como revisada.",
+        "comment": "Comentario para el alumno (opcional)",
+        "commentPlaceholder": "El alumno ve este comentario cuando se publique la nota.",
+        "reviewed": "Revisada",
+        "reviewedHelp": "Marque después de leer la respuesta y asignar los puntos.",
+        "needPoints": "Asigne los puntos antes de marcarla como revisada.",
+        "saving": "Guardando…",
+        "saved": "Guardado",
+        "saveError": "No se pudo guardar."
+      },
+      "assistant": {
+        "button": "Ayuda del asistente",
+        "regenerate": "{count, plural, =0 {Sin más sugerencias} one {Generar de nuevo (# restante)} other {Generar de nuevo (# restantes)}}",
+        "label": "Sugerencia del asistente — la corrección es suya",
+        "summary": "Resumen",
+        "covered": "Lo que la respuesta cubre",
+        "missing": "Lo que faltó",
+        "feedback": "Comentario sugerido",
+        "useAsComment": "Usar como comentario",
+        "verdict": "Evaluación sugerida: {verdict}",
+        "verdictPoints": "Evaluación sugerida: {verdict} ({points} pts)",
+        "verdicts": {
+          "correct": "correcta",
+          "partial": "parcial",
+          "incorrect": "incorrecta"
+        },
+        "loading": "El asistente está leyendo la respuesta…",
+        "error": "No se pudo hablar con el asistente.",
+        "empty": "Nada aquí."
+      },
+      "footer": {
+        "progress": "{done} de {total} revisadas",
+        "score": "Nota: {score} / {max}",
+        "generalComment": "Comentario general para el alumno (opcional)",
+        "generalCommentPlaceholder": "Aparece junto con la nota cuando se publique.",
+        "approve": "Confirmar corrección",
+        "approveHint": "Revise todas las preguntas para confirmar la corrección.",
+        "approvedToast": "Corrección confirmada",
+        "finalScore": "Nota final: {score} / {max}",
+        "approvedBy": "Confirmada por {name} el {time}",
+        "approvedAt": "Confirmada el {time}",
+        "releasedBy": "Publicada por {name} el {time}",
+        "releasedAt": "Publicada el {time}",
+        "notReleased": "El alumno todavía no ve la nota.",
+        "release": "Publicar nota",
+        "releaseTitle": "¿Publicar la nota?",
+        "releaseDescription": "{name} verá la nota y sus comentarios en el widget.",
+        "releasedToast": "Nota publicada",
+        "reopen": "Reabrir corrección",
+        "reopenTitle": "¿Reabrir la corrección?",
+        "reopenDescription": "La corrección vuelve a pendiente y puede cambiar puntos y comentarios. Después, confírmela de nuevo.",
+        "reopenReleasedWarning": "La nota ya fue publicada: dejará de aparecer para el alumno hasta que la confirme y la publique de nuevo.",
+        "reopenedToast": "Corrección reabierta",
+        "readOnly": "Corrección confirmada. Para cambiar algo, reabra la corrección."
+      }
     }
   }
 }
