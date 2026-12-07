@@ -1747,6 +1747,28 @@
       "statusFailed": "Fallido",
       "importSuccess": "Estudiantes importados exitosamente",
       "importError": "Error al importar estudiantes"
+    },
+    "add": {
+      "button": "Agregar estudiante",
+      "title": "Agregar estudiante",
+      "description": "Registra un estudiante y matricúlalo en la asignatura.",
+      "descriptionCourse": "Registra un estudiante y matricúlalo en {course}.",
+      "firstName": "Nombre",
+      "lastName": "Apellido",
+      "email": "Correo",
+      "matricula": "Matrícula",
+      "hint": "Si el correo o la matrícula ya existen en la institución, el estudiante solo se matricula en la asignatura. Para probar el widget como alumno, usa un correo y una matrícula distintos de los tuyos de profesor.",
+      "cancel": "Cancelar",
+      "submit": "Agregar",
+      "saving": "Agregando…",
+      "created": "Estudiante registrado y matriculado",
+      "enrolled": "Estudiante matriculado en la asignatura",
+      "alreadyEnrolled": "Este estudiante ya estaba matriculado",
+      "error": "No se pudo agregar el estudiante",
+      "course": "Asignatura",
+      "coursePlaceholder": "Elige la asignatura",
+      "courseSearch": "Buscar asignatura...",
+      "courseEmpty": "Ninguna asignatura encontrada"
     }
   },
   "professorAgent": {

@@ -1805,6 +1805,28 @@
       "statusFailed": "Failed",
       "importSuccess": "Students imported successfully",
       "importError": "Error importing students"
+    },
+    "add": {
+      "button": "Add student",
+      "title": "Add student",
+      "description": "Create a student and enroll them in the course.",
+      "descriptionCourse": "Create a student and enroll them in {course}.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "E-mail",
+      "matricula": "Student ID",
+      "hint": "If the e-mail or student ID already exists in the institution, the student is only enrolled in the course. To test the widget as a student, use an e-mail and ID different from your staff ones.",
+      "cancel": "Cancel",
+      "submit": "Add",
+      "saving": "Adding…",
+      "created": "Student created and enrolled",
+      "enrolled": "Student enrolled in the course",
+      "alreadyEnrolled": "This student was already enrolled",
+      "error": "Could not add the student",
+      "course": "Course",
+      "coursePlaceholder": "Choose the course",
+      "courseSearch": "Search course...",
+      "courseEmpty": "No course found"
     }
   },
   "keys": {

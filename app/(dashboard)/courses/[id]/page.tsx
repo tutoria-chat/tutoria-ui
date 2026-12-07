@@ -35,6 +35,7 @@ import { CourseCalendarTab } from '@/components/courses/course-calendar-tab';
 import { CourseAssignmentsTab } from '@/components/courses/course-assignments-tab';
 import { CourseQuizBankTab } from '@/components/courses/course-quiz-bank-tab';
 import { CourseProvasTab } from '@/components/courses/course-provas-tab';
+import { AddStudentDialog } from '@/components/students/add-student-dialog';
 import { CourseLifecycleCard } from '@/components/courses/course-lifecycle-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -76,6 +77,7 @@ export default function CourseDetailsPage() {
   const tModules = useTranslations('modules');
   const tStudents = useTranslations('courses.detail.studentsTab');
   const tImport = useTranslations('students.import');
+  const tAddStudent = useTranslations('students.add');
   const tProfTab = useTranslations('courses.detail.professorsTab');
 
   const [activeTab, setActiveTab] = useState<CourseTab>('modules');
@@ -127,6 +129,7 @@ export default function CourseDetailsPage() {
 
   // Import dialog state
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [importResult, setImportResult] = useState<StudentImportResult | null>(null);
@@ -1160,6 +1163,13 @@ export default function CourseDetailsPage() {
         {/* Students Tab */}
         {activeTab === 'students' && (
           <>
+            <AddStudentDialog
+              open={isAddStudentOpen}
+              onOpenChange={setIsAddStudentOpen}
+              courseId={parseInt(courseId)}
+              courseName={course?.name}
+              onAdded={loadStudents}
+            />
             {/* Student Stats Cards */}
             <div className="grid gap-4 md:grid-cols-2">
               <Card>
@@ -1202,6 +1212,10 @@ export default function CourseDetailsPage() {
                         <Link href="/students">
                           {tStudents('viewAll')}
                         </Link>
+                      </Button>
+                      <Button variant="outline" onClick={() => setIsAddStudentOpen(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        {tAddStudent('button')}
                       </Button>
                       <Button onClick={() => setIsImportOpen(true)}>
                         <Upload className="mr-2 h-4 w-4" />

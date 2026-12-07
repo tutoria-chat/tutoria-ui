@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
+import { AddStudentDialog } from '@/components/students/add-student-dialog';
 import { DataTable } from '@/components/shared/data-table';
 import {
   Dialog,
@@ -18,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Upload, Loader2, CheckCircle2, XCircle, AlertCircle, FileSpreadsheet, Clock, AlertTriangle, GraduationCap, UserMinus } from 'lucide-react';
+import { Upload, Loader2, CheckCircle2, XCircle, AlertCircle, FileSpreadsheet, Clock, AlertTriangle, GraduationCap, UserMinus, UserPlus } from 'lucide-react';
 import { ProfessorOnly, SuperAdminOnly } from '@/components/auth/role-guard';
 import { useAuth } from '@/components/auth/auth-provider';
 import { apiClient, ApiError } from '@/lib/api';
@@ -58,6 +59,8 @@ export default function StudentsPage() {
   const [isUnenrolling, setIsUnenrolling] = useState(false);
   const [unenrollResult, setUnenrollResult] = useState<StudentMassUnenrollResult | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
+  const tAddStudent = useTranslations('students.add');
   const unenrollFileRef = useRef<HTMLInputElement>(null);
 
   const isSuperAdmin = user?.role === 'super_admin';
@@ -310,6 +313,15 @@ export default function StudentsPage() {
                 </Button>
               )}
               <Button
+                variant="outline"
+                onClick={() => setIsAddStudentOpen(true)}
+                disabled={!!limitReached}
+                title={limitReached ? tAlerts('reached', { current: currentStudents, max: maxStudents }) : undefined}
+              >
+                <UserPlus className="mr-2 h-4 w-4" />
+                {tAddStudent('button')}
+              </Button>
+              <Button
                 onClick={() => setIsDialogOpen(true)}
                 disabled={!!limitReached}
                 title={limitReached ? tAlerts('reached', { current: currentStudents, max: maxStudents }) : undefined}
@@ -319,6 +331,14 @@ export default function StudentsPage() {
               </Button>
             </div>
           }
+        />
+
+        <AddStudentDialog
+          open={isAddStudentOpen}
+          onOpenChange={setIsAddStudentOpen}
+          courseId={selectedCourseId}
+          courseOptions={courses.map((c) => ({ id: c.id, name: c.name }))}
+          onAdded={() => setRefreshKey((k) => k + 1)}
         />
 
         {/* MaxStudents Alert */}
