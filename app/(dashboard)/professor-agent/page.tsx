@@ -7,19 +7,17 @@ import { Badge } from '@/components/ui/badge';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { PageHeader } from '@/components/layout/page-header';
 import { apiClient } from '@/lib/api';
-import type { ProfessorAgent, ProfessorAgentToken, ProfessorAgentFile } from '@/lib/types';
-import { ExternalLink, Plus, Copy, Check, Bot, Key, Info, Upload, Trash2, FileText } from 'lucide-react';
+import type { ProfessorAgent, ProfessorAgentFile } from '@/lib/types';
+import { openStaffWidget } from '@/lib/staff-widget';
+import { ExternalLink, Bot, Info, Upload, Trash2, FileText, FlaskConical } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import { formatDateShort } from '@/lib/utils';
 
 export default function ProfessorAgentPage() {
   const t = useTranslations('professorAgent');
   const [loading, setLoading] = useState(true);
   const [agent, setAgent] = useState<ProfessorAgent | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [creatingToken, setCreatingToken] = useState(false);
   const [agentFiles, setAgentFiles] = useState<ProfessorAgentFile[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [deletingFileId, setDeletingFileId] = useState<number | null>(null);
@@ -37,8 +35,8 @@ export default function ProfessorAgentPage() {
       setError(null);
       const files = await apiClient.getProfessorAgentFiles(agentData.id);
       setAgentFiles(files);
-    } catch (err: any) {
-      if (err.message?.includes('404')) {
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('404')) {
         setAgent(null);
         setError('no_agent');
       } else {
@@ -91,54 +89,39 @@ export default function ProfessorAgentPage() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  async function createToken() {
-    if (!agent) return;
-    setCreatingToken(true);
-    try {
-      const newToken = await apiClient.createProfessorAgentToken(agent.id, {
-        professorAgentId: agent.id,
-        name: `Token ${new Date().toLocaleDateString()}`,
-        description: 'Professor feedback widget access',
-        allowChat: true,
-      });
-
-      toast.success(t('tokens.createSuccess'));
-      await loadAgent();
-      await copyToClipboard(newToken.token);
-    } catch (err) {
-      console.error('Error creating token:', err);
-      toast.error(t('tokens.createError'));
-    } finally {
-      setCreatingToken(false);
-    }
-  }
-
-  async function copyToClipboard(token: string) {
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopied(token);
-      toast.success(t('tokens.copySuccess'));
-      setTimeout(() => setCopied(null), 3000);
-    } catch {
-      toast.error(t('tokens.copyError'));
-    }
-  }
-
-  function openWidget(token: string) {
-    const widgetUrl = process.env.NEXT_PUBLIC_WIDGET_URL || 'http://localhost:4321';
-    window.open(`${widgetUrl}/?professor_agent_token=${token}`, '_blank');
-  }
-
-  function getWidgetUrl(token: string) {
-    const widgetUrl = process.env.NEXT_PUBLIC_WIDGET_URL || 'http://localhost:4321';
-    return `${widgetUrl}/?professor_agent_token=${token}`;
-  }
-
   function getLanguageLabel(lang: string) {
     if (lang === 'pt-br') return t('agentInfo.languagePortuguese');
     if (lang === 'en') return t('agentInfo.languageEnglish');
     return t('agentInfo.languageSpanish');
   }
+
+  const openCard = (
+    <Card className="border-primary/30">
+      <CardHeader>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Bot className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle>{t('open.title')}</CardTitle>
+              <CardDescription>{t('open.description')}</CardDescription>
+            </div>
+          </div>
+          <Button onClick={() => openStaffWidget()} className="shrink-0">
+            <ExternalLink className="mr-2 h-4 w-4" />
+            {t('open.button')}
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
+          {t('open.testHint')}
+        </p>
+      </CardContent>
+    </Card>
+  );
 
   if (loading) {
     return (
@@ -148,36 +131,22 @@ export default function ProfessorAgentPage() {
     );
   }
 
-  if (error === 'no_agent') {
+  if (error === 'no_agent' || !agent) {
     return (
       <div className="container mx-auto py-8 px-4">
-        <Card className="max-w-2xl mx-auto">
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Bot className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <CardTitle>{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg border border-dashed p-8 text-center space-y-2">
-              <Bot className="h-10 w-10 text-muted-foreground mx-auto" />
-              <p className="text-muted-foreground">{t('noAgent.message')}</p>
-              <p className="text-sm text-muted-foreground">{t('noAgent.adminOnly')}</p>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="max-w-4xl mx-auto space-y-6">
+          <PageHeader title={t('title')} description={t('description')} />
+
+        {openCard}
+          {openCard}
+          {error === 'no_agent' && (
+            <p className="text-sm text-muted-foreground">{t('noAgent.defaultAgent')}</p>
+          )}
+        </div>
       </div>
     );
   }
 
-  if (!agent) return null;
-
-  const tokens: ProfessorAgentToken[] = agent.tokens ?? [];
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -222,99 +191,6 @@ export default function ProfessorAgentPage() {
                 </Badge>
               </div>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Access Tokens */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
-                  <Key className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <CardTitle>{t('tokens.title')}</CardTitle>
-                  <CardDescription>{t('tokens.description')}</CardDescription>
-                </div>
-              </div>
-              <Button onClick={createToken} size="sm" disabled={creatingToken}>
-                {creatingToken ? (
-                  <LoadingSpinner size="sm" className="mr-2" />
-                ) : (
-                  <Plus className="mr-2 h-4 w-4" />
-                )}
-                {t('tokens.newButton')}
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {tokens.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-8 text-center">
-                <Key className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">{t('tokens.noTokens')}</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {tokens.map((tok) => {
-                  const isExpired = tok.isExpired;
-                  const widgetUrl = getWidgetUrl(tok.token);
-                  return (
-                    <div
-                      key={tok.id}
-                      className={`rounded-lg border p-4 space-y-3 ${isExpired ? 'opacity-60 bg-muted/30' : ''}`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-sm">{tok.name}</span>
-                            {isExpired && (
-                              <Badge variant="destructive" className="text-xs">
-                                {t('tokens.expired')}
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {t('tokens.createdAt')}: {formatDateShort(tok.createdAt)}
-                            {tok.expiresAt && (
-                              <span className="ml-3">
-                                {t('tokens.expires')}: {formatDateShort(tok.expiresAt)}
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => copyToClipboard(tok.token)}
-                            title={t('tokens.copy')}
-                          >
-                            {copied === tok.token ? (
-                              <Check className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <Copy className="h-4 w-4" />
-                            )}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openWidget(tok.token)}
-                            disabled={isExpired}
-                          >
-                            <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                            {t('tokens.openWidget')}
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="rounded bg-muted/50 px-3 py-1.5">
-                        <p className="text-xs font-mono text-muted-foreground truncate">{widgetUrl}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </CardContent>
         </Card>
 

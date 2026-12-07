@@ -66,11 +66,10 @@
     }
   },
   "professorAgent": {
-    "title": "Professor AI Agent",
-    "description": "Your personal AI assistant for course material feedback",
+    "title": "Professor agent",
+    "description": "Your personal assistant to improve your classes using the materials and what the class asks",
     "noAgent": {
-      "message": "You don't have an AI agent yet. Please contact your institution admin to create one for you.",
-      "adminOnly": "Only administrators can create professor AI agents."
+      "defaultAgent": "You are using the default agent. An administrator can customize its name, instructions and model, and then you can upload reference files."
     },
     "agentInfo": {
       "title": "Agent Information",
@@ -84,26 +83,6 @@
       "active": "Active",
       "inactive": "Inactive"
     },
-    "tokens": {
-      "title": "Access Tokens",
-      "description": "Generate tokens to access your AI agent via the widget",
-      "newButton": "New Token",
-      "createSuccess": "Token created successfully!",
-      "createError": "Failed to create token",
-      "copySuccess": "Token copied to clipboard!",
-      "copyError": "Failed to copy token",
-      "noTokens": "No tokens yet. Create one to access your AI agent.",
-      "clickToAccess": "Click on a token to access the widget and get AI feedback on your course materials.",
-      "name": "Name",
-      "createdAt": "Created",
-      "expires": "Expires",
-      "expired": "Expired",
-      "noExpiry": "No expiry",
-      "openWidget": "Open Widget",
-      "copy": "Copy",
-      "deleteSuccess": "Token deleted",
-      "deleteError": "Failed to delete token"
-    },
     "files": {
       "title": "Reference Files",
       "description": "Upload extra files for your AI agent to use as reference in all conversations",
@@ -116,11 +95,17 @@
       "processing": "Processing..."
     },
     "howToUse": {
-      "title": "How to Use",
-      "step1": "1. Create an access token above",
-      "step2": "2. Click \"Open Widget\" to open the AI assistant in a new tab",
-      "step3": "3. Ask questions about your course materials and get AI-powered feedback",
-      "step4": "4. Share the widget URL with colleagues using the token"
+      "title": "How to use",
+      "step1": "1. Click \"Open agent\". The widget opens already signed in.",
+      "step2": "2. Pick a course (and optionally a module) so the agent reads the materials and the class data.",
+      "step3": "3. Ask for analyses, material and activity ideas, feedback for the class or news in your field.",
+      "step4": "4. Use \"Test mode\" to see the widget as a student and check how the course answers."
+    },
+    "open": {
+      "title": "Open my agent",
+      "description": "Opens the widget with your agent: it knows your courses, the materials and the class data (aggregated, no names).",
+      "button": "Open agent",
+      "testHint": "At the top of the widget, turn on \"Test mode\" to use the Learning Support Center as a student and fine-tune the course. You get 100 messages a month, not counted in the statistics."
     }
   },
   "courses": {

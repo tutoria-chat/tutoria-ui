@@ -19,6 +19,7 @@ import type { ModuleAccessToken, TableColumn, BreadcrumbItem, PaginatedResponse 
 import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 import { APP_CONFIG } from '@/lib/constants';
+import { openStaffWidget } from '@/lib/staff-widget';
 
 export default function TokensPage() {
   const { user } = useAuth();
@@ -113,10 +114,8 @@ export default function TokensPage() {
   };
 
   const handleOpenWidget = (token: string) => {
-    const jwtToken = typeof window !== 'undefined' ? localStorage.getItem('tutoria_token') : null;
-    // Open with auth_token so admins/professors can test the widget as themselves
-    const widgetUrl = `${APP_CONFIG.widgetUrl}/?module_token=${token}${jwtToken ? `&auth_token=${encodeURIComponent(jwtToken)}` : ''}`;
-    window.open(widgetUrl, '_blank');
+    // Opens the widget as yourself, in test mode on this module
+    openStaffWidget({ moduleToken: token, mode: 'test' });
   };
 
   const handleSortChange = (column: string) => {
