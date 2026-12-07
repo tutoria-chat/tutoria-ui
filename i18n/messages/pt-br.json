@@ -1811,7 +1811,9 @@
       "title": "Abrir meu agente",
       "description": "Abre o widget com o seu agente: ele conhece suas disciplinas, o material e os dados da turma (agregados, sem nomes).",
       "button": "Abrir agente",
-      "testHint": "No topo do widget, ative o \"Modo teste\" para usar a Central de apoio como um estudante e ajustar a disciplina. São 100 mensagens por mês, que não contam nas estatísticas."
+      "testHint": "No topo do widget, ative o \"Modo teste\" para usar a Central de apoio como um estudante e ajustar a disciplina. São 100 mensagens por mês, que não contam nas estatísticas.",
+      "university": "Instituição",
+      "universityPlaceholder": "Escolha a instituição"
     }
   },
   "tokens": {

@@ -105,7 +105,9 @@
       "title": "Open my agent",
       "description": "Opens the widget with your agent: it knows your courses, the materials and the class data (aggregated, no names).",
       "button": "Open agent",
-      "testHint": "At the top of the widget, turn on \"Test mode\" to use the Learning Support Center as a student and fine-tune the course. You get 100 messages a month, not counted in the statistics."
+      "testHint": "At the top of the widget, turn on \"Test mode\" to use the Learning Support Center as a student and fine-tune the course. You get 100 messages a month, not counted in the statistics.",
+      "university": "Institution",
+      "universityPlaceholder": "Choose the institution"
     }
   },
   "courses": {

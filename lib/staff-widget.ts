@@ -6,17 +6,21 @@ import { APP_CONFIG } from '@/lib/constants';
  *
  * - no module: opens the professor agent (default view).
  * - with a module + mode "test": opens test mode on that module, as a "fake student".
+ * - universityId: which institution (super admins, staff linked to several).
  */
-export function staffWidgetUrl(options: { moduleToken?: string; mode?: 'agent' | 'test' } = {}): string {
+type StaffWidgetOptions = { moduleToken?: string; mode?: 'agent' | 'test'; universityId?: number | null };
+
+export function staffWidgetUrl(options: StaffWidgetOptions = {}): string {
   const jwt = typeof window !== 'undefined' ? localStorage.getItem('tutoria_token') : null;
   const params = new URLSearchParams();
   if (options.moduleToken) params.set('module_token', options.moduleToken);
   if (options.mode === 'test') params.set('mode', 'test');
+  if (options.universityId) params.set('university_id', String(options.universityId));
   if (jwt) params.set('auth_token', jwt);
   const qs = params.toString();
   return `${APP_CONFIG.widgetUrl}/${qs ? `?${qs}` : ''}`;
 }
 
-export function openStaffWidget(options: { moduleToken?: string; mode?: 'agent' | 'test' } = {}): void {
+export function openStaffWidget(options: StaffWidgetOptions = {}): void {
   window.open(staffWidgetUrl(options), '_blank', 'noopener');
 }

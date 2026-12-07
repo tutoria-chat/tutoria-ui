@@ -9,6 +9,10 @@ import { PageHeader } from '@/components/layout/page-header';
 import { apiClient } from '@/lib/api';
 import type { ProfessorAgent, ProfessorAgentFile } from '@/lib/types';
 import { openStaffWidget } from '@/lib/staff-widget';
+import { useAuth } from '@/components/auth/auth-provider';
+import { useFetch } from '@/lib/hooks';
+import { Combobox } from '@/components/ui/combobox';
+import type { PaginatedResponse, University } from '@/lib/types';
 import { ExternalLink, Bot, Info, Upload, Trash2, FileText, FlaskConical } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -22,6 +26,19 @@ export default function ProfessorAgentPage() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [deletingFileId, setDeletingFileId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { user } = useAuth();
+  const isSuperAdmin = user?.userType === 'super_admin';
+  // Which institution the agent opens in: super admins pick any; staff linked to
+  // several institutions pick one of theirs.
+  const { data: allUniversities } = useFetch<PaginatedResponse<University>>(
+    isSuperAdmin ? '/api/universities/?size=100' : null
+  );
+  const universityOptions = isSuperAdmin
+    ? (allUniversities?.items ?? []).map((u) => ({ value: String(u.id), label: u.name }))
+    : (user?.universities ?? []).map((u) => ({ value: String(u.id), label: u.name }));
+  const [universityId, setUniversityId] = useState<string>('');
+  const effectiveUniversityId =
+    universityId || (user?.universityId ? String(user.universityId) : universityOptions[0]?.value ?? '');
 
   useEffect(() => {
     loadAgent();
@@ -108,13 +125,28 @@ export default function ProfessorAgentPage() {
               <CardDescription>{t('open.description')}</CardDescription>
             </div>
           </div>
-          <Button onClick={() => openStaffWidget()} className="shrink-0">
+          <Button
+            onClick={() => openStaffWidget({ universityId: effectiveUniversityId ? Number(effectiveUniversityId) : null })}
+            className="shrink-0"
+            disabled={isSuperAdmin && !effectiveUniversityId}
+          >
             <ExternalLink className="mr-2 h-4 w-4" />
             {t('open.button')}
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {universityOptions.length > 1 && (
+          <div className="max-w-sm">
+            <label className="mb-2 block text-sm font-medium">{t('open.university')}</label>
+            <Combobox
+              options={universityOptions}
+              value={effectiveUniversityId}
+              onValueChange={(val) => setUniversityId(val || '')}
+              placeholder={t('open.universityPlaceholder')}
+            />
+          </div>
+        )}
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
           {t('open.testHint')}
@@ -136,8 +168,6 @@ export default function ProfessorAgentPage() {
       <div className="container mx-auto py-8 px-4">
         <div className="max-w-4xl mx-auto space-y-6">
           <PageHeader title={t('title')} description={t('description')} />
-
-        {openCard}
           {openCard}
           {error === 'no_agent' && (
             <p className="text-sm text-muted-foreground">{t('noAgent.defaultAgent')}</p>
@@ -147,13 +177,14 @@ export default function ProfessorAgentPage() {
     );
   }
 
-
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="max-w-4xl mx-auto space-y-6">
 
         {/* Page heading — this page had no <h1>; PageHeader supplies it. */}
         <PageHeader title={t('title')} description={t('description')} />
+
+        {openCard}
 
         {/* Agent Info */}
         <Card>
