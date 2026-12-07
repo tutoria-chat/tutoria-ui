@@ -37,9 +37,23 @@ export default function ProfessorAgentPage() {
   const universityOptions = isSuperAdmin
     ? (allUniversities?.items ?? []).map((u) => ({ value: String(u.id), label: u.name }))
     : (user?.universities ?? []).map((u) => ({ value: String(u.id), label: u.name }));
-  const [universityId, setUniversityId] = useState<string>('');
-  const effectiveUniversityId =
-    universityId || (user?.universityId ? String(user.universityId) : universityOptions[0]?.value ?? '');
+  // Remember the last institution picked. Super admins' home is the system
+  // institution (no courses), so they default to the first real one instead.
+  const [universityId, setUniversityIdState] = useState<string>(() =>
+    typeof window !== 'undefined' ? localStorage.getItem('tutoria_agent_university') || '' : ''
+  );
+  const setUniversityId = (val: string) => {
+    setUniversityIdState(val);
+    if (val) localStorage.setItem('tutoria_agent_university', val);
+    else localStorage.removeItem('tutoria_agent_university');
+  };
+  const homeId = user?.universityId ? String(user.universityId) : '';
+  const pickedIsValid = !!universityId && universityOptions.some((o) => o.value === universityId);
+  const effectiveUniversityId = pickedIsValid
+    ? universityId
+    : isSuperAdmin
+      ? universityOptions.find((o) => o.value !== homeId)?.value ?? ''
+      : homeId || universityOptions[0]?.value || '';
   // The widget is embedded here so staff never leave the dashboard. Built on the
   // client (it carries the dashboard token, which the widget strips from its URL).
   const { resolvedTheme } = useTheme();
