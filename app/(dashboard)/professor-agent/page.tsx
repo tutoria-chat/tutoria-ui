@@ -35,10 +35,12 @@ export default function ProfessorAgentPage() {
     isSuperAdmin ? '/api/universities/?size=100' : null
   );
   const universityOptions = isSuperAdmin
-    ? (allUniversities?.items ?? []).map((u) => ({ value: String(u.id), label: u.name }))
+    ? (allUniversities?.items ?? [])
+        // The system institution and the B2C student-app tenant have no classes to look at.
+        .filter((u) => u.code !== 'SYSTEM' && u.code !== 'TUTORIA-ESTUDANTES')
+        .map((u) => ({ value: String(u.id), label: u.name }))
     : (user?.universities ?? []).map((u) => ({ value: String(u.id), label: u.name }));
-  // Remember the last institution picked. Super admins' home is the system
-  // institution (no courses), so they default to the first real one instead.
+  // Remember the last institution picked.
   const [universityId, setUniversityIdState] = useState<string>(() =>
     typeof window !== 'undefined' ? localStorage.getItem('tutoria_agent_university') || '' : ''
   );
@@ -52,7 +54,7 @@ export default function ProfessorAgentPage() {
   const effectiveUniversityId = pickedIsValid
     ? universityId
     : isSuperAdmin
-      ? universityOptions.find((o) => o.value !== homeId)?.value ?? ''
+      ? universityOptions[0]?.value ?? ''
       : homeId || universityOptions[0]?.value || '';
   // The widget is embedded here so staff never leave the dashboard. Built on the
   // client (it carries the dashboard token, which the widget strips from its URL).
