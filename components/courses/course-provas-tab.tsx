@@ -79,7 +79,7 @@ export function CourseProvasTab({ courseId, courseName, modules, onCountChange }
       void load();
     } catch (err) {
       console.error('Failed to change exam visibility:', err);
-      if (isVisible && err instanceof ApiError && err.status === 400) toast.error(t('toasts.visibilityRequirements'));
+      if (isVisible && err instanceof ApiError && err.status === 400) toast.error(err.message || t('toasts.visibilityRequirements'));
       else toast.error(t('toasts.visibilityError'));
     } finally {
       setTogglingId(null);

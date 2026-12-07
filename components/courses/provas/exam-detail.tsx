@@ -70,7 +70,7 @@ export function ExamDetail({ examId, courseId, modules, onBack, onExamChanged }:
       onExamChanged();
     } catch (err) {
       console.error('Failed to change exam visibility:', err);
-      if (isVisible && err instanceof ApiError && err.status === 400) toast.error(tToasts('visibilityRequirements'));
+      if (isVisible && err instanceof ApiError && err.status === 400) toast.error(err.message || tToasts('visibilityRequirements'));
       else toast.error(tToasts('visibilityError'));
     } finally {
       setToggling(null);

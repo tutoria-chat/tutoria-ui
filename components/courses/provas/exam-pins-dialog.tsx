@@ -140,7 +140,8 @@ export function ExamPinsDialog({ open, onOpenChange, courseId, courseName }: Exa
   const downloadCsv = () => {
     if (!result?.length) return;
     const header = [t('student'), t('matricula'), t('email'), t('pin')].map(csvCell).join(',');
-    const rows = result.map((r) => [r.name, r.matricula, r.email, r.pin].map(csvCell).join(','));
+    // ="012345" keeps Excel from dropping the PIN's leading zeros.
+    const rows = result.map((r) => [csvCell(r.name), csvCell(r.matricula), csvCell(r.email), `="${r.pin}"`].join(','));
     // BOM so Excel opens the accents correctly.
     const blob = new Blob(['﻿' + [header, ...rows].join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
