@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, X, Loader2, CreditCard, AlertTriangle } from 'lucide-react';
+import { Check, X, Loader2, CreditCard, AlertTriangle, Mail } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,8 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { useFetch } from '@/lib/hooks';
 import { apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import type { Subscription, Plan, UniversityLimits, BreadcrumbItem, SubscriptionStatus } from '@/lib/types';
+import { CONTACT_EMAIL } from '@/lib/constants';
+import type { Subscription, UniversityLimits, BreadcrumbItem, SubscriptionStatus } from '@/lib/types';
 import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 
@@ -83,43 +84,25 @@ export default function SubscriptionPage() {
   const t = useTranslations('subscription');
   const tCommon = useTranslations('common');
   const { confirm, dialog } = useConfirmDialog();
-  const [isUpgrading, setIsUpgrading] = useState<string | null>(null);
   const [isCanceling, setIsCanceling] = useState(false);
 
   const { data: subscription, loading: loadingSub } = useFetch<Subscription>('/api/subscriptions/current');
   const { data: limits, loading: loadingLimits } = useFetch<UniversityLimits>(
     user?.role !== 'super_admin' ? '/api/subscriptions/limits' : null
   );
-  const { data: plans, loading: loadingPlans } = useFetch<Plan[]>('/api/plans/');
 
   const breadcrumbs: BreadcrumbItem[] = [
     { label: t('title'), isCurrentPage: true }
   ];
 
-  const isLoading = loadingSub || loadingLimits || loadingPlans;
+  const isLoading = loadingSub || loadingLimits;
 
   if (isLoading) {
     return <Loading />;
   }
 
   const currentPlan = subscription?.plan;
-  const allPlans = plans || [];
   const currentLimits = limits;
-
-  const handleUpgrade = async (planSlug: string) => {
-    setIsUpgrading(planSlug);
-    try {
-      const result = await apiClient.createCheckoutSession(planSlug);
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-      }
-    } catch (error) {
-      console.error('Failed to create checkout session:', error);
-      toast.error(t('upgradeError'));
-    } finally {
-      setIsUpgrading(null);
-    }
-  };
 
   const handleCancel = () => {
     confirm({
@@ -239,69 +222,23 @@ export default function SubscriptionPage() {
         </Card>
       )}
 
-      {/* Plan Comparison Cards */}
-      <div>
-        <h2 className="text-xl font-semibold mb-4">{t('allPlans')}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {allPlans.filter(p => !p.isCustom).map((plan) => {
-            const isCurrent = currentPlan?.slug === plan.slug || currentLimits?.planSlug === plan.slug;
-            const isDowngrade = currentPlan && plan.monthlyPriceBRL < currentPlan.monthlyPriceBRL;
-
-            return (
-              <Card
-                key={plan.slug}
-                className={cn(
-                  "relative",
-                  isCurrent && "border-primary ring-2 ring-primary/20"
-                )}
-              >
-                {isCurrent && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge>{t('currentPlanBadge')}</Badge>
-                  </div>
-                )}
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg">{plan.name}</CardTitle>
-                  <CardDescription>{plan.description}</CardDescription>
-                  <div className="pt-2">
-                    <span className="text-3xl font-bold">
-                      R$ {plan.monthlyPriceBRL.toLocaleString('pt-BR')}
-                    </span>
-                    <span className="text-muted-foreground">/{t('month')}</span>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <FeatureCheck included={true} label={t('features.courses', { count: plan.maxCourses })} />
-                  <FeatureCheck included={true} label={t('features.modules', { count: plan.maxModules })} />
-                  <FeatureCheck included={plan.hasAIQuizzes} label={t('features.aiQuizzes')} />
-                  <FeatureCheck included={plan.hasWhatsApp} label={t('features.whatsapp')} />
-                  <FeatureCheck included={plan.hasPrioritySupport} label={t('features.prioritySupport')} />
-                  <FeatureCheck included={plan.hasCustomModelConfig} label={t('features.customModels')} />
-                  <FeatureCheck included={plan.hasAssignments} label={t('features.assignments')} />
-
-                  <div className="pt-4">
-                    {isCurrent ? (
-                      <Button variant="outline" className="w-full" disabled>
-                        {t('currentPlanBadge')}
-                      </Button>
-                    ) : (
-                      <Button
-                        className="w-full"
-                        variant={isDowngrade ? 'outline' : 'default'}
-                        onClick={() => handleUpgrade(plan.slug)}
-                        disabled={isUpgrading === plan.slug}
-                      >
-                        {isUpgrading === plan.slug && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {isDowngrade ? t('downgrade') : t('upgrade')}
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
+      {/* Plan changes go through us: no self-service checkout. */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5" />
+            {t('changePlanTitle')}
+          </CardTitle>
+          <CardDescription>{t('changePlanDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild>
+            <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t('changePlanSubject'))}`}>
+              {t('changePlanButton', { email: CONTACT_EMAIL })}
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Cancel Subscription */}
       {subscription && subscription.status !== 'canceled' && subscription.status !== 'expired' && (
