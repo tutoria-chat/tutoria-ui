@@ -5872,7 +5872,7 @@
       },
       "assistantReport": "Assistant report",
       "guarded": {
-        "notice": "Suggested grade with safeguards: read each whole answer, decide each grade and mark it as checked one by one. The assistant's suggestion only shows after reading (Resolution CNE/CP 1/2026).",
+        "notice": "Suggested grade with safeguards: read each whole answer and tick “I read the whole answer”. Only then the assistant's suggestion appears and fills in the points; check them, change them if you disagree and mark each answer as checked, one by one (Resolution CNE/CP 1/2026).",
         "readCheckbox": "I read the whole answer",
         "readLocked": "Scroll to the end of the answer to unlock.",
         "readHelp": "Tick after reading the whole answer. Only then does the assistant's suggestion show.",

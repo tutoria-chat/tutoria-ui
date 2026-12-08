@@ -470,6 +470,14 @@ export function ReviewQuestionCard({
                 suggestedPoints={answer.suggestedPoints ?? null}
                 maxPoints={question.points}
                 onUseSuggestedPoints={reviewed || readOnly ? null : (p) => setPoints(toInput(p), true)}
+                onSuggestionShown={
+                  reviewed || readOnly
+                    ? null
+                    : (p) => {
+                        // Pre-fill only empty points; a grade the professor typed is never replaced.
+                        if (parsePoints(latest.current.pointsText) === null) setPoints(toInput(p), true);
+                      }
+                }
               />
             )}
           </div>

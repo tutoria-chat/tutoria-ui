@@ -6109,7 +6109,7 @@
       },
       "assistantReport": "Informe del asistente",
       "guarded": {
-        "notice": "Nota sugerida con salvaguardas: lee cada respuesta completa, decide cada nota y márcala como revisada una por una. La sugerencia del asistente solo aparece después de la lectura (Resolución CNE/CP 1/2026).",
+        "notice": "Nota sugerida con salvaguardas: lee cada respuesta completa y marca “Leí la respuesta completa”. Solo entonces la sugerencia del asistente aparece y completa los puntos; revísalos, cámbialos si no estás de acuerdo y márcala como revisada, una por una (Resolución CNE/CP 1/2026).",
         "readCheckbox": "Leí la respuesta completa",
         "readLocked": "Desplázate hasta el final de la respuesta para habilitarlo.",
         "readHelp": "Márcalo después de leer toda la respuesta. Solo entonces aparece la sugerencia del asistente.",

@@ -10,7 +10,7 @@
  * 409 read_first otherwise). The suggested grade is labelled as a suggestion and
  * "Usar nota sugerida" only fills the points of this one answer.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, Lock, MessageSquarePlus, RefreshCw, Sparkles, ArrowDownToLine, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -38,6 +38,8 @@ interface ReviewAssistantProps {
   maxPoints?: number;
   /** Guarded score: fill this answer's points (never ticks "Conferida"); null = button disabled. */
   onUseSuggestedPoints?: ((points: number) => void) | null;
+  /** Guarded score: called once when a suggestion becomes visible (after reading), to pre-fill empty points. */
+  onSuggestionShown?: ((points: number) => void) | null;
 }
 
 export function ReviewAssistant({
@@ -53,12 +55,24 @@ export function ReviewAssistant({
   suggestedPoints = null,
   maxPoints,
   onUseSuggestedPoints = null,
+  onSuggestionShown = null,
 }: ReviewAssistantProps) {
   const t = useTranslations('provas.review.assistant');
   const [draft, setDraft] = useState<ExamAiDraft | null>(initialDraft);
   const [left, setLeft] = useState(initialLeft);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Guarded score: once the answer was read and a suggestion is on screen, hand it to the card so
+  // it can fill EMPTY points. "Conferida" stays the professor's tick, answer by answer.
+  const shownFor = useRef<ExamAiDraft | null>(null);
+  const visiblePoints = draft ? (draft.suggested_points ?? suggestedPoints) : null;
+  useEffect(() => {
+    if (!guarded || !answerRead || readOnly || !draft || visiblePoints == null || !onSuggestionShown) return;
+    if (shownFor.current === draft) return;
+    shownFor.current = draft;
+    onSuggestionShown(visiblePoints);
+  }, [guarded, answerRead, readOnly, draft, visiblePoints, onSuggestionShown]);
 
   const ask = async (regenerate: boolean) => {
     setLoading(true);
