@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from './review-toast';
-import { ChevronDown, ChevronRight, Eye, Lock, Loader2, RotateCcw, ShieldCheck, SkipForward } from 'lucide-react';
+import { BookOpenCheck, ChevronDown, ChevronRight, Eye, Lock, Loader2, RotateCcw, ShieldCheck, SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
@@ -24,9 +24,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ApiError, apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import type { ExamAttemptReview, ExamIntegrityEvent, ExamReviewQuestion } from '@/lib/types';
+import type { ExamAppeal, ExamAttemptReview, ExamIntegrityEvent, ExamReviewQuestion } from '@/lib/types';
 import { formatExamDateTime, formatPoints } from '../exam-utils';
 import { FlaggedBadge, IntegrityChips, IntegrityLegendButton } from '../integrity-signals';
+import { ReviewAppeals } from './review-appeals';
 import { ReviewQuestionCard } from './review-question-card';
 import { apiMessage } from './review-window';
 
@@ -54,6 +55,11 @@ interface ReviewAttemptPanelProps {
   onReload: () => void;
   onNextPending: () => void;
   hasNextPending: boolean;
+  /** exam.assistantMode === 'guarded_score' (score mode at an education institution). */
+  guarded?: boolean;
+  /** This attempt's contestações. */
+  appeals?: ExamAppeal[];
+  onAppealResponded?: (appeal: ExamAppeal) => void;
 }
 
 export function ReviewAttemptPanel({
@@ -64,6 +70,9 @@ export function ReviewAttemptPanel({
   onReload,
   onNextPending,
   hasNextPending,
+  guarded = false,
+  appeals = [],
+  onAppealResponded,
 }: ReviewAttemptPanelProps) {
   const t = useTranslations('provas.review');
   const tList = useTranslations('provas.review.list');
@@ -281,6 +290,15 @@ export function ReviewAttemptPanel({
           </div>
         </section>
 
+        <ReviewAppeals examId={examId} appeals={appeals} onResponded={(a) => onAppealResponded?.(a)} />
+
+        {guarded && !approved && (
+          <div className="flex items-start gap-2 rounded-md border border-violet-300 bg-violet-50 p-3 text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-200">
+            <BookOpenCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{t('guarded.notice')}</span>
+          </div>
+        )}
+
         {approved && (
           <div className="flex items-start gap-2 rounded-md border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
@@ -299,6 +317,7 @@ export function ReviewAttemptPanel({
               readOnly={approved}
               onSaved={onQuestionSaved}
               registerFlush={registerFlush}
+              guarded={guarded}
             />
           ))}
         </div>

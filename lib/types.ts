@@ -161,6 +161,31 @@ export interface GradingLimits {
   extras: GradingExtraAllowance[];
 }
 
+/**
+ * The five safeguards an education institution (under MEC) attests before score
+ * mode (guarded score, CNE/CP 1/2026). All must be true; name/role = the person
+ * at the institution who answers for it.
+ */
+export interface ScoreAttestationItems {
+  impactAssessment: boolean;
+  dataProtectionReport: boolean;
+  studentsInformed: boolean;
+  contestChannel: boolean;
+  humanDecision: boolean;
+}
+
+export type ScoreAttestationItem = keyof ScoreAttestationItems;
+
+export interface ScoreAttestationInput extends ScoreAttestationItems {
+  signatoryName: string;
+  signatoryRole: string;
+}
+
+export interface ScoreAttestation extends ScoreAttestationInput {
+  attestedAt: string | null;
+  attestedByUserId: number | null;
+}
+
 export interface GradingModeSettings {
   universityId: number;
   institutionType: InstitutionType;
@@ -168,6 +193,19 @@ export interface GradingModeSettings {
   changedAt?: string | null;
   changedByUserId?: number | null;
   contractRef?: string | null;
+  /** institutionType === "university" (under MEC). */
+  educationInstitution?: boolean;
+  /** Effective score mode at an education institution: the professor reads, the assistant only suggests. */
+  guardedScore?: boolean;
+  attestation?: ScoreAttestation | null;
+}
+
+export interface GradingModeUpdateRequest {
+  institutionType: InstitutionType;
+  gradingMode: GradingMode;
+  contractRef?: string | null;
+  /** Required for university + score. */
+  attestation?: ScoreAttestationInput | null;
 }
 
 export interface University {
@@ -2036,7 +2074,15 @@ export interface ExamQuestion {
   sentToBankAt: string | null;
 }
 
+/**
+ * How the assistant helps on open answers. "guarded_score" = score mode at an
+ * education institution (CNE/CP 1/2026): read the whole answer first, the
+ * suggestion is shown only after, nothing is pre-filled.
+ */
+export type ExamAssistantMode = 'feedback' | 'score' | 'guarded_score';
+
 export interface ExamDetail extends ExamListItem {
+  assistantMode?: ExamAssistantMode;
   instructions: string | null;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
@@ -2112,6 +2158,8 @@ export interface ExamAttemptSummary {
   approvedAt: string | null;
   /** null = the student doesn't see the grade. */
   releasedAt: string | null;
+  /** Student contestations (contestações) still waiting for an answer. */
+  openAppeals?: number;
 }
 
 // --- Phase 2: human review (correção), grade release, send to bank ---------
@@ -2141,8 +2189,11 @@ export interface ExamAiDraft {
   /** Only for corporate "score" institutions. */
   suggested_verdict: 'correct' | 'partial' | 'incorrect' | null;
   suggested_points: number | null;
-  mode: 'feedback' | 'score';
+  mode: ExamAssistantMode;
 }
+
+/** Guarded score: how the professor's grade compares with the assistant's suggestion. */
+export type ExamSuggestionDecision = 'accepted' | 'changed';
 
 export interface ExamReviewAnswer {
   answerId: number | null;
@@ -2163,6 +2214,12 @@ export interface ExamReviewAnswer {
   aiDraftAt: string | null;
   aiDraftCount: number;
   aiDraftsLeft: number;
+  /** Guarded score: set once the professor ticks "Li a resposta inteira". */
+  answerReadAt?: string | null;
+  /** Guarded score: the assistant's suggested points (snapshot). */
+  suggestedPoints?: number | null;
+  /** Guarded score: set when "Conferida" is ticked and a suggestion exists. */
+  suggestionDecision?: ExamSuggestionDecision | null;
 }
 
 export interface ExamReviewQuestion {
@@ -2216,6 +2273,45 @@ export interface ExamQuestionReviewRequest {
   comment: string | null;
   /** true requires points; false unticks (keeps points/comment). */
   reviewed: boolean;
+  /** Guarded score: "Li a resposta inteira" (sets answerReadAt once). */
+  answerRead?: boolean;
+}
+
+/** `GET api/exams/{id}/assistant-report` — agreement/bias monitoring (guarded score). */
+export interface ExamAssistantReportQuestion {
+  questionId: number;
+  position: number;
+  suggestions: number;
+  accepted: number;
+  changed: number;
+  avgAbsDifference: number | null;
+}
+
+export interface ExamAssistantReport {
+  suggestions: number;
+  accepted: number;
+  changed: number;
+  raised: number;
+  lowered: number;
+  avgAbsDifference: number | null;
+  questions: ExamAssistantReportQuestion[];
+}
+
+export type ExamAppealStatus = 'open' | 'answered';
+
+/** A student's contestação of a released grade (general when questionId is null). */
+export interface ExamAppeal {
+  id: number;
+  attemptId: number;
+  studentName: string;
+  matricula: string | null;
+  questionId: number | null;
+  questionPosition: number | null;
+  message: string;
+  status: ExamAppealStatus;
+  response: string | null;
+  createdAt: string;
+  respondedAt: string | null;
 }
 
 /** Python `POST …/ai-draft` response. */

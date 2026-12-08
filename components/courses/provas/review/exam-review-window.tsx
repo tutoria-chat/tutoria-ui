@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from './review-toast';
-import { ClipboardList, Eye, Loader2, RefreshCw, Search } from 'lucide-react';
+import { BarChart3, ClipboardList, Eye, Loader2, MessageSquareWarning, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -23,22 +23,24 @@ import {
 } from '@/components/ui/alert-dialog';
 import { apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import type { ExamAttemptReview, ExamAttemptSummary, ExamDetail, ExamReviewQuestion } from '@/lib/types';
+import type { ExamAppeal, ExamAttemptReview, ExamAttemptSummary, ExamDetail, ExamReviewQuestion } from '@/lib/types';
 import { ExamStatusBadge } from '../exam-status-badge';
 import { formatPoints } from '../exam-utils';
 import { FlaggedBadge } from '../integrity-signals';
+import { ReviewAssistantReport } from './review-assistant-report';
 import { ReviewAttemptPanel } from './review-attempt-panel';
 import { hasPendingReviewSaves } from './review-question-card';
 import { apiMessage, broadcastReviewChanged, type ReviewMessage } from './review-window';
 
-type Filter = 'all' | 'pending' | 'approved' | 'released' | 'flagged';
-const FILTERS: Filter[] = ['all', 'pending', 'approved', 'released', 'flagged'];
+type Filter = 'all' | 'pending' | 'approved' | 'released' | 'flagged' | 'appeals';
+const FILTERS: Filter[] = ['all', 'pending', 'approved', 'released', 'flagged', 'appeals'];
 
 const isInProgress = (a: ExamAttemptSummary) => a.status === 'in_progress';
 const isPending = (a: ExamAttemptSummary) => !isInProgress(a) && a.reviewStatus !== 'approved';
 /** "Confirmadas" = approved and not released yet (released ones have their own chip). */
 const isApprovedOnly = (a: ExamAttemptSummary) => a.reviewStatus === 'approved' && !a.releasedAt;
 const isReleased = (a: ExamAttemptSummary) => a.reviewStatus === 'approved' && !!a.releasedAt;
+const hasOpenAppeals = (a: ExamAttemptSummary) => (a.openAppeals ?? 0) > 0;
 
 function matchesFilter(a: ExamAttemptSummary, filter: Filter): boolean {
   switch (filter) {
@@ -46,6 +48,7 @@ function matchesFilter(a: ExamAttemptSummary, filter: Filter): boolean {
     case 'approved': return isApprovedOnly(a);
     case 'released': return isReleased(a);
     case 'flagged': return a.flagged;
+    case 'appeals': return hasOpenAppeals(a);
     default: return true;
   }
 }
@@ -82,6 +85,8 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
   const [filter, setFilter] = useState<Filter>('all');
   const [releaseAllOpen, setReleaseAllOpen] = useState(false);
   const [releasingAll, setReleasingAll] = useState(false);
+  const [appeals, setAppeals] = useState<ExamAppeal[]>([]);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const reviewRequest = useRef(0);
   const broadcastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -115,6 +120,16 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
     }
   }, [examId, t]);
 
+  // Contestações: best effort, the review works without them.
+  const loadAppeals = useCallback(async () => {
+    try {
+      const data = await apiClient.getExamAppeals(examId);
+      setAppeals(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Failed to load appeals:', err);
+    }
+  }, [examId]);
+
   const loadReview = useCallback(async (attemptId: number, quiet = false) => {
     const request = ++reviewRequest.current;
     if (!quiet) {
@@ -137,7 +152,7 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const [examData, list] = await Promise.all([loadExam(), loadAttempts()]);
+      const [examData, list] = await Promise.all([loadExam(), loadAttempts(), loadAppeals()]);
       if (cancelled) return;
       if (examData) {
         apiClient.getCourse(examData.courseId)
@@ -150,7 +165,7 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
       }
     })();
     return () => { cancelled = true; };
-  }, [startAttemptId, loadAttempts, loadExam]);
+  }, [startAttemptId, loadAppeals, loadAttempts, loadExam]);
 
   const selected = useMemo(() => attempts.find((a) => a.id === selectedId) ?? null, [attempts, selectedId]);
   const selectedInProgress = selected ? isInProgress(selected) : false;
@@ -267,8 +282,17 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
     if (selectedId !== null) void loadReview(selectedId, true);
     void loadAttempts();
     void loadExam();
+    void loadAppeals();
     notifyChanged(true);
-  }, [loadAttempts, loadExam, loadReview, notifyChanged, selectedId]);
+  }, [loadAppeals, loadAttempts, loadExam, loadReview, notifyChanged, selectedId]);
+
+  const onAppealResponded = useCallback((saved: ExamAppeal) => {
+    setAppeals((list) => list.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)));
+    setAttempts((list) => list.map((a) => (
+      a.id === saved.attemptId ? { ...a, openAppeals: Math.max(0, (a.openAppeals ?? 0) - 1) } : a
+    )));
+    notifyChanged();
+  }, [notifyChanged]);
 
   const refreshAll = async () => {
     setRefreshing(true);
@@ -276,6 +300,7 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
       await Promise.all([
         loadExam(),
         loadAttempts(),
+        loadAppeals(),
         selectedId !== null && !selectedInProgress ? loadReview(selectedId, true) : Promise.resolve(),
       ]);
     } finally {
@@ -307,7 +332,19 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
     approved: attempts.filter(isApprovedOnly).length,
     released: attempts.filter(isReleased).length,
     flagged: attempts.filter((a) => a.flagged).length,
+    appeals: attempts.filter(hasOpenAppeals).length,
   }), [attempts]);
+  const openAppealsTotal = useMemo(
+    () => attempts.reduce((sum, a) => sum + (a.openAppeals ?? 0), 0),
+    [attempts],
+  );
+  const selectedAppeals = useMemo(
+    () => appeals
+      .filter((a) => a.attemptId === selectedId)
+      .sort((a, b) => (a.status === b.status ? a.createdAt.localeCompare(b.createdAt) : a.status === 'open' ? -1 : 1)),
+    [appeals, selectedId],
+  );
+  const guarded = exam?.assistantMode === 'guarded_score';
 
   const visible = useMemo(() => {
     const q = normalize(search.trim());
@@ -373,7 +410,23 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
               <span className="rounded-md bg-emerald-100 px-2 py-1 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
                 {t('counters.released', { count: counts.released })}
               </span>
+              {openAppealsTotal > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilter('appeals')}
+                  className="flex items-center gap-1 rounded-md bg-orange-100 px-2 py-1 text-orange-900 hover:bg-orange-200 dark:bg-orange-950/40 dark:text-orange-200 dark:hover:bg-orange-950/60"
+                >
+                  <MessageSquareWarning className="h-3.5 w-3.5" />
+                  {t('counters.appeals', { count: openAppealsTotal })}
+                </button>
+              )}
             </div>
+            {guarded && (
+              <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
+                <BarChart3 className="mr-1.5 h-4 w-4" />
+                {t('assistantReport')}
+              </Button>
+            )}
             <Button size="sm" onClick={() => setReleaseAllOpen(true)} disabled={counts.approved === 0}>
               <Eye className="mr-1.5 h-4 w-4" />
               {t('releaseAll', { count: counts.approved })}
@@ -466,7 +519,12 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
                                 : tList('progress', { done: a.reviewedCount ?? 0, total: a.questionCount ?? 0 })}
                           </span>
                         </div>
-                        {a.flagged && <FlaggedBadge className="self-start" />}
+                        {(a.flagged || hasOpenAppeals(a)) && (
+                          <div className="flex flex-wrap gap-1">
+                            {a.flagged && <FlaggedBadge />}
+                            {hasOpenAppeals(a) && <AppealBadge count={a.openAppeals ?? 0} />}
+                          </div>
+                        )}
                       </button>
                     </li>
                   );
@@ -503,10 +561,15 @@ export function ExamReviewWindow({ examId, initialAttemptId }: ExamReviewWindowP
               onReload={reloadCurrent}
               onNextPending={() => nextPendingId !== null && setSelectedId(nextPendingId)}
               hasNextPending={nextPendingId !== null}
+              guarded={guarded}
+              appeals={selectedAppeals}
+              onAppealResponded={onAppealResponded}
             />
           )}
         </main>
       </div>
+
+      {guarded && <ReviewAssistantReport examId={examId} open={reportOpen} onOpenChange={setReportOpen} />}
 
       <AlertDialog open={releaseAllOpen} onOpenChange={(o) => !o && !releasingAll && setReleaseAllOpen(false)}>
         <AlertDialogContent>
@@ -551,6 +614,16 @@ function RowStatus({ attempt }: { attempt: ExamAttemptSummary }) {
     );
   }
   return <span className={cn(base, 'border text-muted-foreground')}>{tList('statusPending')}</span>;
+}
+
+function AppealBadge({ count }: { count: number }) {
+  const tList = useTranslations('provas.review.list');
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-orange-100 px-1.5 py-0.5 text-[11px] font-medium text-orange-900 dark:bg-orange-950/40 dark:text-orange-200">
+      <MessageSquareWarning className="h-3 w-3" />
+      {count > 1 ? tList('appealBadgeCount', { count }) : tList('appealBadge')}
+    </span>
+  );
 }
 
 function EmptyState({ text }: { text: string }) {
