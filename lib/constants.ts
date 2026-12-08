@@ -67,4 +67,4 @@ export const PAGINATION = {
   DEFAULT_PAGE: 1,
 } as const;
 /** Commercial/support contact: new institutions and plan changes go through us (no self-service sign-up). */
-export const CONTACT_EMAIL = 'suporte@tutoria40.com.br';
+export const CONTACT_EMAIL = 'servico@tutoria40.com.br';
