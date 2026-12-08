@@ -8,10 +8,8 @@ import type {
   User,
   UserResponse,
   University,
-  GradingMode,
   GradingModeSettings,
   GradingLimits,
-  InstitutionType,
   UniversityCreate,
   UniversityUpdate,
   UniversityWithCourses,
@@ -143,6 +141,9 @@ import type {
   ExamQuestionReviewRequest,
   ExamAiDraftResponse,
   ExamSendToBankResponse,
+  ExamAssistantReport,
+  ExamAppeal,
+  GradingModeUpdateRequest,
 } from './types';
 
 export class ApiError extends Error {
@@ -649,8 +650,8 @@ class TutoriaAPIClient {
     return res?.origins ?? [];
   }
 
-  // Grading assistant mode (super_admin). Score mode (AI-suggested grades) is only
-  // accepted for corporate institutions outside MEC — the API refuses it otherwise.
+  // Grading assistant mode (super_admin). Score mode: corporate freely; education
+  // institutions (MEC) only with the safeguards attestation (guarded score).
   async getGradingMode(id: number): Promise<GradingModeSettings> {
     return this.get(`/api/universities/${id}/grading-mode`);
   }
@@ -671,7 +672,7 @@ class TutoriaAPIClient {
     await this.delete(`/api/universities/${id}/grading-limits/extras/${extraId}`);
   }
 
-  async updateGradingMode(id: number, data: { institutionType: InstitutionType; gradingMode: GradingMode; contractRef?: string | null }): Promise<GradingModeSettings> {
+  async updateGradingMode(id: number, data: GradingModeUpdateRequest): Promise<GradingModeSettings> {
     return this.put(`/api/universities/${id}/grading-mode`, data);
   }
 
@@ -990,6 +991,20 @@ class TutoriaAPIClient {
       { regenerate },
       { usePythonAPI: true },
     );
+  }
+
+  /** Guarded score: agreement between the assistant's suggestions and the professors' grades. */
+  async getExamAssistantReport(examId: number): Promise<ExamAssistantReport> {
+    return this.get(`/api/exams/${examId}/assistant-report`);
+  }
+
+  /** Students' contestações for the exam (every attempt; filter by attemptId client-side). */
+  async getExamAppeals(examId: number): Promise<ExamAppeal[]> {
+    return this.get(`/api/exams/${examId}/appeals`);
+  }
+
+  async respondExamAppeal(examId: number, appealId: number, response: string): Promise<ExamAppeal> {
+    return this.post(`/api/exams/${examId}/appeals/${appealId}/respond`, { response });
   }
 
   /** Python: copy a graded MC question into the course practice bank (assistant writes the explanations). */

@@ -4,10 +4,15 @@
  * "Ajuda do assistente" for one open answer. A suggestion only: it never fills
  * the points nor ticks "Conferida"; the professor may copy the feedback into the
  * comment box. Max 3 drafts per answer (server-enforced).
+ *
+ * Guarded score (education institution, CNE/CP 1/2026): locked until the
+ * professor ticks "Li a resposta inteira" (avoids anchoring; both APIs answer
+ * 409 read_first otherwise). The suggested grade is labelled as a suggestion and
+ * "Usar nota sugerida" only fills the points of this one answer.
  */
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Loader2, MessageSquarePlus, RefreshCw, Sparkles, X } from 'lucide-react';
+import { Check, Loader2, Lock, MessageSquarePlus, RefreshCw, Sparkles, ArrowDownToLine, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiClient } from '@/lib/api';
 import type { ExamAiDraft } from '@/lib/types';
@@ -23,6 +28,16 @@ interface ReviewAssistantProps {
   /** Approved attempt: show an existing draft, no actions. */
   readOnly: boolean;
   onUseFeedback: (feedback: string) => void;
+  /** Guarded score: suggestion behind "Li a resposta inteira". */
+  guarded?: boolean;
+  /** Guarded score: false until the professor confirmed reading the whole answer. */
+  answerRead?: boolean;
+  /** Guarded score: stored snapshot, used when the draft has no suggested_points. */
+  suggestedPoints?: number | null;
+  /** The question's points (the "de Y" of the suggestion). */
+  maxPoints?: number;
+  /** Guarded score: fill this answer's points (never ticks "Conferida"); null = button disabled. */
+  onUseSuggestedPoints?: ((points: number) => void) | null;
 }
 
 export function ReviewAssistant({
@@ -33,6 +48,11 @@ export function ReviewAssistant({
   initialLeft,
   readOnly,
   onUseFeedback,
+  guarded = false,
+  answerRead = true,
+  suggestedPoints = null,
+  maxPoints,
+  onUseSuggestedPoints = null,
 }: ReviewAssistantProps) {
   const t = useTranslations('provas.review.assistant');
   const [draft, setDraft] = useState<ExamAiDraft | null>(initialDraft);
@@ -58,6 +78,20 @@ export function ReviewAssistant({
 
   if (readOnly && !draft) return null;
 
+  // Guarded score: nothing of the suggestion before the whole answer was read.
+  if (guarded && !answerRead) {
+    if (readOnly) return null;
+    return (
+      <div className="space-y-1">
+        <Button type="button" variant="outline" size="sm" disabled>
+          <Lock className="mr-1.5 h-4 w-4" />
+          {t('button')}
+        </Button>
+        <p className="text-xs text-muted-foreground">{t('readFirst')}</p>
+      </div>
+    );
+  }
+
   if (!draft) {
     return (
       <div className="space-y-1.5">
@@ -71,6 +105,7 @@ export function ReviewAssistant({
   }
 
   const verdict = draft.suggested_verdict;
+  const guardedPoints = draft.suggested_points ?? suggestedPoints;
 
   return (
     <div className="rounded-md border border-violet-200 bg-violet-50/60 p-3 text-sm dark:border-violet-900/60 dark:bg-violet-950/20">
@@ -133,7 +168,36 @@ export function ReviewAssistant({
             )}
           </div>
         </div>
-        {verdict && (
+        {guarded && guardedPoints != null && (
+          <div className="space-y-1.5 rounded-md border border-violet-300 bg-background/70 p-2.5 dark:border-violet-800">
+            <p className="text-sm font-semibold">
+              {t('suggestedGrade', {
+                points: formatPoints(guardedPoints),
+                max: formatPoints(maxPoints ?? guardedPoints),
+              })}
+            </p>
+            {verdict && (
+              <p className="text-xs text-muted-foreground">
+                {t('verdict', { verdict: t(`verdicts.${verdict}`) })}
+              </p>
+            )}
+            {!readOnly && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs"
+                disabled={!onUseSuggestedPoints}
+                onClick={() => onUseSuggestedPoints?.(guardedPoints)}
+                title={onUseSuggestedPoints ? undefined : t('useSuggestedLocked')}
+              >
+                <ArrowDownToLine className="mr-1.5 h-3.5 w-3.5" />
+                {t('useSuggested')}
+              </Button>
+            )}
+          </div>
+        )}
+        {!guarded && verdict && (
           <p className="text-xs font-medium">
             {draft.suggested_points != null
               ? t('verdictPoints', { verdict: t(`verdicts.${verdict}`), points: formatPoints(draft.suggested_points) })

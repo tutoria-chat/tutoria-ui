@@ -1215,14 +1215,14 @@
     },
     "gradingMode": {
       "title": "Grading assistant — grade mode",
-      "description": "Sets whether the AI only writes feedback or also suggests grades in the Moodle plugin. Only the Tutoria team can change it.",
+      "description": "Sets whether the assistant only writes feedback or also suggests grades (Moodle plugin and Provas). Only the Tutoria team can change it.",
       "institutionTypeLabel": "Institution type",
       "institutionUniversity": "Educational institution (under MEC)",
       "institutionCorporate": "Company — internal training (outside MEC)",
       "modeLabel": "Grading mode",
       "modeFeedback": "Feedback only — the AI never suggests a grade",
       "modeScore": "Suggested grade — a person confirms",
-      "modeHelpUniversity": "Educational institutions always stay in feedback mode: the CNE Guidelines forbid AI-suggested grades on essay assessments.",
+      "modeHelpUniversity": "At educational institutions, suggested grades need the contract and the safeguards declaration below. The professor reads each answer and decides each grade.",
       "modeHelpCorporate": "Suggested grades only apply to calls made with the institution's own key (tgk_), never the old shared key.",
       "contractLabel": "Contract that allows suggested grades",
       "contractPlaceholder": "E.g. Contract 2026-11 — Company X",
@@ -1235,7 +1235,29 @@
       "confirmTitle": "Turn on suggested grades?",
       "confirmDescription": "The AI will start suggesting grades for this institution. Confirm it is a company outside the MEC system and that the contract above allows it.",
       "confirmButton": "Turn on",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "modeScoreGuarded": "Suggested grade — the professor reads and decides each grade",
+      "badgeEducation": "Educational institution (MEC)",
+      "badgeGuardedScore": "Suggested grade with safeguards",
+      "confirmDescriptionGuarded": "The assistant will start suggesting grades in this educational institution's grading. Professors only see the suggestion after reading the whole answer, and they decide each grade. The contract and the declaration go to the audit log.",
+      "attestation": {
+        "title": "Institution safeguards",
+        "explainer": "The assistant only suggests: the professor reads each whole answer and decides each grade, one by one, with no bulk validation. This is what Resolution CNE/CP 1/2026 requires, as it classifies AI pre-grading as a high-risk use.",
+        "signatoryName": "Person answering for the institution",
+        "signatoryNamePlaceholder": "E.g. Maria Souza",
+        "signatoryRole": "Role at the institution",
+        "signatoryRolePlaceholder": "E.g. Dean of Undergraduate Studies",
+        "itemsLabel": "The institution declares that:",
+        "items": {
+          "impactAssessment": "The institution carried out the algorithmic impact assessment of AI-assisted grading (or will before first use).",
+          "dataProtectionReport": "The institution's Data Protection Impact Report (RIPD) covers AI-assisted grading.",
+          "studentsInformed": "Students are told that an AI assistant suggests grades and that the final grade is always the professor's.",
+          "contestChannel": "Students have a channel to contest the grading.",
+          "humanDecision": "Professors read each whole answer and decide each grade; the assistant's suggestion never counts as a grade."
+        },
+        "stored": "Declared by {name} ({role}) on {date}.",
+        "incomplete": "Fill in name and role and tick all five statements to save."
+      }
     },
     "gradingLimits": {
       "title": "AI grading re-analysis limits",
@@ -5706,7 +5728,8 @@
       "counters": {
         "pending": "{count, plural, one {# pending} other {# pending}}",
         "approved": "{count, plural, one {# confirmed} other {# confirmed}}",
-        "released": "{count, plural, one {# released} other {# released}}"
+        "released": "{count, plural, one {# released} other {# released}}",
+        "appeals": "{count, plural, one {# open appeal} other {# open appeals}}"
       },
       "releaseAll": "Release confirmed grades ({count})",
       "releaseAllTitle": "Release the confirmed grades?",
@@ -5720,7 +5743,8 @@
           "pending": "Pending",
           "approved": "Confirmed",
           "released": "Released",
-          "flagged": "Worth a look"
+          "flagged": "Worth a look",
+          "appeals": "Appeals"
         },
         "empty": "No attempts yet.",
         "noResults": "No attempts in this filter.",
@@ -5730,7 +5754,9 @@
         "inProgressHelp": "The student is still taking the exam.",
         "statusPending": "Pending",
         "statusApproved": "Confirmed",
-        "statusReleased": "Released"
+        "statusReleased": "Released",
+        "appealBadge": "Appeal",
+        "appealBadgeCount": "{count} appeals"
       },
       "selectPrompt": "Pick an attempt from the list to grade.",
       "inProgressAttempt": "The student is still taking this exam. Grading opens once they submit or time runs out.",
@@ -5813,7 +5839,11 @@
         },
         "loading": "The assistant is reading the answer…",
         "error": "Could not reach the assistant.",
-        "empty": "Nothing here."
+        "empty": "Nothing here.",
+        "readFirst": "Read the whole answer before seeing the suggestion",
+        "suggestedGrade": "Grade suggested by the assistant: {points} of {max} — the decision is yours",
+        "useSuggested": "Use suggested grade",
+        "useSuggestedLocked": "Untick “Checked” to change the grade."
       },
       "footer": {
         "progress": "{done} of {total} checked",
@@ -5839,6 +5869,50 @@
         "reopenReleasedWarning": "The grade was already released: it will be hidden from the student until you confirm and release it again.",
         "reopenedToast": "Grading reopened",
         "readOnly": "Grading confirmed. To change anything, reopen the grading."
+      },
+      "assistantReport": "Assistant report",
+      "guarded": {
+        "notice": "Suggested grade with safeguards: read each whole answer, decide each grade and mark it as checked one by one. The assistant's suggestion only shows after reading (Resolution CNE/CP 1/2026).",
+        "readCheckbox": "I read the whole answer",
+        "readLocked": "Scroll to the end of the answer to unlock.",
+        "readHelp": "Tick after reading the whole answer. Only then does the assistant's suggestion show.",
+        "readDone": "Read on {time}",
+        "readBeforeReviewed": "Tick “I read the whole answer” before checking.",
+        "decisionAccepted": "Suggestion accepted",
+        "decisionChanged": "Grade changed"
+      },
+      "appeals": {
+        "title": "{count, plural, one {Student appeal} other {Student appeals (#)}}",
+        "reopenNote": "Answer the student here. To change the grade, use “Reopen grading” and confirm again.",
+        "aboutExam": "About the whole exam",
+        "aboutQuestion": "Question {position}",
+        "statusOpen": "Open",
+        "statusAnswered": "Answered",
+        "sentAt": "Sent on {time}",
+        "responseLabel": "Your answer",
+        "responsePlaceholder": "Explain to the student what you decided.",
+        "respond": "Reply",
+        "respondedToast": "Reply sent",
+        "respondError": "Could not send the reply.",
+        "yourResponse": "Your answer",
+        "respondedAt": "answered on {time}"
+      },
+      "report": {
+        "title": "Assistant report",
+        "description": "How often professors kept or changed the assistant's suggested grade in this exam. It is for monitoring agreement and possible bias, not for evaluating professors.",
+        "loadError": "Could not load the report.",
+        "retry": "Try again",
+        "empty": "No grades decided with an assistant suggestion yet.",
+        "suggestions": "Suggestions",
+        "accepted": "Accepted",
+        "changed": "Changed",
+        "raised": "Grade above the suggestion",
+        "lowered": "Grade below the suggestion",
+        "avgAbsDifference": "Average difference (pts)",
+        "avgAbsDifferenceShort": "Avg. diff.",
+        "question": "Question",
+        "questionNumber": "Question {position}",
+        "note": "Large differences, or differences always in the same direction on a question, call for a look at the key and the expected answer."
       }
     }
   }

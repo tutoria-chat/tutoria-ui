@@ -9,10 +9,15 @@
  * reviewed=true when already ticked. Ticking sends reviewed=true with the
  * current points. MC questions pre-show the key's autoPoints as a suggestion
  * the professor still has to confirm by ticking.
+ *
+ * Guarded score (score mode at an education institution): on open questions the
+ * professor first ticks "Li a resposta inteira" — enabled only once both the
+ * start and the end of the answer were on screen — which unlocks the assistant's
+ * suggestion and "Conferida". The points are never pre-filled.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, X, XCircle } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { BookOpenCheck, Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -21,7 +26,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { ExamReviewQuestion } from '@/lib/types';
-import { formatPoints, OPTION_LETTERS } from '../exam-utils';
+import { formatExamDateTime, formatPoints, OPTION_LETTERS } from '../exam-utils';
 import { ReviewAssistant } from './review-assistant';
 import { apiMessage } from './review-window';
 
@@ -55,6 +60,8 @@ interface ReviewQuestionCardProps {
   onSaved: (attemptId: number, question: ExamReviewQuestion) => void;
   /** The panel flushes pending autosaves before confirming the correction. */
   registerFlush: (questionId: number, flush: (() => Promise<void>) | null) => void;
+  /** exam.assistantMode === 'guarded_score'. */
+  guarded?: boolean;
 }
 
 export function ReviewQuestionCard({
@@ -64,8 +71,10 @@ export function ReviewQuestionCard({
   readOnly,
   onSaved,
   registerFlush,
+  guarded = false,
 }: ReviewQuestionCardProps) {
   const t = useTranslations('provas.review');
+  const locale = useLocale();
   const { answer } = question;
   const isMc = question.type === 'multiple_choice';
   const isBlank = answer.answeredAt === null
@@ -85,6 +94,40 @@ export function ReviewQuestionCard({
   const [hint, setHint] = useState<string | null>(null);
   const [showExpected, setShowExpected] = useState(false);
 
+  // Guarded score: "Li a resposta inteira" per open answer, after the end was on screen.
+  const requireRead = guarded && !isMc;
+  const [readAt, setReadAt] = useState<string | null>(answer.answerReadAt ?? null);
+  const [readSaving, setReadSaving] = useState(false);
+  const [sawStart, setSawStart] = useState(false);
+  const [sawEnd, setSawEnd] = useState(false);
+  const answerStartRef = useRef<HTMLDivElement | null>(null);
+  const answerEndRef = useRef<HTMLDivElement | null>(null);
+  const answerRead = !requireRead || readAt !== null;
+  const seenWhole = sawStart && sawEnd;
+
+  useEffect(() => {
+    if (!requireRead || readAt !== null || seenWhole) return;
+    const start = answerStartRef.current;
+    const end = answerEndRef.current;
+    if (!start || !end) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      // Very old browser: don't lock the professor out.
+      setSawStart(true);
+      setSawEnd(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        if (entry.target === start) setSawStart(true);
+        if (entry.target === end) setSawEnd(true);
+      }
+    });
+    observer.observe(start);
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [requireRead, readAt, seenWhole]);
+
   // Latest values for the debounced/queued saves (state is stale inside timers).
   const latest = useRef({ pointsText, comment, reviewed, given });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,13 +142,20 @@ export function ReviewQuestionCard({
   const pointsValue = parsePoints(pointsText);
   const pointsInvalid = pointsValue !== null && (Number.isNaN(pointsValue) || pointsValue < 0 || pointsValue > question.points);
 
-  /** Queue one PUT with the latest values. reviewed=true needs valid points. */
-  const save = useCallback((reviewedFlag: boolean): Promise<void> => {
+  /**
+   * Queue one PUT with the latest values. reviewed=true needs valid points.
+   * markRead = guarded "Li a resposta inteira" (keeps points/comment/reviewed).
+   */
+  const save = useCallback((reviewedFlag: boolean, markRead = false): Promise<void> => {
     const run = async () => {
       const v = latest.current;
-      const parsed = parsePoints(v.pointsText);
+      let parsed = parsePoints(v.pointsText);
       const valid = parsed !== null && !Number.isNaN(parsed) && parsed >= 0 && parsed <= question.points;
-      if (parsed !== null && !valid) return; // the inline error already shows
+      if (parsed !== null && !valid) {
+        if (!markRead) return; // the inline error already shows
+        // Marking as read must not wait on a half-typed grade: keep the stored points.
+        parsed = question.answer.reviewedPoints;
+      }
       if (reviewedFlag && parsed === null) return;
       inFlight.current += 1;
       syncPending();
@@ -117,8 +167,10 @@ export function ReviewQuestionCard({
           points: reviewedFlag || v.given ? parsed : null,
           comment: v.comment.trim() ? v.comment : null,
           reviewed: reviewedFlag,
+          ...(markRead ? { answerRead: true } : {}),
         });
         setSaveState('saved');
+        if (markRead) setReadAt(saved?.answer?.answerReadAt ?? new Date().toISOString());
         if (saved?.answer) {
           const isReviewed = saved.answer.reviewedAt !== null;
           // Only follow the server when no newer tick change is waiting.
@@ -137,6 +189,7 @@ export function ReviewQuestionCard({
           setReviewed(false);
           latest.current.reviewed = false;
         }
+        if (markRead) setReadAt(null);
       } finally {
         inFlight.current -= 1;
         syncPending();
@@ -144,7 +197,7 @@ export function ReviewQuestionCard({
     };
     chain.current = chain.current.then(run, run);
     return chain.current;
-  }, [attemptId, examId, onSaved, question.points, question.questionId, syncPending, t]);
+  }, [attemptId, examId, onSaved, question.answer.reviewedPoints, question.points, question.questionId, syncPending, t]);
 
   const cancelTimer = () => {
     if (timer.current) {
@@ -221,8 +274,25 @@ export function ReviewQuestionCard({
     setCommentText(current ? `${latest.current.comment.trimEnd()}\n\n${feedback}` : feedback);
   };
 
+  const markRead = async () => {
+    if (readAt !== null || readSaving || !seenWhole) return;
+    setReadSaving(true);
+    setHint(null);
+    cancelTimer(); // the read PUT carries the latest points/comment too
+    syncPending();
+    try {
+      await save(latest.current.reviewed, true);
+    } finally {
+      setReadSaving(false);
+    }
+  };
+
   const toggleReviewed = (checked: boolean) => {
     if (checked) {
+      if (!answerRead) {
+        setHint(t('guarded.readBeforeReviewed'));
+        return;
+      }
       if (pointsValue === null || pointsInvalid) {
         setHint(t('grading.needPoints'));
         return;
@@ -246,6 +316,8 @@ export function ReviewQuestionCard({
   const inputId = `points-${attemptId}-${question.questionId}`;
   const commentId = `comment-${attemptId}-${question.questionId}`;
   const reviewedId = `reviewed-${attemptId}-${question.questionId}`;
+  const readId = `read-${attemptId}-${question.questionId}`;
+  const decision = answer.suggestionDecision ?? null;
 
   return (
     <article
@@ -323,11 +395,51 @@ export function ReviewQuestionCard({
         ) : (
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">{t('question.studentAnswer')}</p>
+            {requireRead && <div ref={answerStartRef} aria-hidden className="h-px" />}
             {isBlank ? (
               <p className="rounded-md border border-dashed px-3 py-2 text-sm italic text-muted-foreground">{t('question.blank')}</p>
             ) : (
               <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm whitespace-pre-wrap break-words">
                 {answer.textAnswer}
+              </div>
+            )}
+            {requireRead && <div ref={answerEndRef} aria-hidden className="h-px" />}
+            {requireRead && (!readOnly || readAt) && (
+              <div
+                className={cn(
+                  'flex items-start gap-2.5 rounded-md border px-3 py-2',
+                  readAt
+                    ? 'border-violet-300 bg-violet-50/60 dark:border-violet-900 dark:bg-violet-950/20'
+                    : 'border-dashed border-muted-foreground/40',
+                )}
+              >
+                {readSaving ? (
+                  <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted-foreground" />
+                ) : (
+                  <Checkbox
+                    id={readId}
+                    checked={readAt !== null}
+                    disabled={readOnly || readAt !== null || !seenWhole}
+                    onCheckedChange={(v) => { if (v === true) void markRead(); }}
+                    className="mt-0.5"
+                  />
+                )}
+                <div className="min-w-0">
+                  <label
+                    htmlFor={readId}
+                    className={cn('flex items-center gap-1.5 text-sm font-medium', !readOnly && !readAt && seenWhole && 'cursor-pointer')}
+                  >
+                    <BookOpenCheck className="h-3.5 w-3.5" />
+                    {t('guarded.readCheckbox')}
+                  </label>
+                  <p className="text-xs text-muted-foreground">
+                    {readAt
+                      ? t('guarded.readDone', { time: formatExamDateTime(readAt, locale) })
+                      : seenWhole
+                        ? t('guarded.readHelp')
+                        : t('guarded.readLocked')}
+                  </p>
+                </div>
               </div>
             )}
             <button
@@ -353,6 +465,11 @@ export function ReviewQuestionCard({
                 initialLeft={answer.aiDraftsLeft ?? 0}
                 readOnly={readOnly}
                 onUseFeedback={applyFeedback}
+                guarded={guarded}
+                answerRead={answerRead}
+                suggestedPoints={answer.suggestedPoints ?? null}
+                maxPoints={question.points}
+                onUseSuggestedPoints={reviewed || readOnly ? null : (p) => setPoints(toInput(p), true)}
               />
             )}
           </div>
@@ -452,6 +569,19 @@ export function ReviewQuestionCard({
             </label>
             <p className="text-xs text-muted-foreground">{t('grading.reviewedHelp')}</p>
           </div>
+          {requireRead && reviewed && decision && (
+            <Badge
+              variant="outline"
+              className={cn(
+                'ml-auto shrink-0 text-xs border-transparent',
+                decision === 'accepted'
+                  ? 'bg-violet-100 text-violet-900 dark:bg-violet-950/40 dark:text-violet-200'
+                  : 'bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200',
+              )}
+            >
+              {decision === 'accepted' ? t('guarded.decisionAccepted') : t('guarded.decisionChanged')}
+            </Badge>
+          )}
         </div>
         {hint && <p className="text-xs font-medium text-amber-700 dark:text-amber-300">{hint}</p>}
         {saveState === 'error' && saveError && <p className="text-xs text-destructive">{saveError}</p>}

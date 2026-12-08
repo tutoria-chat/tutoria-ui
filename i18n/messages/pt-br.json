@@ -1177,14 +1177,14 @@
     },
     "gradingMode": {
       "title": "Assistente de Correção — modo de nota",
-      "description": "Define se a IA só escreve feedback ou também sugere notas no plugin do Moodle. Só a equipe Tutoria altera.",
+      "description": "Define se o assistente só escreve feedback ou também sugere notas (plugin do Moodle e Provas). Só a equipe Tutoria altera.",
       "institutionTypeLabel": "Tipo de instituição",
       "institutionUniversity": "Instituição de ensino (sob o MEC)",
       "institutionCorporate": "Empresa — treinamento interno (fora do MEC)",
       "modeLabel": "Modo de correção",
       "modeFeedback": "Só feedback — a IA nunca sugere nota",
       "modeScore": "Nota sugerida — uma pessoa confirma",
-      "modeHelpUniversity": "Instituições de ensino ficam sempre no modo de feedback: as Diretrizes do CNE proíbem a IA de sugerir nota em avaliações dissertativas.",
+      "modeHelpUniversity": "Em instituições de ensino, a nota sugerida exige o contrato e a declaração de salvaguardas abaixo. O professor lê cada resposta e decide cada nota.",
       "modeHelpCorporate": "A nota sugerida só vale para chamadas com a chave da própria instituição (tgk_), nunca com a chave antiga compartilhada.",
       "contractLabel": "Contrato que autoriza a nota sugerida",
       "contractPlaceholder": "Ex.: Contrato 2026-11 — Empresa X",
@@ -1197,7 +1197,29 @@
       "confirmTitle": "Ativar nota sugerida?",
       "confirmDescription": "A IA passará a sugerir notas para esta instituição. Confirme que ela é uma empresa fora do sistema MEC e que o contrato informado autoriza isso.",
       "confirmButton": "Ativar",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "modeScoreGuarded": "Nota sugerida — o professor lê e decide cada nota",
+      "badgeEducation": "Instituição de ensino (MEC)",
+      "badgeGuardedScore": "Nota sugerida com salvaguardas",
+      "confirmDescriptionGuarded": "O assistente passará a sugerir notas nas correções desta instituição de ensino. O professor só vê a sugestão depois de ler a resposta inteira e decide cada nota. O contrato e a declaração ficam no registro de auditoria.",
+      "attestation": {
+        "title": "Salvaguardas da instituição",
+        "explainer": "O assistente só sugere: o professor lê cada resposta inteira e decide cada nota, uma por uma, sem validação em bloco. É o que pede a Resolução CNE/CP 1/2026, que classifica a pré-correção com IA como uso de alto risco.",
+        "signatoryName": "Quem responde pela instituição",
+        "signatoryNamePlaceholder": "Ex.: Maria Souza",
+        "signatoryRole": "Cargo na instituição",
+        "signatoryRolePlaceholder": "Ex.: Pró-reitora de Graduação",
+        "itemsLabel": "A instituição declara que:",
+        "items": {
+          "impactAssessment": "A instituição fez a avaliação de impacto algorítmico da correção com IA (ou fará antes do primeiro uso).",
+          "dataProtectionReport": "O Relatório de Impacto à Proteção de Dados (RIPD) da instituição cobre a correção com IA.",
+          "studentsInformed": "Os estudantes são informados de que um assistente de IA sugere notas e de que a nota final é sempre do professor.",
+          "contestChannel": "Os estudantes têm um canal para contestar a correção.",
+          "humanDecision": "Os professores leem cada resposta inteira e decidem cada nota; a sugestão do assistente nunca vale como nota."
+        },
+        "stored": "Declarado por {name} ({role}) em {date}.",
+        "incomplete": "Preencha nome e cargo e marque as cinco declarações para salvar."
+      }
     },
     "gradingLimits": {
       "title": "Limites de reanálise da correção com IA",
@@ -6653,7 +6675,8 @@
       "counters": {
         "pending": "{count, plural, one {# pendente} other {# pendentes}}",
         "approved": "{count, plural, one {# confirmada} other {# confirmadas}}",
-        "released": "{count, plural, one {# liberada} other {# liberadas}}"
+        "released": "{count, plural, one {# liberada} other {# liberadas}}",
+        "appeals": "{count, plural, one {# contestação aberta} other {# contestações abertas}}"
       },
       "releaseAll": "Liberar notas confirmadas ({count})",
       "releaseAllTitle": "Liberar as notas confirmadas?",
@@ -6667,7 +6690,8 @@
           "pending": "Pendentes",
           "approved": "Confirmadas",
           "released": "Liberadas",
-          "flagged": "Vale conferir"
+          "flagged": "Vale conferir",
+          "appeals": "Contestações"
         },
         "empty": "Nenhuma tentativa ainda.",
         "noResults": "Nenhuma tentativa neste filtro.",
@@ -6677,7 +6701,9 @@
         "inProgressHelp": "O aluno ainda está fazendo a prova.",
         "statusPending": "Pendente",
         "statusApproved": "Confirmada",
-        "statusReleased": "Liberada"
+        "statusReleased": "Liberada",
+        "appealBadge": "Contestação",
+        "appealBadgeCount": "{count} contestações"
       },
       "selectPrompt": "Escolha uma tentativa na lista para corrigir.",
       "inProgressAttempt": "O aluno ainda está fazendo esta prova. A correção abre quando ele enviar ou quando o tempo acabar.",
@@ -6760,7 +6786,11 @@
         },
         "loading": "O assistente está lendo a resposta…",
         "error": "Não foi possível falar com o assistente.",
-        "empty": "Nada aqui."
+        "empty": "Nada aqui.",
+        "readFirst": "Leia a resposta inteira antes de ver a sugestão",
+        "suggestedGrade": "Nota sugerida pelo assistente: {points} de {max} — a decisão é sua",
+        "useSuggested": "Usar nota sugerida",
+        "useSuggestedLocked": "Desmarque “Conferida” para mudar a nota."
       },
       "footer": {
         "progress": "{done} de {total} conferidas",
@@ -6786,6 +6816,50 @@
         "reopenReleasedWarning": "A nota já foi liberada: ela deixa de aparecer para o aluno até você confirmar e liberar de novo.",
         "reopenedToast": "Correção reaberta",
         "readOnly": "Correção confirmada. Para mudar algo, reabra a correção."
+      },
+      "assistantReport": "Relatório do assistente",
+      "guarded": {
+        "notice": "Nota sugerida com salvaguardas: leia cada resposta inteira, decida cada nota e marque como conferida uma por uma. A sugestão do assistente só aparece depois da leitura (Resolução CNE/CP 1/2026).",
+        "readCheckbox": "Li a resposta inteira",
+        "readLocked": "Role até o fim da resposta para liberar.",
+        "readHelp": "Marque depois de ler a resposta toda. Só então a sugestão do assistente aparece.",
+        "readDone": "Lida em {time}",
+        "readBeforeReviewed": "Marque “Li a resposta inteira” antes de conferir.",
+        "decisionAccepted": "Sugestão aceita",
+        "decisionChanged": "Nota alterada"
+      },
+      "appeals": {
+        "title": "{count, plural, one {Contestação do aluno} other {Contestações do aluno (#)}}",
+        "reopenNote": "Responda ao aluno aqui. Para mudar a nota, use “Reabrir correção” e confirme de novo.",
+        "aboutExam": "Sobre a prova toda",
+        "aboutQuestion": "Questão {position}",
+        "statusOpen": "Aberta",
+        "statusAnswered": "Respondida",
+        "sentAt": "Enviada em {time}",
+        "responseLabel": "Sua resposta",
+        "responsePlaceholder": "Explique ao aluno o que você decidiu.",
+        "respond": "Responder",
+        "respondedToast": "Resposta enviada",
+        "respondError": "Não foi possível enviar a resposta.",
+        "yourResponse": "Sua resposta",
+        "respondedAt": "respondida em {time}"
+      },
+      "report": {
+        "title": "Relatório do assistente",
+        "description": "Quantas vezes os professores mantiveram ou mudaram a nota sugerida pelo assistente nesta prova. Serve para acompanhar a concordância e possíveis vieses, não para avaliar professores.",
+        "loadError": "Não foi possível carregar o relatório.",
+        "retry": "Tentar de novo",
+        "empty": "Ainda não há notas decididas com sugestão do assistente.",
+        "suggestions": "Sugestões",
+        "accepted": "Aceitas",
+        "changed": "Alteradas",
+        "raised": "Nota maior que a sugerida",
+        "lowered": "Nota menor que a sugerida",
+        "avgAbsDifference": "Diferença média (pts)",
+        "avgAbsDifferenceShort": "Dif. média",
+        "question": "Questão",
+        "questionNumber": "Questão {position}",
+        "note": "Diferenças grandes ou sempre no mesmo sentido numa questão pedem um olhar no gabarito e na resposta esperada."
       }
     }
   }
