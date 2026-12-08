@@ -33,6 +33,12 @@ import type {
 // Lazy load analytics components
 const StatsCard = lazy(() => import('@/components/analytics/stats-card').then(mod => ({ default: mod.StatsCard })));
 
+// AI cost per message is a fraction of a cent: below $1 show 4 decimals, so a small
+// but real total never reads "$0.00".
+function formatUsd(value: number): string {
+  return `$${value.toFixed(value > 0 && value < 1 ? 4 : 2)}`;
+}
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const t = useTranslations('dashboard');
@@ -245,7 +251,7 @@ export default function DashboardPage() {
                   <Suspense fallback={<LoadingSpinner />}>
                     <StatsCard
                       title={tAnalytics('summary.totalCost')}
-                      value={`$${(summary?.totalCostUSD ?? 0).toFixed(2)}`}
+                      value={formatUsd(summary?.totalCostUSD ?? 0)}
                       description={tAnalytics('dashboard.last30Days')}
                       icon={DollarSign}
                       trend={summary?.comparedToPrevious ? {
