@@ -2010,6 +2010,12 @@ export interface ExamListItem {
   status: ExamStatus;
   /** true once the exam has ≥ 1 attempt: questions and attempt rules are frozen. */
   locked: boolean;
+  /** Attempts whose correction was confirmed (includes released ones). */
+  approvedCount: number;
+  /** Attempts whose grade the student can see. */
+  releasedCount: number;
+  /** Exam not open and ≥ 1 confirmed correction: MC questions may go to the practice bank. */
+  canSendToBank: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -2025,6 +2031,9 @@ export interface ExamQuestion {
   expectedAnswer: string | null;
   sourceQuizId: number | null;
   bankMatch: ExamBankMatch | null;
+  /** Practice-bank quiz created from this question (phase 2 "Enviar ao banco"). */
+  sentToBankQuizId: number | null;
+  sentToBankAt: string | null;
 }
 
 export interface ExamDetail extends ExamListItem {
@@ -2093,6 +2102,134 @@ export interface ExamAttemptSummary {
   integrity: ExamIntegrityCounts;
   /** A signal worth a human look — never a verdict. */
   flagged: boolean;
+  reviewStatus: ExamReviewStatus;
+  /** Questions ticked "Conferida". */
+  reviewedCount: number;
+  questionCount: number;
+  /** Set once the correction is confirmed. */
+  finalScore: number | null;
+  maxScore: number | null;
+  approvedAt: string | null;
+  /** null = the student doesn't see the grade. */
+  releasedAt: string | null;
+}
+
+// --- Phase 2: human review (correção), grade release, send to bank ---------
+
+export type ExamReviewStatus = 'pending' | 'approved';
+
+/** One integrity event of the attempt timeline (oldest first). */
+export interface ExamIntegrityEvent {
+  /** left_page, paste, copy_blocked, context_menu_blocked, keyless_input, fullscreen_exit, ai_extension, … */
+  type: string;
+  questionId: number | null;
+  chars: number | null;
+  durationMs: number | null;
+  detail: string | null;
+  occurredAt: string;
+}
+
+/**
+ * Assistant help for an open answer. Keys stay snake_case (stored JSON object).
+ * A suggestion only: never auto-fills points nor ticks "Conferida".
+ */
+export interface ExamAiDraft {
+  summary: string;
+  covered: string[];
+  missing: string[];
+  feedback: string;
+  /** Only for corporate "score" institutions. */
+  suggested_verdict: 'correct' | 'partial' | 'incorrect' | null;
+  suggested_points: number | null;
+  mode: 'feedback' | 'score';
+}
+
+export interface ExamReviewAnswer {
+  answerId: number | null;
+  /** Index into the question's options (exam order). */
+  selectedOptionIndex: number | null;
+  textAnswer: string | null;
+  /** null = blank answer. */
+  answeredAt: string | null;
+  /** MC only, computed from the key. */
+  isCorrect: boolean | null;
+  /** MC only: the key's suggestion the professor confirms. */
+  autoPoints: number | null;
+  reviewedPoints: number | null;
+  reviewerComment: string | null;
+  /** non-null = "Conferida". */
+  reviewedAt: string | null;
+  aiDraft: ExamAiDraft | null;
+  aiDraftAt: string | null;
+  aiDraftCount: number;
+  aiDraftsLeft: number;
+}
+
+export interface ExamReviewQuestion {
+  questionId: number;
+  /** 1..n, exam order. */
+  position: number;
+  type: ExamQuestionType;
+  text: string;
+  points: number;
+  options: string[] | null;
+  correctOptionIndex: number | null;
+  expectedAnswer: string | null;
+  answer: ExamReviewAnswer;
+}
+
+export interface ExamAttemptReview {
+  id: number;
+  examId: number;
+  examTitle: string;
+  studentId: number;
+  studentName: string;
+  matricula: string | null;
+  attemptNumber: number;
+  status: ExamAttemptStatus;
+  startedAt: string;
+  submittedAt: string | null;
+  deadlineAt: string | null;
+  autoScore: number | null;
+  autoMaxScore: number | null;
+  reviewStatus: ExamReviewStatus;
+  finalScore: number | null;
+  maxScore: number | null;
+  /** General comment for the student (sent on approve). */
+  reviewerComment: string | null;
+  approvedAt: string | null;
+  approvedByName: string | null;
+  releasedAt: string | null;
+  releasedByName: string | null;
+  reviewedCount: number;
+  questionCount: number;
+  /** Sum of the points given so far. */
+  currentScore: number;
+  integrity: ExamIntegrityCounts;
+  flagged: boolean;
+  events: ExamIntegrityEvent[];
+  questions: ExamReviewQuestion[];
+}
+
+export interface ExamQuestionReviewRequest {
+  points: number | null;
+  comment: string | null;
+  /** true requires points; false unticks (keeps points/comment). */
+  reviewed: boolean;
+}
+
+/** Python `POST …/ai-draft` response. */
+export interface ExamAiDraftResponse {
+  ai_draft: ExamAiDraft;
+  ai_draft_at: string;
+  ai_draft_count: number;
+  ai_drafts_left: number;
+}
+
+/** Python `POST …/send-to-bank` response. */
+export interface ExamSendToBankResponse {
+  quiz_id: number;
+  sent_to_bank_at: string;
 }
 
 export interface ExamPinRosterItem {

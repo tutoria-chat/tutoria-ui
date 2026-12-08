@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { ArrowDown, ArrowUp, CheckCircle2, Edit, FileQuestion, Library, ListChecks, PenLine, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckCircle2, Edit, FileQuestion, Library, ListChecks, Loader2, PenLine, Send, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,6 +46,8 @@ export function ExamQuestions({ exam, courseId, onChanged, onLocked }: ExamQuest
   const [importOpen, setImportOpen] = useState(false);
   const [toDelete, setToDelete] = useState<ExamQuestion | null>(null);
   const [busy, setBusy] = useState(false);
+  const [toSend, setToSend] = useState<ExamQuestion | null>(null);
+  const [sending, setSending] = useState(false);
 
   // Follow the parent's fresh copy after a refetch.
   if (syncedFrom !== exam.questions) {
@@ -103,6 +106,69 @@ export function ExamQuestions({ exam, courseId, onChanged, onLocked }: ExamQuest
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleSendToBank = async () => {
+    if (!toSend) return;
+    setSending(true);
+    try {
+      await apiClient.sendExamQuestionToBank(exam.id, toSend.id);
+      toast.success(t('sentToBank'));
+      setToSend(null);
+      onChanged();
+    } catch (err) {
+      console.error(err);
+      setToSend(null);
+      toast.error(err instanceof Error && err.message ? err.message : t('sendToBankError'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  /** MC questions written for this exam can feed the practice bank once graded. */
+  const renderBankAction = (q: ExamQuestion) => {
+    if (q.type !== 'multiple_choice') return null;
+    if (q.sentToBankQuizId != null) {
+      return (
+        <div className="pt-1">
+          <Badge variant="outline" className="text-xs border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">
+            <CheckCircle2 className="mr-1 h-3 w-3" />
+            {t('inBank')}
+          </Badge>
+        </div>
+      );
+    }
+    if (q.sourceQuizId != null) return null; // already came from the bank
+    const optionCount = q.options?.length ?? 0;
+    const reason = optionCount < 4 || optionCount > 5
+      ? t('sendToBankOptionCount')
+      : !exam.canSendToBank
+        ? t('sendToBankUnavailable')
+        : null;
+    const button = (
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 text-xs"
+        disabled={!!reason || sending}
+        onClick={() => setToSend(q)}
+      >
+        <Send className="mr-1.5 h-3.5 w-3.5" />
+        {t('sendToBank')}
+      </Button>
+    );
+    if (!reason) return <div className="pt-1">{button}</div>;
+    return (
+      <div className="pt-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            {/* Disabled buttons swallow pointer events: the span carries the tooltip. */}
+            <span tabIndex={0} className="inline-flex">{button}</span>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs">{reason}</TooltipContent>
+        </Tooltip>
+      </div>
+    );
   };
 
   return (
@@ -183,6 +249,7 @@ export function ExamQuestions({ exam, courseId, onChanged, onLocked }: ExamQuest
                       })}
                     </ul>
                   )}
+                  {renderBankAction(q)}
                   {q.type === 'open' && q.expectedAnswer && (
                     <p className="text-xs text-muted-foreground whitespace-pre-wrap">
                       <span className="font-medium">{t('expectedAnswer')}</span> {q.expectedAnswer}
@@ -261,6 +328,25 @@ export function ExamQuestions({ exam, courseId, onChanged, onLocked }: ExamQuest
         onImported={onChanged}
         onLocked={onLocked}
       />
+
+      <AlertDialog open={!!toSend} onOpenChange={(o) => !o && !sending && setToSend(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('sendToBankTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('sendToBankDescription')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={sending}>{tCommon('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); void handleSendToBank(); }}
+              disabled={sending}
+            >
+              {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {sending ? t('sending') : t('sendToBankConfirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && !busy && setToDelete(null)}>
         <AlertDialogContent>

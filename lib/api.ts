@@ -138,6 +138,11 @@ import type {
   ExamPinRosterItem,
   ExamPinGenerateRequest,
   ExamPinGenerated,
+  ExamAttemptReview,
+  ExamReviewQuestion,
+  ExamQuestionReviewRequest,
+  ExamAiDraftResponse,
+  ExamSendToBankResponse,
 } from './types';
 
 export class ApiError extends Error {
@@ -388,12 +393,20 @@ class TutoriaAPIClient {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         // Backend uses 'detail' (FastAPI standard) or 'message' for error messages
-        const errorMessage = errorData.detail || errorData.message || errorData.title || `HTTP error! status: ${response.status}`;
+        // FastAPI endpoints may answer { detail: { code, message } } (e.g. exams' ai-draft).
+        const detailObj = errorData.detail && typeof errorData.detail === 'object' && !Array.isArray(errorData.detail)
+          ? (errorData.detail as Record<string, unknown>)
+          : undefined;
+        const errorMessage = (detailObj && typeof detailObj.message === 'string' ? detailObj.message : undefined)
+          || (typeof errorData.detail === 'string' ? errorData.detail : undefined)
+          || errorData.message || errorData.title || `HTTP error! status: ${response.status}`;
         // ASP.NET Core ModelState validation returns { errors: { FieldName: ["error1", "error2"] } }
         const validationErrors = errorData.errors as Record<string, string[]> | undefined;
         // Some endpoints (e.g. student import) return a stable { code, context } so
         // the frontend can localize the message instead of showing raw English.
-        const code = typeof errorData.code === 'string' ? errorData.code : undefined;
+        const code = typeof errorData.code === 'string'
+          ? errorData.code
+          : detailObj && typeof detailObj.code === 'string' ? detailObj.code : undefined;
         const context = errorData.context as Record<string, unknown> | undefined;
         const body = errorData && typeof errorData === 'object' ? (errorData as Record<string, unknown>) : undefined;
         throw new ApiError(errorMessage, response.status, validationErrors, code, context, body);
@@ -933,6 +946,55 @@ class TutoriaAPIClient {
 
   async getExamAttempts(examId: number): Promise<ExamAttemptSummary[]> {
     return this.get(`/api/exams/${examId}/attempts`);
+  }
+
+  // Provas phase 2 — human review (correção) and grade release.
+  async getExamAttemptReview(examId: number, attemptId: number): Promise<ExamAttemptReview> {
+    return this.get(`/api/exams/${examId}/attempts/${attemptId}/review`);
+  }
+
+  /** reviewed=true ticks "Conferida" (needs points); reviewed=false autosaves points/comment unticked. */
+  async reviewExamQuestion(
+    examId: number,
+    attemptId: number,
+    questionId: number,
+    data: ExamQuestionReviewRequest,
+  ): Promise<ExamReviewQuestion> {
+    return this.put(`/api/exams/${examId}/attempts/${attemptId}/questions/${questionId}/review`, data);
+  }
+
+  /** 409 review_incomplete while any question isn't "Conferida". */
+  async approveExamAttempt(examId: number, attemptId: number, comment?: string | null): Promise<ExamAttemptReview> {
+    return this.post(`/api/exams/${examId}/attempts/${attemptId}/approve`, { comment: comment || null });
+  }
+
+  /** Back to pending; a released grade is hidden from the student again. */
+  async reopenExamAttempt(examId: number, attemptId: number): Promise<ExamAttemptReview> {
+    return this.post(`/api/exams/${examId}/attempts/${attemptId}/reopen`, {});
+  }
+
+  /** Omit attemptIds = every approved, unreleased attempt of the exam. */
+  async releaseExamGrades(examId: number, attemptIds?: number[]): Promise<{ released: number }> {
+    return this.post(`/api/exams/${examId}/release`, attemptIds ? { attemptIds } : {});
+  }
+
+  /** Python: assistant help for one open answer (max 3 per answer; without regenerate the stored one is free). */
+  async requestExamAiDraft(
+    examId: number,
+    attemptId: number,
+    questionId: number,
+    regenerate: boolean,
+  ): Promise<ExamAiDraftResponse> {
+    return this.post(
+      `/exams/${examId}/attempts/${attemptId}/questions/${questionId}/ai-draft`,
+      { regenerate },
+      { usePythonAPI: true },
+    );
+  }
+
+  /** Python: copy a graded MC question into the course practice bank (assistant writes the explanations). */
+  async sendExamQuestionToBank(examId: number, questionId: number): Promise<ExamSendToBankResponse> {
+    return this.post(`/exams/${examId}/questions/${questionId}/send-to-bank`, undefined, { usePythonAPI: true });
   }
 
   async getExamPins(courseId: number): Promise<ExamPinRosterItem[]> {
