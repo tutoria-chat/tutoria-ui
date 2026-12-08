@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { toast } from 'sonner';
+import { toast } from './review-toast';
 import { ChevronDown, ChevronRight, Eye, Lock, Loader2, RotateCcw, ShieldCheck, SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -334,7 +334,10 @@ export function ReviewAttemptPanel({
                 {busy === 'approve' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {tFooter('approve')}
               </Button>
-              {done < total && <p className="text-xs text-muted-foreground">{tFooter('approveHint')}</p>}
+              {/* Always rendered (invisible when done) so the button never moves under the cursor. */}
+              <p className={cn('text-xs text-muted-foreground', done >= total && 'invisible')} aria-hidden={done >= total}>
+                {tFooter('approveHint')}
+              </p>
             </div>
           </div>
         ) : (
