@@ -6645,9 +6645,9 @@
         "leftPage": "Saiu da página ou trocou de janela (tempo total fora).",
         "paste": "Colou texto numa resposta (total de caracteres).",
         "copyBlocked": "Tentou copiar ou recortar o enunciado. Foi bloqueado.",
-        "keylessInput": "Muito texto apareceu de uma vez, sem digitação nem colagem.",
+        "keylessInput": "Muito texto apareceu de uma vez, sem digitação nem colagem. Pode vir de ditado por voz, corretor automático ou tecnologia assistiva.",
         "fullscreenExit": "Saiu da tela cheia.",
-        "aiExtension": "Uma extensão de IA foi detectada no navegador.",
+        "aiExtension": "Uma extensão de IA conhecida está instalada no navegador — não indica que foi usada.",
         "concurrentSession": "A prova foi usada em outro dispositivo ou aba ao mesmo tempo.",
         "resumed": "A prova foi reaberta (recarregou a página ou trocou de dispositivo)."
       },
@@ -6840,7 +6840,8 @@
         "readFirst": "Leia a resposta inteira antes de ver a sugestão",
         "suggestedGrade": "Nota sugerida pelo assistente: {points} de {max} — a decisão é sua",
         "useSuggested": "Usar nota sugerida",
-        "useSuggestedLocked": "Desmarque “Conferida” para mudar a nota."
+        "useSuggestedLocked": "Desmarque “Conferida” para mudar a nota.",
+        "alreadyReviewed": "Esta resposta já está conferida. Desmarque “Conferida” para pedir ajuda do assistente."
       },
       "footer": {
         "progress": "{done} de {total} conferidas",
@@ -6868,13 +6869,15 @@
         "readOnly": "Correção confirmada. Para mudar algo, reabra a correção."
       },
       "assistantReport": "Relatório do assistente",
+      "readNotice": "Instituição de ensino: leia cada resposta aberta inteira e marque “Li a resposta inteira” antes de pedir ajuda ao assistente e de marcar como conferida (Resolução CNE/CP 1/2026). A leitura é de cada corretor: se outro professor já leu, leia e marque você também.",
       "guarded": {
-        "notice": "Nota sugerida com salvaguardas: leia cada resposta inteira e marque “Li a resposta inteira”. Só então a sugestão do assistente aparece e preenche os pontos; confira, mude se discordar e marque como conferida, uma por uma (Resolução CNE/CP 1/2026).",
+        "notice": "Nota sugerida com salvaguardas: leia cada resposta inteira e marque “Li a resposta inteira”. Só então a sugestão do assistente aparece e preenche os pontos; confira, mude se discordar e marque como conferida, uma por uma (Resolução CNE/CP 1/2026). A leitura é de cada corretor: se outro professor já leu, leia e marque você também.",
         "readCheckbox": "Li a resposta inteira",
         "readLocked": "Role até o fim da resposta para liberar.",
         "readHelp": "Marque depois de ler a resposta toda. Só então a sugestão do assistente aparece.",
         "readDone": "Lida em {time}",
         "readBeforeReviewed": "Marque “Li a resposta inteira” antes de conferir.",
+        "readByOther": "Outro corretor já leu esta resposta. Para corrigir, leia e marque você também.",
         "decisionAccepted": "Sugestão aceita",
         "decisionChanged": "Nota alterada"
       },

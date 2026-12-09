@@ -33,8 +33,12 @@ export const SIGNALS: SignalKey[] = [
   'resumed',
 ];
 
-/** Same signals the API uses for `flagged`; shown with a warmer chip. */
-const STRONG_SIGNALS = new Set<SignalKey>(['paste', 'keylessInput', 'aiExtension', 'concurrentSession']);
+/**
+ * Same signals the API uses for `flagged` ("Vale conferir"); shown with a warmer chip.
+ * aiExtension is not one of them: an installed extension says nothing about use,
+ * so it stays a neutral chip.
+ */
+const STRONG_SIGNALS = new Set<SignalKey>(['paste', 'keylessInput', 'concurrentSession']);
 
 export function activeSignals(integrity: ExamIntegrityCounts | null | undefined): SignalKey[] {
   return SIGNALS.filter((key) => (integrity?.[key] ?? 0) > 0);

@@ -88,6 +88,8 @@ export function ReviewAttemptPanel({
   const total = questions.length;
   const done = questions.filter((q) => q.answer.reviewedAt !== null).length;
   const maxScore = review.maxScore ?? questions.reduce((sum, q) => sum + q.points, 0);
+  // Education institution, any grading mode: open answers need this reviewer's "Li a resposta inteira".
+  const readGate = questions.some((q) => q.answer.readRequired === true);
 
   const [showEvents, setShowEvents] = useState(false);
   const [generalComment, setGeneralComment] = useState('');
@@ -296,6 +298,13 @@ export function ReviewAttemptPanel({
           <div className="flex items-start gap-2 rounded-md border border-violet-300 bg-violet-50 p-3 text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-200">
             <BookOpenCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{t('guarded.notice')}</span>
+          </div>
+        )}
+
+        {!guarded && readGate && !approved && (
+          <div className="flex items-start gap-2 rounded-md border border-violet-300 bg-violet-50 p-3 text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-200">
+            <BookOpenCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{t('readNotice')}</span>
           </div>
         )}
 

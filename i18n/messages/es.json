@@ -5935,9 +5935,9 @@
         "leftPage": "Salió de la página o cambió de ventana (tiempo total fuera).",
         "paste": "Pegó texto en una respuesta (total de caracteres).",
         "copyBlocked": "Intentó copiar o cortar el enunciado. Fue bloqueado.",
-        "keylessInput": "Apareció mucho texto de una vez, sin teclear ni pegar.",
+        "keylessInput": "Apareció mucho texto de una vez, sin teclear ni pegar. Puede venir de dictado por voz, corrector automático o tecnología de asistencia.",
         "fullscreenExit": "Salió de la pantalla completa.",
-        "aiExtension": "Se detectó una extensión de IA en el navegador.",
+        "aiExtension": "Hay una extensión de IA conocida instalada en el navegador — no indica que se haya usado.",
         "concurrentSession": "El examen se usó en otro dispositivo o pestaña al mismo tiempo.",
         "resumed": "El examen se reabrió (recargó la página o cambió de dispositivo)."
       },
@@ -6130,7 +6130,8 @@
         "readFirst": "Lee la respuesta completa antes de ver la sugerencia",
         "suggestedGrade": "Nota sugerida por el asistente: {points} de {max} — la decisión es tuya",
         "useSuggested": "Usar nota sugerida",
-        "useSuggestedLocked": "Desmarca “Revisada” para cambiar la nota."
+        "useSuggestedLocked": "Desmarca “Revisada” para cambiar la nota.",
+        "alreadyReviewed": "Esta respuesta ya está revisada. Desmarca “Revisada” para pedir ayuda al asistente."
       },
       "footer": {
         "progress": "{done} de {total} revisadas",
@@ -6158,13 +6159,15 @@
         "readOnly": "Corrección confirmada. Para cambiar algo, reabra la corrección."
       },
       "assistantReport": "Informe del asistente",
+      "readNotice": "Institución educativa: lee cada respuesta abierta completa y marca “Leí la respuesta completa” antes de pedir ayuda al asistente y de marcarla como revisada (Resolución CNE/CP 1/2026). La lectura es de cada corrector: si otro profesor ya la leyó, léela y márcala tú también.",
       "guarded": {
-        "notice": "Nota sugerida con salvaguardas: lee cada respuesta completa y marca “Leí la respuesta completa”. Solo entonces la sugerencia del asistente aparece y completa los puntos; revísalos, cámbialos si no estás de acuerdo y márcala como revisada, una por una (Resolución CNE/CP 1/2026).",
+        "notice": "Nota sugerida con salvaguardas: lee cada respuesta completa y marca “Leí la respuesta completa”. Solo entonces la sugerencia del asistente aparece y completa los puntos; revísalos, cámbialos si no estás de acuerdo y márcala como revisada, una por una (Resolución CNE/CP 1/2026). La lectura es de cada corrector: si otro profesor ya la leyó, léela y márcala tú también.",
         "readCheckbox": "Leí la respuesta completa",
         "readLocked": "Desplázate hasta el final de la respuesta para habilitarlo.",
         "readHelp": "Márcalo después de leer toda la respuesta. Solo entonces aparece la sugerencia del asistente.",
         "readDone": "Leída el {time}",
         "readBeforeReviewed": "Marca “Leí la respuesta completa” antes de revisar.",
+        "readByOther": "Otro corrector ya leyó esta respuesta. Para corregirla, léela y márcala tú también.",
         "decisionAccepted": "Sugerencia aceptada",
         "decisionChanged": "Nota cambiada"
       },

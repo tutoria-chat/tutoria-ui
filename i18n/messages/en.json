@@ -5698,9 +5698,9 @@
         "leftPage": "Left the page or switched windows (total time away).",
         "paste": "Pasted text into an answer (total characters).",
         "copyBlocked": "Tried to copy or cut the question text. It was blocked.",
-        "keylessInput": "A lot of text appeared at once, without typing or pasting.",
+        "keylessInput": "A lot of text appeared at once, without typing or pasting. It can come from voice dictation, autocorrect or assistive technology.",
         "fullscreenExit": "Left fullscreen.",
-        "aiExtension": "An AI extension was detected in the browser.",
+        "aiExtension": "A known AI extension is installed in the browser — it does not mean it was used.",
         "concurrentSession": "The exam was used on another device or tab at the same time.",
         "resumed": "The exam was reopened (page reload or device change)."
       },
@@ -5893,7 +5893,8 @@
         "readFirst": "Read the whole answer before seeing the suggestion",
         "suggestedGrade": "Grade suggested by the assistant: {points} of {max} — the decision is yours",
         "useSuggested": "Use suggested grade",
-        "useSuggestedLocked": "Untick “Checked” to change the grade."
+        "useSuggestedLocked": "Untick “Checked” to change the grade.",
+        "alreadyReviewed": "This answer is already checked. Untick “Checked” to ask the assistant for help."
       },
       "footer": {
         "progress": "{done} of {total} checked",
@@ -5921,13 +5922,15 @@
         "readOnly": "Grading confirmed. To change anything, reopen the grading."
       },
       "assistantReport": "Assistant report",
+      "readNotice": "Education institution: read each whole open answer and tick “I read the whole answer” before asking the assistant for help and before marking it as checked (Resolution CNE/CP 1/2026). Each reviewer marks their own read: if another professor already read it, read it and tick it yourself too.",
       "guarded": {
-        "notice": "Suggested grade with safeguards: read each whole answer and tick “I read the whole answer”. Only then the assistant's suggestion appears and fills in the points; check them, change them if you disagree and mark each answer as checked, one by one (Resolution CNE/CP 1/2026).",
+        "notice": "Suggested grade with safeguards: read each whole answer and tick “I read the whole answer”. Only then the assistant's suggestion appears and fills in the points; check them, change them if you disagree and mark each answer as checked, one by one (Resolution CNE/CP 1/2026). Each reviewer marks their own read: if another professor already read it, read it and tick it yourself too.",
         "readCheckbox": "I read the whole answer",
         "readLocked": "Scroll to the end of the answer to unlock.",
         "readHelp": "Tick after reading the whole answer. Only then does the assistant's suggestion show.",
         "readDone": "Read on {time}",
         "readBeforeReviewed": "Tick “I read the whole answer” before checking.",
+        "readByOther": "Another reviewer already read this answer. To grade it, read it and tick it yourself too.",
         "decisionAccepted": "Suggestion accepted",
         "decisionChanged": "Grade changed"
       },

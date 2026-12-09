@@ -2214,8 +2214,18 @@ export interface ExamReviewAnswer {
   aiDraftAt: string | null;
   aiDraftCount: number;
   aiDraftsLeft: number;
-  /** Guarded score: set once the professor ticks "Li a resposta inteira". */
+  /** Time of the latest "Li a resposta inteira" tick, by whichever reviewer. */
   answerReadAt?: string | null;
+  /**
+   * Open answer at an education institution (any grading mode): the read gate
+   * applies — the assistant and "Conferida" stay locked until `readByMe`.
+   */
+  readRequired?: boolean;
+  /**
+   * The current user ticked "Li a resposta inteira" (the read is per reviewer).
+   * While `readRequired && !readByMe` the API sends aiDraft/suggestedPoints null.
+   */
+  readByMe?: boolean;
   /** Guarded score: the assistant's suggested points (snapshot). */
   suggestedPoints?: number | null;
   /** Guarded score: set when "Conferida" is ticked and a suggestion exists. */
@@ -2273,7 +2283,7 @@ export interface ExamQuestionReviewRequest {
   comment: string | null;
   /** true requires points; false unticks (keeps points/comment). */
   reviewed: boolean;
-  /** Guarded score: "Li a resposta inteira" (sets answerReadAt once). */
+  /** "Li a resposta inteira" by the current reviewer (each reviewer marks their own read). */
   answerRead?: boolean;
 }
 
