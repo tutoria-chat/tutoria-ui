@@ -143,8 +143,29 @@ import type {
   ExamSendToBankResponse,
   ExamAssistantReport,
   ExamAppeal,
+  ExamGradebook,
+  ExamExportFormat,
+  GradeDeliveryOverview,
+  GradePushSettings,
+  GradePushTestResult,
   GradingModeUpdateRequest,
 } from './types';
+
+/** filename / filename* (RFC 5987) from a Content-Disposition header, or null. */
+function parseContentDispositionFilename(header: string | null): string | null {
+  if (!header) return null;
+  const star = /filename\*\s*=\s*(?:UTF-8|utf-8)?''([^;]+)/.exec(header);
+  if (star) {
+    try {
+      return decodeURIComponent(star[1].trim().replace(/^"|"$/g, ''));
+    } catch {
+      // fall through to the plain filename
+    }
+  }
+  const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/i.exec(header);
+  const value = plain ? (plain[2] ?? plain[1]).trim() : '';
+  return value || null;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -517,6 +538,52 @@ class TutoriaAPIClient {
       method: 'PATCH',
       body: data ? JSON.stringify(data) : undefined,
     }, useAuthAPI, usePythonAPI);
+  }
+
+  /**
+   * GET a file from the C# API with the dashboard JWT (an <a href> can't carry it).
+   * Returns the blob and the server's filename when Content-Disposition is readable
+   * (cross-origin it is only readable if the API exposes that header), else null.
+   */
+  async getAuthorizedFile(endpoint: string, params?: Record<string, unknown>, retried = false): Promise<{ blob: Blob; filename: string | null }> {
+    const searchParams = new URLSearchParams();
+    Object.entries(params ?? {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) searchParams.append(key, String(value));
+    });
+    const query = searchParams.toString();
+    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const url = `${this.baseURL.replace(/\/$/, '')}${normalizedEndpoint}${query ? `?${query}` : ''}`;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+        signal: controller.signal,
+      });
+
+      if (response.status === 401 && !retried && (await this.refreshAccessToken())) {
+        return this.getAuthorizedFile(endpoint, params, true);
+      }
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const message = (typeof errorData.message === 'string' && errorData.message)
+          || (typeof errorData.detail === 'string' && errorData.detail)
+          || `HTTP error! status: ${response.status}`;
+        throw new ApiError(message, response.status, undefined, typeof errorData.code === 'string' ? errorData.code : undefined);
+      }
+
+      return { blob: await response.blob(), filename: parseContentDispositionFilename(response.headers.get('Content-Disposition')) };
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Request timeout');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }
 
   // Authentication endpoints (use Next.js API route for secure server-side client authentication)
@@ -1022,6 +1089,45 @@ class TutoriaAPIClient {
 
   async unlockExamPin(studentId: number, courseId: number): Promise<void> {
     return this.post(`/api/exams/pins/${studentId}/unlock?courseId=${courseId}`, {});
+  }
+
+  /** One row per attempt with per-question points (the dashboard builds the PDF from it). */
+  async getExamGradebook(examId: number): Promise<ExamGradebook> {
+    return this.get(`/api/exams/${examId}/gradebook`);
+  }
+
+  /** Grade export file (CSV for Excel in Portuguese, or XLSX), fetched with the JWT. */
+  async exportExamGrades(examId: number, format: ExamExportFormat): Promise<{ blob: Blob; filename: string }> {
+    const { blob, filename } = await this.getAuthorizedFile(`/api/exams/${examId}/export`, { format });
+    return { blob, filename: filename || `notas-prova-${examId}.${format}` };
+  }
+
+  /** Sends of released grades to the institution's system (REST) and the LMS gradebook (LTI). */
+  async getExamGradeDeliveries(examId: number): Promise<GradeDeliveryOverview> {
+    return this.get(`/api/exams/${examId}/grade-deliveries`);
+  }
+
+  /** Requeues the failed sends of the exam. */
+  async retryExamGradeDeliveries(examId: number): Promise<{ requeued: number }> {
+    return this.post(`/api/exams/${examId}/grade-deliveries/retry`, {});
+  }
+
+  // Provas "Avançado": the institution's REST endpoint for released grades (super admin or the institution's admins).
+  async getGradePushSettings(universityId: number): Promise<GradePushSettings> {
+    return this.get(`/api/universities/${universityId}/grade-push`);
+  }
+
+  async updateGradePushSettings(universityId: number, data: { url: string | null; enabled: boolean }): Promise<GradePushSettings> {
+    return this.put(`/api/universities/${universityId}/grade-push`, data);
+  }
+
+  /** New signing secret, shown only in this response; the previous one stops working. */
+  async rotateGradePushSecret(universityId: number): Promise<{ secret: string }> {
+    return this.post(`/api/universities/${universityId}/grade-push/secret`, {});
+  }
+
+  async testGradePush(universityId: number): Promise<GradePushTestResult> {
+    return this.post(`/api/universities/${universityId}/grade-push/test`, {});
   }
 
   // Grading job endpoints

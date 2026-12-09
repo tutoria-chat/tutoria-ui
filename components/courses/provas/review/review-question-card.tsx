@@ -10,10 +10,13 @@
  * current points. MC questions pre-show the key's autoPoints as a suggestion
  * the professor still has to confirm by ticking.
  *
- * Guarded score (score mode at an education institution): on open questions the
- * professor first ticks "Li a resposta inteira" — enabled only once both the
- * start and the end of the answer were on screen — which unlocks the assistant's
- * suggestion and "Conferida". The points are never pre-filled.
+ * Read gate (open answers at an education institution, any grading mode —
+ * `answer.readRequired`): the professor first ticks "Li a resposta inteira" —
+ * enabled only once both the start and the end of the answer were on screen —
+ * which unlocks the assistant and "Conferida". The read is per reviewer
+ * (`answer.readByMe`): if another professor read it, this one reads and ticks too.
+ * In guarded score the suggested points pre-fill EMPTY points only after this
+ * reviewer's read; "Conferida" stays the professor's tick.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -23,7 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { apiClient } from '@/lib/api';
+import { ApiError, apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { ExamReviewQuestion } from '@/lib/types';
 import { formatExamDateTime, formatPoints, OPTION_LETTERS } from '../exam-utils';
@@ -94,19 +97,23 @@ export function ReviewQuestionCard({
   const [hint, setHint] = useState<string | null>(null);
   const [showExpected, setShowExpected] = useState(false);
 
-  // Guarded score: "Li a resposta inteira" per open answer, after the end was on screen.
-  const requireRead = guarded && !isMc;
+  // "Li a resposta inteira" per open answer and per reviewer, after the end was on screen.
+  // Older API without readRequired/readByMe: the gate was guarded-score only and global.
+  const requireRead = !isMc && (answer.readRequired ?? guarded);
+  const [readByMe, setReadByMe] = useState<boolean>(answer.readByMe ?? (answer.answerReadAt != null));
+  /** Latest read by anyone (shown with this reviewer's own tick). */
   const [readAt, setReadAt] = useState<string | null>(answer.answerReadAt ?? null);
   const [readSaving, setReadSaving] = useState(false);
   const [sawStart, setSawStart] = useState(false);
   const [sawEnd, setSawEnd] = useState(false);
   const answerStartRef = useRef<HTMLDivElement | null>(null);
   const answerEndRef = useRef<HTMLDivElement | null>(null);
-  const answerRead = !requireRead || readAt !== null;
+  const answerRead = !requireRead || readByMe;
+  const readByOther = requireRead && !readByMe && readAt !== null;
   const seenWhole = sawStart && sawEnd;
 
   useEffect(() => {
-    if (!requireRead || readAt !== null || seenWhole) return;
+    if (!requireRead || readByMe || seenWhole) return;
     const start = answerStartRef.current;
     const end = answerEndRef.current;
     if (!start || !end) return;
@@ -126,7 +133,7 @@ export function ReviewQuestionCard({
     observer.observe(start);
     observer.observe(end);
     return () => observer.disconnect();
-  }, [requireRead, readAt, seenWhole]);
+  }, [requireRead, readByMe, seenWhole]);
 
   // Latest values for the debounced/queued saves (state is stale inside timers).
   const latest = useRef({ pointsText, comment, reviewed, given });
@@ -144,7 +151,7 @@ export function ReviewQuestionCard({
 
   /**
    * Queue one PUT with the latest values. reviewed=true needs valid points.
-   * markRead = guarded "Li a resposta inteira" (keeps points/comment/reviewed).
+   * markRead = "Li a resposta inteira" by this reviewer (keeps points/comment/reviewed).
    */
   const save = useCallback((reviewedFlag: boolean, markRead = false): Promise<void> => {
     const run = async () => {
@@ -170,7 +177,10 @@ export function ReviewQuestionCard({
           ...(markRead ? { answerRead: true } : {}),
         });
         setSaveState('saved');
-        if (markRead) setReadAt(saved?.answer?.answerReadAt ?? new Date().toISOString());
+        if (markRead) {
+          setReadByMe(saved?.answer?.readByMe ?? true);
+          setReadAt(saved?.answer?.answerReadAt ?? new Date().toISOString());
+        }
         if (saved?.answer) {
           const isReviewed = saved.answer.reviewedAt !== null;
           // Only follow the server when no newer tick change is waiting.
@@ -189,7 +199,8 @@ export function ReviewQuestionCard({
           setReviewed(false);
           latest.current.reviewed = false;
         }
-        if (markRead) setReadAt(null);
+        // The server says this reviewer hasn't read it (e.g. stale tab): show the read box again.
+        if (markRead || (err instanceof ApiError && err.code === 'read_first')) setReadByMe(false);
       } finally {
         inFlight.current -= 1;
         syncPending();
@@ -275,7 +286,7 @@ export function ReviewQuestionCard({
   };
 
   const markRead = async () => {
-    if (readAt !== null || readSaving || !seenWhole) return;
+    if (readByMe || readSaving || !seenWhole) return;
     setReadSaving(true);
     setHint(null);
     cancelTimer(); // the read PUT carries the latest points/comment too
@@ -404,11 +415,11 @@ export function ReviewQuestionCard({
               </div>
             )}
             {requireRead && <div ref={answerEndRef} aria-hidden className="h-px" />}
-            {requireRead && (!readOnly || readAt) && (
+            {requireRead && (!readOnly || readByMe) && (
               <div
                 className={cn(
                   'flex items-start gap-2.5 rounded-md border px-3 py-2',
-                  readAt
+                  readByMe
                     ? 'border-violet-300 bg-violet-50/60 dark:border-violet-900 dark:bg-violet-950/20'
                     : 'border-dashed border-muted-foreground/40',
                 )}
@@ -418,8 +429,8 @@ export function ReviewQuestionCard({
                 ) : (
                   <Checkbox
                     id={readId}
-                    checked={readAt !== null}
-                    disabled={readOnly || readAt !== null || !seenWhole}
+                    checked={readByMe}
+                    disabled={readOnly || readByMe || !seenWhole}
                     onCheckedChange={(v) => { if (v === true) void markRead(); }}
                     className="mt-0.5"
                   />
@@ -427,18 +438,21 @@ export function ReviewQuestionCard({
                 <div className="min-w-0">
                   <label
                     htmlFor={readId}
-                    className={cn('flex items-center gap-1.5 text-sm font-medium', !readOnly && !readAt && seenWhole && 'cursor-pointer')}
+                    className={cn('flex items-center gap-1.5 text-sm font-medium', !readOnly && !readByMe && seenWhole && 'cursor-pointer')}
                   >
                     <BookOpenCheck className="h-3.5 w-3.5" />
                     {t('guarded.readCheckbox')}
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    {readAt
+                    {readByMe
                       ? t('guarded.readDone', { time: formatExamDateTime(readAt, locale) })
                       : seenWhole
                         ? t('guarded.readHelp')
                         : t('guarded.readLocked')}
                   </p>
+                  {readByOther && !readOnly && (
+                    <p className="text-xs text-muted-foreground">{t('guarded.readByOther')}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -466,6 +480,7 @@ export function ReviewQuestionCard({
                 readOnly={readOnly}
                 onUseFeedback={applyFeedback}
                 guarded={guarded}
+                readRequired={requireRead}
                 answerRead={answerRead}
                 suggestedPoints={answer.suggestedPoints ?? null}
                 maxPoints={question.points}

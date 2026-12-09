@@ -1,14 +1,18 @@
 'use client';
 
 /**
- * "Ajuda do assistente" for one open answer. A suggestion only: it never fills
- * the points nor ticks "Conferida"; the professor may copy the feedback into the
- * comment box. Max 3 drafts per answer (server-enforced).
+ * "Ajuda do assistente" for one open answer. A suggestion only: it never ticks
+ * "Conferida"; the professor may copy the feedback into the comment box. Max 3
+ * drafts per answer (server-enforced). The python API answers 409
+ * already_reviewed for an answer already ticked "Conferida".
  *
- * Guarded score (education institution, CNE/CP 1/2026): locked until the
- * professor ticks "Li a resposta inteira" (avoids anchoring; both APIs answer
- * 409 read_first otherwise). The suggested grade is labelled as a suggestion and
- * "Usar nota sugerida" only fills the points of this one answer.
+ * Read gate (education institution, any grading mode, CNE/CP 1/2026): locked
+ * until THIS reviewer ticks "Li a resposta inteira" (avoids anchoring; both APIs
+ * answer 409 read_first otherwise, and the review payload carries no draft).
+ *
+ * Guarded score: the suggested grade is labelled as a suggestion; once this
+ * reviewer has read the answer it pre-fills EMPTY points (onSuggestionShown), and
+ * "Usar nota sugerida" fills the points of this one answer.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -28,9 +32,11 @@ interface ReviewAssistantProps {
   /** Approved attempt: show an existing draft, no actions. */
   readOnly: boolean;
   onUseFeedback: (feedback: string) => void;
-  /** Guarded score: suggestion behind "Li a resposta inteira". */
+  /** Guarded score (score mode at an education institution): shows the suggested grade. */
   guarded?: boolean;
-  /** Guarded score: false until the professor confirmed reading the whole answer. */
+  /** Read gate applies: the assistant stays locked until answerRead. */
+  readRequired?: boolean;
+  /** false until this reviewer confirmed reading the whole answer. */
   answerRead?: boolean;
   /** Guarded score: stored snapshot, used when the draft has no suggested_points. */
   suggestedPoints?: number | null;
@@ -38,7 +44,7 @@ interface ReviewAssistantProps {
   maxPoints?: number;
   /** Guarded score: fill this answer's points (never ticks "Conferida"); null = button disabled. */
   onUseSuggestedPoints?: ((points: number) => void) | null;
-  /** Guarded score: called once when a suggestion becomes visible (after reading), to pre-fill empty points. */
+  /** Guarded score: called once when a suggestion becomes visible (after this reviewer's read), to pre-fill empty points. */
   onSuggestionShown?: ((points: number) => void) | null;
 }
 
@@ -51,6 +57,7 @@ export function ReviewAssistant({
   readOnly,
   onUseFeedback,
   guarded = false,
+  readRequired = guarded,
   answerRead = true,
   suggestedPoints = null,
   maxPoints,
@@ -63,16 +70,25 @@ export function ReviewAssistant({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Guarded score: once the answer was read and a suggestion is on screen, hand it to the card so
+  // The review payload has no draft until this reviewer read the answer; the read PUT
+  // returns it (e.g. one another professor asked for), so pick it up when it arrives.
+  useEffect(() => {
+    if (initialDraft) setDraft((current) => current ?? initialDraft);
+  }, [initialDraft]);
+  useEffect(() => {
+    setLeft(initialLeft);
+  }, [initialLeft]);
+
+  // Guarded score: once this reviewer read the answer and a suggestion is on screen, hand it to the card so
   // it can fill EMPTY points. "Conferida" stays the professor's tick, answer by answer.
   const shownFor = useRef<ExamAiDraft | null>(null);
   const visiblePoints = draft ? (draft.suggested_points ?? suggestedPoints) : null;
   useEffect(() => {
-    if (!guarded || !answerRead || readOnly || !draft || visiblePoints == null || !onSuggestionShown) return;
+    if (!guarded || (readRequired && !answerRead) || readOnly || !draft || visiblePoints == null || !onSuggestionShown) return;
     if (shownFor.current === draft) return;
     shownFor.current = draft;
     onSuggestionShown(visiblePoints);
-  }, [guarded, answerRead, readOnly, draft, visiblePoints, onSuggestionShown]);
+  }, [guarded, readRequired, answerRead, readOnly, draft, visiblePoints, onSuggestionShown]);
 
   const ask = async (regenerate: boolean) => {
     setLoading(true);
@@ -84,7 +100,8 @@ export function ReviewAssistant({
     } catch (err) {
       console.error('AI draft failed:', err);
       if (err instanceof ApiError && err.code === 'ai_draft_limit') setLeft(0);
-      setError(apiMessage(err, t('error')));
+      const alreadyReviewed = err instanceof ApiError && err.code === 'already_reviewed';
+      setError(apiMessage(err, alreadyReviewed ? t('alreadyReviewed') : t('error')));
     } finally {
       setLoading(false);
     }
@@ -92,8 +109,8 @@ export function ReviewAssistant({
 
   if (readOnly && !draft) return null;
 
-  // Guarded score: nothing of the suggestion before the whole answer was read.
-  if (guarded && !answerRead) {
+  // Read gate: nothing of the suggestion before this reviewer read the whole answer.
+  if (readRequired && !answerRead) {
     if (readOnly) return null;
     return (
       <div className="space-y-1">

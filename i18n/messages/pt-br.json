@@ -6373,7 +6373,57 @@
     "cancel": "Cancelar",
     "delete": "Excluir",
     "active": "Ativo",
-    "inactive": "Inativo"
+    "inactive": "Inativo",
+    "gradePush": {
+      "title": "Notas das Provas no sistema da instituição (Avançado)",
+      "description": "Quando uma nota de prova é liberada ou retirada, enviamos um aviso assinado para o endereço do sistema acadêmico da instituição.",
+      "pickInstitution": "Instituição",
+      "pickInstitutionFirst": "Escolha uma instituição para configurar o envio de notas.",
+      "noInstitution": "Sua conta não está vinculada a uma instituição.",
+      "ltiNote": "As notas também vão automaticamente para o boletim do AVA nas disciplinas vinculadas via LTI, quando o AVA permite o serviço de notas. Não é preciso configurar nada além do vínculo LTI.",
+      "loadError": "Não foi possível carregar a configuração.",
+      "retry": "Tentar de novo",
+      "urlLabel": "URL do sistema da instituição",
+      "urlHint": "Endereço público com https que recebe as notas (POST com JSON).",
+      "urlInvalid": "Use um endereço que comece com https://",
+      "enabledLabel": "Envio ligado",
+      "save": "Salvar",
+      "saved": "Configuração salva.",
+      "saveError": "Não foi possível salvar a configuração.",
+      "generateSecret": "Gerar segredo",
+      "rotateSecret": "Gerar novo segredo",
+      "rotateTitle": "Gerar um novo segredo?",
+      "rotateDescription": "O segredo atual deixa de funcionar na hora. O sistema da instituição precisa passar a usar o novo segredo para validar as assinaturas.",
+      "rotateConfirm": "Gerar novo segredo",
+      "cancel": "Cancelar",
+      "secretCreated": "Segredo gerado.",
+      "secretError": "Não foi possível gerar o segredo.",
+      "secretHint": "Segredo atual termina em …{hint}",
+      "secretSet": "Há um segredo configurado.",
+      "noSecret": "Nenhum segredo gerado ainda. Gere um antes de ligar o envio.",
+      "secretOnce": "Copie e guarde este segredo agora: ele não será mostrado de novo.",
+      "secretLabel": "Novo segredo",
+      "sendTest": "Enviar teste",
+      "testOk": "Teste recebido pelo sistema da instituição (status {status}).",
+      "testFailed": "O teste falhou (status {status}): {error}",
+      "testNoDetails": "sem detalhes",
+      "testError": "Não foi possível enviar o teste.",
+      "testSaveFirst": "Salve as alterações antes de testar.",
+      "help": {
+        "title": "Como validar a assinatura",
+        "intro": "Cada envio é um POST com corpo JSON e estes cabeçalhos:",
+        "headers": {
+          "X-Tutoria-Event": "o evento enviado",
+          "X-Tutoria-Delivery": "id único do envio (use para ignorar repetições)",
+          "X-Tutoria-Timestamp": "momento do envio, em segundos (Unix)",
+          "X-Tutoria-Signature": "a assinatura do envio"
+        },
+        "signatureIntro": "Calcule a assinatura com o segredo e compare com o cabeçalho X-Tutoria-Signature:",
+        "signatureNote": "Use o corpo exatamente como chegou, antes de interpretar o JSON, e recuse avisos com horário muito antigo.",
+        "eventsIntro": "Eventos:",
+        "retries": "Responda com um status 2xx para confirmar o recebimento. Sem isso, tentamos de novo até 7 vezes ao longo de cerca de 18 horas."
+      }
+    }
   },
   "provas": {
     "title": "Provas",
@@ -6595,9 +6645,9 @@
         "leftPage": "Saiu da página ou trocou de janela (tempo total fora).",
         "paste": "Colou texto numa resposta (total de caracteres).",
         "copyBlocked": "Tentou copiar ou recortar o enunciado. Foi bloqueado.",
-        "keylessInput": "Muito texto apareceu de uma vez, sem digitação nem colagem.",
+        "keylessInput": "Muito texto apareceu de uma vez, sem digitação nem colagem. Pode vir de ditado por voz, corretor automático ou tecnologia assistiva.",
         "fullscreenExit": "Saiu da tela cheia.",
-        "aiExtension": "Uma extensão de IA foi detectada no navegador.",
+        "aiExtension": "Uma extensão de IA conhecida está instalada no navegador — não indica que foi usada.",
         "concurrentSession": "A prova foi usada em outro dispositivo ou aba ao mesmo tempo.",
         "resumed": "A prova foi reaberta (recarregou a página ou trocou de dispositivo)."
       },
@@ -6790,7 +6840,8 @@
         "readFirst": "Leia a resposta inteira antes de ver a sugestão",
         "suggestedGrade": "Nota sugerida pelo assistente: {points} de {max} — a decisão é sua",
         "useSuggested": "Usar nota sugerida",
-        "useSuggestedLocked": "Desmarque “Conferida” para mudar a nota."
+        "useSuggestedLocked": "Desmarque “Conferida” para mudar a nota.",
+        "alreadyReviewed": "Esta resposta já está conferida. Desmarque “Conferida” para pedir ajuda do assistente."
       },
       "footer": {
         "progress": "{done} de {total} conferidas",
@@ -6818,13 +6869,15 @@
         "readOnly": "Correção confirmada. Para mudar algo, reabra a correção."
       },
       "assistantReport": "Relatório do assistente",
+      "readNotice": "Instituição de ensino: leia cada resposta aberta inteira e marque “Li a resposta inteira” antes de pedir ajuda ao assistente e de marcar como conferida (Resolução CNE/CP 1/2026). A leitura é de cada corretor: se outro professor já leu, leia e marque você também.",
       "guarded": {
-        "notice": "Nota sugerida com salvaguardas: leia cada resposta inteira e marque “Li a resposta inteira”. Só então a sugestão do assistente aparece e preenche os pontos; confira, mude se discordar e marque como conferida, uma por uma (Resolução CNE/CP 1/2026).",
+        "notice": "Nota sugerida com salvaguardas: leia cada resposta inteira e marque “Li a resposta inteira”. Só então a sugestão do assistente aparece e preenche os pontos; confira, mude se discordar e marque como conferida, uma por uma (Resolução CNE/CP 1/2026). A leitura é de cada corretor: se outro professor já leu, leia e marque você também.",
         "readCheckbox": "Li a resposta inteira",
         "readLocked": "Role até o fim da resposta para liberar.",
         "readHelp": "Marque depois de ler a resposta toda. Só então a sugestão do assistente aparece.",
         "readDone": "Lida em {time}",
         "readBeforeReviewed": "Marque “Li a resposta inteira” antes de conferir.",
+        "readByOther": "Outro corretor já leu esta resposta. Para corrigir, leia e marque você também.",
         "decisionAccepted": "Sugestão aceita",
         "decisionChanged": "Nota alterada"
       },
@@ -6861,6 +6914,74 @@
         "questionNumber": "Questão {position}",
         "note": "Diferenças grandes ou sempre no mesmo sentido numa questão pedem um olhar no gabarito e na resposta esperada."
       }
+    },
+    "export": {
+      "button": "Exportar notas",
+      "xlsx": "Planilha Excel (.xlsx)",
+      "csv": "CSV",
+      "success": "Arquivo gerado.",
+      "error": "Não foi possível exportar as notas.",
+      "pdf": {
+        "label": "PDF",
+        "course": "Disciplina",
+        "generated": "Gerado em",
+        "matricula": "Matrícula",
+        "name": "Nome",
+        "attempt": "Tentativa",
+        "situation": "Situação",
+        "question": "Q{n}",
+        "score": "Nota",
+        "max": "Máximo",
+        "percent": "%",
+        "released": "Liberada",
+        "situationReleased": "Nota liberada",
+        "situationApproved": "Corrigida",
+        "situationInProgress": "Em andamento",
+        "situationExpired": "Tempo esgotado",
+        "situationSubmitted": "Entregue (a corrigir)",
+        "empty": "Nenhuma tentativa ainda."
+      }
+    },
+    "deliveries": {
+      "title": "Envio de notas",
+      "description": "Quando você libera uma nota, ela segue automaticamente para o sistema da instituição e para o AVA configurados.",
+      "hint": "As notas liberadas podem ser enviadas automaticamente para o sistema da instituição ou para o AVA. <link>Ver integrações</link>",
+      "refresh": "Atualizar",
+      "retry": "Reenviar com erro",
+      "retried": "{count, plural, =0 {Nenhum envio com erro para reenviar.} one {# envio voltou para a fila.} other {# envios voltaram para a fila.}}",
+      "retryError": "Não foi possível reenviar.",
+      "loadError": "Não foi possível carregar o envio de notas.",
+      "channels": "Destinos:",
+      "restOn": "Sistema da instituição: ligado",
+      "restOff": "Sistema da instituição: desligado",
+      "channelRest": "Sistema da instituição",
+      "channelLti": "AVA: {target}",
+      "lmsCourse": "disciplina vinculada",
+      "counts": {
+        "sent": "Enviadas",
+        "pending": "Pendentes",
+        "failed": "Com erro",
+        "skipped": "Ignoradas"
+      },
+      "empty": "Nenhum envio ainda. Os envios aparecem aqui quando as notas são liberadas.",
+      "student": "Aluno",
+      "destination": "Destino",
+      "event": "Evento",
+      "status": "Situação",
+      "attempts": "Tentativas",
+      "lastError": "Último erro",
+      "sentAt": "Enviada em",
+      "events": {
+        "released": "Nota liberada",
+        "withdrawn": "Nota retirada"
+      },
+      "statuses": {
+        "pending": "Pendente",
+        "sent": "Enviada",
+        "failed": "Com erro",
+        "skipped": "Ignorada"
+      },
+      "showingLatest": "Mostrando os {count} envios mais recentes de {total}."
     }
   }
 }
