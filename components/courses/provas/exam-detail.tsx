@@ -19,6 +19,8 @@ import { ExamStatusBadge } from './exam-status-badge';
 import { ExamSettingsDialog } from './exam-settings-dialog';
 import { ExamQuestions } from './exam-questions';
 import { ExamResults } from './exam-results';
+import { ExamExportMenu } from './exam-export-menu';
+import { ExamGradeDeliveries } from './exam-grade-deliveries';
 import { formatExamDateTime, formatPoints } from './exam-utils';
 
 interface ExamDetailProps {
@@ -191,21 +193,25 @@ export function ExamDetail({ examId, courseId, modules, onBack, onExamChanged }:
       </Card>
 
       <Tabs defaultValue="questions">
-        <TabsList>
-          <TabsTrigger value="questions">
-            {t('tabQuestions')}
-            <span className="ml-1.5 text-xs text-muted-foreground">{exam.questionCount}</span>
-          </TabsTrigger>
-          <TabsTrigger value="results">
-            {t('tabResults')}
-            {exam.attemptCount > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{exam.attemptCount}</span>}
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TabsList>
+            <TabsTrigger value="questions">
+              {t('tabQuestions')}
+              <span className="ml-1.5 text-xs text-muted-foreground">{exam.questionCount}</span>
+            </TabsTrigger>
+            <TabsTrigger value="results">
+              {t('tabResults')}
+              {exam.attemptCount > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{exam.attemptCount}</span>}
+            </TabsTrigger>
+          </TabsList>
+          <ExamExportMenu examId={exam.id} disabled={exam.attemptCount === 0} />
+        </div>
         <TabsContent value="questions" className="pt-3">
           <ExamQuestions exam={exam} courseId={courseId} onChanged={refresh} onLocked={refresh} />
         </TabsContent>
-        <TabsContent value="results" className="pt-3">
+        <TabsContent value="results" className="space-y-4 pt-3">
           <ExamResults examId={exam.id} onReviewChanged={refresh} />
+          {exam.attemptCount > 0 && <ExamGradeDeliveries examId={exam.id} />}
         </TabsContent>
       </Tabs>
 

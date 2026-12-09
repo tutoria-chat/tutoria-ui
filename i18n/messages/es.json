@@ -5663,7 +5663,57 @@
     "cancel": "Cancelar",
     "delete": "Eliminar",
     "active": "Activo",
-    "inactive": "Inactivo"
+    "inactive": "Inactivo",
+    "gradePush": {
+      "title": "Notas de las Pruebas en el sistema de la institución (Avanzado)",
+      "description": "Cuando se publica o retira una nota de prueba, enviamos un aviso firmado a la dirección del sistema académico de la institución.",
+      "pickInstitution": "Institución",
+      "pickInstitutionFirst": "Elige una institución para configurar el envío de notas.",
+      "noInstitution": "Tu cuenta no está vinculada a una institución.",
+      "ltiNote": "Las notas también van automáticamente al libro de calificaciones del LMS en las asignaturas vinculadas por LTI, cuando el LMS permite el servicio de notas. No hace falta configurar nada más allá del vínculo LTI.",
+      "loadError": "No fue posible cargar la configuración.",
+      "retry": "Intentar de nuevo",
+      "urlLabel": "URL del sistema de la institución",
+      "urlHint": "Dirección pública con https que recibe las notas (POST con JSON).",
+      "urlInvalid": "Usa una dirección que empiece con https://",
+      "enabledLabel": "Envío activado",
+      "save": "Guardar",
+      "saved": "Configuración guardada.",
+      "saveError": "No fue posible guardar la configuración.",
+      "generateSecret": "Generar secreto",
+      "rotateSecret": "Generar nuevo secreto",
+      "rotateTitle": "¿Generar un nuevo secreto?",
+      "rotateDescription": "El secreto actual deja de funcionar de inmediato. El sistema de la institución debe pasar a usar el nuevo secreto para validar las firmas.",
+      "rotateConfirm": "Generar nuevo secreto",
+      "cancel": "Cancelar",
+      "secretCreated": "Secreto generado.",
+      "secretError": "No fue posible generar el secreto.",
+      "secretHint": "El secreto actual termina en …{hint}",
+      "secretSet": "Hay un secreto configurado.",
+      "noSecret": "Aún no se generó ningún secreto. Genera uno antes de activar el envío.",
+      "secretOnce": "Copia y guarda este secreto ahora: no se mostrará de nuevo.",
+      "secretLabel": "Nuevo secreto",
+      "sendTest": "Enviar prueba",
+      "testOk": "Prueba recibida por el sistema de la institución (status {status}).",
+      "testFailed": "La prueba falló (status {status}): {error}",
+      "testNoDetails": "sin detalles",
+      "testError": "No fue posible enviar la prueba.",
+      "testSaveFirst": "Guarda los cambios antes de probar.",
+      "help": {
+        "title": "Cómo validar la firma",
+        "intro": "Cada envío es un POST con cuerpo JSON y estos encabezados:",
+        "headers": {
+          "X-Tutoria-Event": "el evento enviado",
+          "X-Tutoria-Delivery": "id único del envío (úsalo para ignorar repeticiones)",
+          "X-Tutoria-Timestamp": "momento del envío, en segundos (Unix)",
+          "X-Tutoria-Signature": "la firma del envío"
+        },
+        "signatureIntro": "Calcula la firma con el secreto y compárala con el encabezado X-Tutoria-Signature:",
+        "signatureNote": "Usa el cuerpo exactamente como llegó, antes de interpretar el JSON, y rechaza avisos con una hora muy antigua.",
+        "eventsIntro": "Eventos:",
+        "retries": "Responde con un status 2xx para confirmar la recepción. Si no, lo intentamos de nuevo hasta 7 veces durante unas 18 horas."
+      }
+    }
   },
   "provas": {
     "title": "Exámenes",
@@ -6151,6 +6201,74 @@
         "questionNumber": "Pregunta {position}",
         "note": "Diferencias grandes, o siempre en el mismo sentido en una pregunta, piden revisar la clave y la respuesta esperada."
       }
+    },
+    "export": {
+      "button": "Exportar notas",
+      "xlsx": "Hoja de Excel (.xlsx)",
+      "csv": "CSV",
+      "success": "Archivo generado.",
+      "error": "No fue posible exportar las notas.",
+      "pdf": {
+        "label": "PDF",
+        "course": "Asignatura",
+        "generated": "Generado el",
+        "matricula": "Matrícula",
+        "name": "Nombre",
+        "attempt": "Intento",
+        "situation": "Situación",
+        "question": "P{n}",
+        "score": "Nota",
+        "max": "Máximo",
+        "percent": "%",
+        "released": "Publicada",
+        "situationReleased": "Nota publicada",
+        "situationApproved": "Corregida",
+        "situationInProgress": "En curso",
+        "situationExpired": "Tiempo agotado",
+        "situationSubmitted": "Entregada (por corregir)",
+        "empty": "Aún no hay intentos."
+      }
+    },
+    "deliveries": {
+      "title": "Envío de notas",
+      "description": "Cuando publicas una nota, se envía automáticamente al sistema de la institución y al LMS configurados.",
+      "hint": "Las notas publicadas pueden enviarse automáticamente al sistema de la institución o al LMS. <link>Ver integraciones</link>",
+      "refresh": "Actualizar",
+      "retry": "Reenviar con error",
+      "retried": "{count, plural, =0 {No hay envíos con error para reenviar.} one {# envío volvió a la cola.} other {# envíos volvieron a la cola.}}",
+      "retryError": "No fue posible reenviar.",
+      "loadError": "No fue posible cargar el envío de notas.",
+      "channels": "Destinos:",
+      "restOn": "Sistema de la institución: activado",
+      "restOff": "Sistema de la institución: desactivado",
+      "channelRest": "Sistema de la institución",
+      "channelLti": "LMS: {target}",
+      "lmsCourse": "asignatura vinculada",
+      "counts": {
+        "sent": "Enviadas",
+        "pending": "Pendientes",
+        "failed": "Con error",
+        "skipped": "Ignoradas"
+      },
+      "empty": "Aún no hay envíos. Aparecen aquí cuando se publican las notas.",
+      "student": "Alumno",
+      "destination": "Destino",
+      "event": "Evento",
+      "status": "Situación",
+      "attempts": "Intentos",
+      "lastError": "Último error",
+      "sentAt": "Enviada el",
+      "events": {
+        "released": "Nota publicada",
+        "withdrawn": "Nota retirada"
+      },
+      "statuses": {
+        "pending": "Pendiente",
+        "sent": "Enviada",
+        "failed": "Con error",
+        "skipped": "Ignorada"
+      },
+      "showingLatest": "Mostrando los {count} envíos más recientes de {total}."
     }
   }
 }

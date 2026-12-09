@@ -5426,7 +5426,57 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "active": "Active",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "gradePush": {
+      "title": "Exam grades in the institution's system (Advanced)",
+      "description": "When an exam grade is released or withdrawn, we send a signed notice to the address of the institution's academic system.",
+      "pickInstitution": "Institution",
+      "pickInstitutionFirst": "Pick an institution to set up grade sending.",
+      "noInstitution": "Your account is not linked to an institution.",
+      "ltiNote": "Grades also go automatically to the LMS gradebook for courses linked via LTI, when the LMS allows grade services. No setup is needed beyond the LTI link.",
+      "loadError": "Could not load the settings.",
+      "retry": "Try again",
+      "urlLabel": "Institution's system URL",
+      "urlHint": "Public https address that receives the grades (POST with JSON).",
+      "urlInvalid": "Use an address that starts with https://",
+      "enabledLabel": "Sending on",
+      "save": "Save",
+      "saved": "Settings saved.",
+      "saveError": "Could not save the settings.",
+      "generateSecret": "Generate secret",
+      "rotateSecret": "Generate new secret",
+      "rotateTitle": "Generate a new secret?",
+      "rotateDescription": "The current secret stops working right away. The institution's system must switch to the new secret to validate signatures.",
+      "rotateConfirm": "Generate new secret",
+      "cancel": "Cancel",
+      "secretCreated": "Secret generated.",
+      "secretError": "Could not generate the secret.",
+      "secretHint": "Current secret ends in …{hint}",
+      "secretSet": "A secret is set.",
+      "noSecret": "No secret generated yet. Generate one before turning sending on.",
+      "secretOnce": "Copy and store this secret now: it will not be shown again.",
+      "secretLabel": "New secret",
+      "sendTest": "Send test",
+      "testOk": "Test received by the institution's system (status {status}).",
+      "testFailed": "The test failed (status {status}): {error}",
+      "testNoDetails": "no details",
+      "testError": "Could not send the test.",
+      "testSaveFirst": "Save your changes before testing.",
+      "help": {
+        "title": "How to validate the signature",
+        "intro": "Each send is a POST with a JSON body and these headers:",
+        "headers": {
+          "X-Tutoria-Event": "the event sent",
+          "X-Tutoria-Delivery": "unique send id (use it to ignore repeats)",
+          "X-Tutoria-Timestamp": "send time, in seconds (Unix)",
+          "X-Tutoria-Signature": "the signature of the send"
+        },
+        "signatureIntro": "Compute the signature with the secret and compare it with the X-Tutoria-Signature header:",
+        "signatureNote": "Use the body exactly as received, before parsing the JSON, and reject notices with a very old timestamp.",
+        "eventsIntro": "Events:",
+        "retries": "Answer with a 2xx status to confirm receipt. Otherwise we try again up to 7 times over about 18 hours."
+      }
+    }
   },
   "provas": {
     "title": "Exams",
@@ -5914,6 +5964,74 @@
         "questionNumber": "Question {position}",
         "note": "Large differences, or differences always in the same direction on a question, call for a look at the key and the expected answer."
       }
+    },
+    "export": {
+      "button": "Export grades",
+      "xlsx": "Excel spreadsheet (.xlsx)",
+      "csv": "CSV",
+      "success": "File generated.",
+      "error": "Could not export the grades.",
+      "pdf": {
+        "label": "PDF",
+        "course": "Course",
+        "generated": "Generated on",
+        "matricula": "Student ID",
+        "name": "Name",
+        "attempt": "Attempt",
+        "situation": "Status",
+        "question": "Q{n}",
+        "score": "Grade",
+        "max": "Maximum",
+        "percent": "%",
+        "released": "Released",
+        "situationReleased": "Grade released",
+        "situationApproved": "Graded",
+        "situationInProgress": "In progress",
+        "situationExpired": "Time ran out",
+        "situationSubmitted": "Submitted (to grade)",
+        "empty": "No attempts yet."
+      }
+    },
+    "deliveries": {
+      "title": "Grade sending",
+      "description": "When you release a grade, it goes automatically to the institution's system and the LMS that are set up.",
+      "hint": "Released grades can be sent automatically to the institution's system or to the LMS. <link>See integrations</link>",
+      "refresh": "Refresh",
+      "retry": "Resend failed",
+      "retried": "{count, plural, =0 {No failed sends to resend.} one {# send queued again.} other {# sends queued again.}}",
+      "retryError": "Could not resend.",
+      "loadError": "Could not load grade sending.",
+      "channels": "Destinations:",
+      "restOn": "Institution's system: on",
+      "restOff": "Institution's system: off",
+      "channelRest": "Institution's system",
+      "channelLti": "LMS: {target}",
+      "lmsCourse": "linked course",
+      "counts": {
+        "sent": "Sent",
+        "pending": "Pending",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "empty": "No sends yet. They show up here when grades are released.",
+      "student": "Student",
+      "destination": "Destination",
+      "event": "Event",
+      "status": "Status",
+      "attempts": "Tries",
+      "lastError": "Last error",
+      "sentAt": "Sent at",
+      "events": {
+        "released": "Grade released",
+        "withdrawn": "Grade withdrawn"
+      },
+      "statuses": {
+        "pending": "Pending",
+        "sent": "Sent",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "showingLatest": "Showing the {count} most recent of {total} sends."
     }
   }
 }

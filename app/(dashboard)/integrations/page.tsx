@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/components/auth/auth-provider';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CopyField } from '@/components/ui/copy-field';
+import { GradePushCard } from '@/components/integrations/grade-push-card';
 import { apiClient } from '@/lib/api';
 import { formatDateShort } from '@/lib/utils';
 import type {
@@ -326,6 +327,9 @@ export default function IntegrationsPage() {
           })}
         </CardContent>
       </Card>
+
+      {/* Provas: released grades to the institution's own system (Avançado) */}
+      <GradePushCard />
 
       {/* Connect dialog */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

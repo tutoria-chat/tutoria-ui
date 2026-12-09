@@ -2354,3 +2354,92 @@ export interface ExamPinGenerated {
   pin: string;
   emailed: boolean;
 }
+
+// ---------------- Provas phase 3: grade exports + grade deliveries ----------------
+
+export interface ExamGradebookQuestion {
+  id: number;
+  position: number;
+  type: ExamQuestionType;
+  points: number;
+}
+
+/** One row per attempt. score/percent are the professor's confirmed grade (null until approved). */
+export interface ExamGradebookRow {
+  studentId: number;
+  name: string;
+  matricula: string | null;
+  attemptId: number;
+  attemptNumber: number;
+  status: ExamAttemptStatus;
+  reviewStatus: ExamReviewStatus;
+  submittedAt: string | null;
+  score: number | null;
+  maxScore: number;
+  percent: number | null;
+  releasedAt: string | null;
+  flagged: boolean;
+  /** Keyed by question id (JSON object keys are strings). */
+  questionPoints: Record<string, number | null>;
+}
+
+export interface ExamGradebook {
+  examId: number;
+  title: string;
+  courseName: string;
+  courseCode: string;
+  maxScore: number;
+  questions: ExamGradebookQuestion[];
+  rows: ExamGradebookRow[];
+}
+
+export type ExamExportFormat = 'csv' | 'xlsx';
+
+export type GradeDeliveryChannel = 'rest' | 'lti';
+export type GradeDeliveryEvent = 'released' | 'withdrawn';
+export type GradeDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped';
+
+export interface GradeDelivery {
+  id: number;
+  channel: GradeDeliveryChannel;
+  event: GradeDeliveryEvent;
+  studentId: number;
+  studentName: string;
+  matricula: string | null;
+  attemptId: number | null;
+  /** LMS course name for lti deliveries. */
+  target: string | null;
+  status: GradeDeliveryStatus;
+  attemptCount: number;
+  lastError: string | null;
+  responseStatus: number | null;
+  deliveredAt: string | null;
+  nextAttemptAt: string;
+  createdAt: string;
+}
+
+export interface GradeDeliveryOverview {
+  restEnabled: boolean;
+  /** Names of the linked LMS courses that receive grades. */
+  ltiTargets: string[];
+  deliveries: GradeDelivery[];
+  pending: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+}
+
+/** The institution's REST endpoint that receives released grades ("Avançado"). */
+export interface GradePushSettings {
+  universityId: number;
+  url: string | null;
+  enabled: boolean;
+  hasSecret: boolean;
+  secretHint: string | null;
+}
+
+export interface GradePushTestResult {
+  ok: boolean;
+  status: number | null;
+  error: string | null;
+}
