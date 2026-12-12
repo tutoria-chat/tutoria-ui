@@ -1,0 +1,373 @@
+import type { MockApi } from './mock-api';
+import { UNIVERSITY_ID, meResponse, type TestUser } from './auth';
+
+/**
+ * A small, fictional institution held in memory. Handlers registered by `installWorld`
+ * read and mutate it, so a test can create something through the UI and see it listed.
+ * All people and names here are invented.
+ */
+
+const NOW = '2026-12-01T12:00:00Z';
+
+export interface World {
+  university: any;
+  courses: any[];
+  modules: any[];
+  students: any[];
+  professors: any[];
+  tokens: any[];
+  files: any[];
+  assignments: any[];
+  exams: any[];
+  events: any[];
+  quizzes: any[];
+  nextId: number;
+}
+
+function paginate<T>(items: T[], query: Record<string, string>) {
+  const page = Number(query.page || 1);
+  const size = Number(query.size || query.pageSize || query.limit || 20);
+  const start = (page - 1) * size;
+  return {
+    items: items.slice(start, start + size),
+    total: items.length,
+    page,
+    size,
+    totalPages: Math.max(1, Math.ceil(items.length / size)),
+  };
+}
+
+export function createWorld(): World {
+  const university = {
+    id: UNIVERSITY_ID,
+    name: 'Uniteste',
+    code: 'UNITESTE',
+    description: 'Instituição fictícia para testes',
+    city: 'Fortaleza',
+    state: 'CE',
+    country: 'BR',
+    subscriptionTier: 3,
+    isEnterprise: true,
+    hasAssignments: true,
+    hasAIQuizzes: true,
+    hasTutorChat: true,
+    hasExams: true,
+    dailyChatMessageLimit: 75,
+    institutionType: 'university',
+    gradingMode: 'feedback',
+    maxCourses: 20,
+    maxModules: 80,
+    maxStudents: 7000,
+    createdAt: NOW,
+    updatedAt: NOW,
+    coursesCount: 2,
+    professorsCount: 1,
+    studentsCount: 3,
+    majors: [{ id: 1, universityId: UNIVERSITY_ID, name: 'Administração' }],
+  };
+
+  const courses = [
+    {
+      id: 14,
+      name: 'Cálculo I',
+      code: 'CALC1',
+      description: 'Limites, derivadas e integrais',
+      universityId: UNIVERSITY_ID,
+      universityName: 'Uniteste',
+      externalCourseId: null,
+      durationMonths: 6,
+      deactivatedAt: null,
+      enableEnem: false,
+      majors: [],
+      createdAt: NOW,
+      updatedAt: NOW,
+      modulesCount: 2,
+      professorsCount: 1,
+      studentsCount: 3,
+    },
+    {
+      id: 15,
+      name: 'Introdução à Programação',
+      code: 'PROG1',
+      description: 'Lógica e algoritmos',
+      universityId: UNIVERSITY_ID,
+      universityName: 'Uniteste',
+      externalCourseId: null,
+      durationMonths: 6,
+      deactivatedAt: null,
+      enableEnem: false,
+      majors: [],
+      createdAt: NOW,
+      updatedAt: NOW,
+      modulesCount: 1,
+      professorsCount: 1,
+      studentsCount: 0,
+    },
+  ];
+
+  const modules = [
+    { id: 31, name: 'Limites', code: 'LIM', description: 'Noção de limite', systemPrompt: 'Explique com exemplos.', semester: 1, year: 2027, courseId: 14, courseName: 'Cálculo I', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'MathLogic', createdAt: NOW, updatedAt: NOW, filesCount: 1, tokensCount: 1 },
+    { id: 32, name: 'Derivadas', code: 'DER', description: 'Regras de derivação', systemPrompt: '', semester: 1, year: 2027, courseId: 14, courseName: 'Cálculo I', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'MathLogic', createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0 },
+    { id: 33, name: 'Variáveis e tipos', code: 'VAR', description: '', systemPrompt: '', semester: 1, year: 2027, courseId: 15, courseName: 'Introdução à Programação', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'Programming', createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0 },
+  ];
+
+  const enrollment = [{ courseId: 14, courseName: 'Cálculo I', enrolledAt: NOW }];
+  const students = [
+    { id: 501, username: 'ana.teste', email: 'ana.teste@e2e.test', firstName: 'Ana', lastName: 'Teste', externalId: 'E2E001', isActive: true, universityId: UNIVERSITY_ID, universityName: 'Uniteste', enrolledCourses: enrollment, createdAt: NOW, updatedAt: NOW },
+    { id: 502, username: 'bruno.teste', email: 'bruno.teste@e2e.test', firstName: 'Bruno', lastName: 'Teste', externalId: 'E2E002', isActive: true, universityId: UNIVERSITY_ID, universityName: 'Uniteste', enrolledCourses: enrollment, createdAt: NOW, updatedAt: NOW },
+    { id: 503, username: 'carla.teste', email: 'carla.teste@e2e.test', firstName: 'Carla', lastName: 'Teste', externalId: 'E2E003', isActive: true, universityId: UNIVERSITY_ID, universityName: 'Uniteste', enrolledCourses: enrollment, createdAt: NOW, updatedAt: NOW },
+  ];
+
+  const professors = [
+    { userId: 104, username: 'professor.e2e', email: 'professor@e2e.test', firstName: 'Paulo', lastName: 'Professor', userType: 'professor', isActive: true, isAdmin: false, universityId: UNIVERSITY_ID, universityName: 'Uniteste', professorCourseIds: [14], permissions: [], createdAt: NOW, updatedAt: NOW },
+  ];
+
+  const tokens = [
+    { id: 71, token: 'e2e_token_limites_0000000000000000000000001', name: 'Turma 2027.1', description: 'Chave da turma', moduleId: 31, moduleName: 'Limites', courseName: 'Cálculo I', allowChat: true, allowFileAccess: true, isActive: true, createdAt: NOW, updatedAt: NOW, usageCount: 12 },
+  ];
+
+  const files = [
+    { id: 91, name: 'Apostila de limites', fileName: 'limites.pdf', fileType: 'pdf', fileSize: 204800, contentType: 'application/pdf', moduleId: 31, moduleName: 'Limites', courseName: 'Cálculo I', blobUrl: 'http://files.e2e.test/limites.pdf', processingStatus: 'ready', sourceType: 'upload', createdAt: NOW, updatedAt: NOW },
+  ];
+
+  return {
+    university,
+    courses,
+    modules,
+    students,
+    professors,
+    tokens,
+    files,
+    assignments: [],
+    exams: [],
+    events: [],
+    quizzes: [],
+    nextId: 1000,
+  };
+}
+
+const emptyDashboardSummary = {
+  period: '30d',
+  dateRange: { start: '2026-11-01', end: '2026-12-01' },
+  overview: { totalMessages: 128, totalCostUSD: 0, uniqueStudents: 3, activeModules: 2, activeCourses: 1, activeUniversities: 1 },
+  growth: { messagesGrowth: 0, studentGrowth: 0, costGrowth: 0 },
+  topPerformers: {},
+  costBreakdown: { byProvider: {} },
+  healthIndicators: { systemHealth: 'healthy', averageResponseTime: 1.2, errorRate: 0, uptime: 100 },
+};
+
+export function limitsFor(world: World) {
+  return {
+    maxCourses: world.university.maxCourses,
+    maxModules: world.university.maxModules,
+    maxStudents: world.university.maxStudents,
+    currentCourses: world.courses.length,
+    currentModules: world.modules.length,
+    currentStudents: world.students.length,
+    hasAIQuizzes: true,
+    hasWhatsApp: false,
+    hasAssignments: true,
+    planName: 'Business',
+    planSlug: 'business',
+    overLimitCourseIds: [],
+    overLimitModuleIds: [],
+    overLimitStudentIds: [],
+  };
+}
+
+function courseDetail(world: World, id: number) {
+  const course = world.courses.find((c) => c.id === id);
+  if (!course) return null;
+  return {
+    ...course,
+    university: world.university,
+    modules: world.modules.filter((m) => m.courseId === id),
+    professors: world.professors.filter((p) => (p.professorCourseIds || []).includes(id)),
+    students: world.students.filter((s) => s.enrolledCourses.some((e: any) => e.courseId === id)),
+  };
+}
+
+function moduleDetail(world: World, id: number) {
+  const mod = world.modules.find((m) => m.id === id);
+  if (!mod) return null;
+  return {
+    ...mod,
+    course: world.courses.find((c) => c.id === mod.courseId),
+    files: world.files.filter((f) => f.moduleId === id),
+    tokens: world.tokens.filter((t) => t.moduleId === id),
+  };
+}
+
+const notFound = (what: string) => ({ status: 404, json: { message: `${what} not found` } });
+
+/** Registers the endpoints the dashboard needs to render its main pages. */
+export function installWorld(api: MockApi, world: World, user: TestUser): void {
+  // ---- session
+  api.get('/api/auth/me', () => meResponse(user));
+  api.post('/api/auth/refresh', { accessToken: 'refreshed', refreshToken: 'e2e-refresh' });
+  api.get('/api/subscriptions/limits', () => limitsFor(world));
+  api.get('/api/subscriptions/current', () => ({ id: 1, universityId: UNIVERSITY_ID, planId: 3, planName: 'Business', planSlug: 'business', status: 'active', createdAt: NOW }));
+
+  // ---- dashboard and analytics
+  api.get('/api/analytics/dashboard/unified', {
+    summary: emptyDashboardSummary,
+    trends: { trends: [], period: '30d' },
+    todayUsage: { totalMessages: 4, uniqueStudents: 2, uniqueConversations: 3 },
+    todayCost: { totalCostUSD: 0, totalMessages: 4 },
+  });
+  api.get('/api/analytics/dashboard/summary', emptyDashboardSummary);
+
+  // ---- institution
+  api.get('/api/universities/:id', ({ params }) =>
+    Number(params[0]) === world.university.id
+      ? { ...world.university, courses: world.courses }
+      : notFound('University'));
+  api.get('/api/universities/', ({ query }) => paginate([world.university], query));
+  api.get('/api/universities', ({ query }) => paginate([world.university], query));
+  api.get('/api/universities/:id/majors', () => world.university.majors);
+  api.get('/api/universities/:id/grade-push', { universityId: UNIVERSITY_ID, url: null, enabled: false, hasSecret: false, secretHint: null });
+  api.get('/api/universities/:id/api-keys', []);
+
+  // ---- courses
+  api.get('/api/courses/', ({ query }) => paginate(world.courses, query));
+  api.get('/api/courses', ({ query }) => paginate(world.courses, query));
+  api.get('/api/courses/:id', ({ params }) => courseDetail(world, Number(params[0])) ?? notFound('Course'));
+  api.post('/api/courses/', ({ body }) => {
+    const course = { id: world.nextId++, universityId: UNIVERSITY_ID, universityName: 'Uniteste', createdAt: NOW, updatedAt: NOW, modulesCount: 0, professorsCount: 0, studentsCount: 0, deactivatedAt: null, majors: [], ...body };
+    world.courses.push(course);
+    return course;
+  });
+  api.post('/api/courses', ({ body }) => {
+    const course = { id: world.nextId++, universityId: UNIVERSITY_ID, universityName: 'Uniteste', createdAt: NOW, updatedAt: NOW, modulesCount: 0, professorsCount: 0, studentsCount: 0, deactivatedAt: null, majors: [], ...body };
+    world.courses.push(course);
+    return course;
+  });
+  api.get('/api/courses/:id/lifecycle', ({ params }) => ({
+    courseId: Number(params[0]),
+    status: 'active',
+    durationMonths: 6,
+    startedAt: NOW,
+    expiresAt: '2027-06-01T12:00:00Z',
+    removalAt: '2027-06-08T12:00:00Z',
+    warningSentAt: null,
+    extensionDays: 0,
+    paused: false,
+    deactivatedAt: null,
+    studentsRemovedAt: null,
+    studentsCount: world.students.length,
+    hasActiveKey: true,
+    unusedAlertActive: false,
+    canManage: true,
+  }));
+
+  // ---- modules
+  api.get('/api/modules/', ({ query }) =>
+    paginate(query.courseId ? world.modules.filter((m) => m.courseId === Number(query.courseId)) : world.modules, query));
+  api.get('/api/modules', ({ query }) =>
+    paginate(query.courseId ? world.modules.filter((m) => m.courseId === Number(query.courseId)) : world.modules, query));
+  api.get('/api/modules/:id', ({ params }) => moduleDetail(world, Number(params[0])) ?? notFound('Module'));
+  api.post('/api/modules/', ({ body }) => {
+    const mod = { id: world.nextId++, universityId: UNIVERSITY_ID, createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0, ...body };
+    world.modules.push(mod);
+    return mod;
+  });
+  api.post('/api/modules', ({ body }) => {
+    const mod = { id: world.nextId++, universityId: UNIVERSITY_ID, createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0, ...body };
+    world.modules.push(mod);
+    return mod;
+  });
+  api.get('/api/files/', ({ query }) =>
+    paginate(query.moduleId ? world.files.filter((f) => f.moduleId === Number(query.moduleId)) : world.files, query));
+  api.get('/api/aimodels/', []);
+  api.get('/api/aimodels', []);
+
+  // ---- people
+  api.get('/api/students/', ({ query }) => ({
+    ...paginate(
+      query.courseId
+        ? world.students.filter((s) => s.enrolledCourses.some((e: any) => e.courseId === Number(query.courseId)))
+        : world.students,
+      query,
+    ),
+    activeCount: world.students.length,
+  }));
+  api.post('/api/students/', ({ body }) => {
+    const student = {
+      id: world.nextId++,
+      username: body.email,
+      isActive: true,
+      universityId: UNIVERSITY_ID,
+      universityName: 'Uniteste',
+      enrolledCourses: (body.courseIds || []).map((courseId: number) => ({
+        courseId,
+        courseName: world.courses.find((c) => c.id === courseId)?.name ?? '',
+        enrolledAt: NOW,
+      })),
+      createdAt: NOW,
+      updatedAt: NOW,
+      ...body,
+    };
+    world.students.push(student);
+    return student;
+  });
+  const usersHandler = ({ query }: { query: Record<string, string> }) =>
+    paginate(
+      query.courseId
+        ? world.professors.filter((p) => (p.professorCourseIds || []).includes(Number(query.courseId)))
+        : world.professors,
+      query,
+    );
+  api.get('/api/users', usersHandler);
+  api.get('/api/users/', usersHandler);
+  api.get('/api/professors/', usersHandler);
+  api.get('/api/professors', usersHandler);
+  api.get('/api/professoragents/by-professor', []);
+  api.get('/api/professoragents/my-agent', { status: 404, json: { message: 'No agent' } });
+
+  // ---- access keys and integrations
+  api.get('/api/moduleaccesstokens/', ({ query }) =>
+    paginate(query.moduleId ? world.tokens.filter((t) => t.moduleId === Number(query.moduleId)) : world.tokens, query));
+  api.post('/api/moduleaccesstokens/', ({ body }) => {
+    const mod = world.modules.find((m) => m.id === Number(body.moduleId));
+    const token = {
+      id: world.nextId++,
+      token: `e2e_token_${world.nextId}_000000000000000000000000000`,
+      moduleName: mod?.name,
+      courseName: mod?.courseName,
+      isActive: true,
+      usageCount: 0,
+      createdAt: NOW,
+      updatedAt: NOW,
+      allowChat: true,
+      allowFileAccess: true,
+      ...body,
+    };
+    world.tokens.push(token);
+    return token;
+  });
+  api.get('/api/lti/registrations/setup-info', {
+    loginUrl: 'http://api.e2e.test/api/lti/login',
+    launchUrl: 'http://api.e2e.test/api/lti/launch',
+    jwksUrl: 'http://api.e2e.test/api/lti/jwks.json',
+    enabled: true,
+  });
+  api.get('/api/lti/registrations', []);
+
+  // ---- course tabs
+  api.get('/api/assignments', ({ query }) =>
+    paginate(world.assignments.filter((a) => a.courseId === Number(query.courseId)), query));
+  api.get('/api/exams', ({ query }) => world.exams.filter((e) => e.courseId === Number(query.courseId)));
+  api.get('/api/course-events', ({ query }) => world.events.filter((e) => e.courseId === Number(query.courseId)));
+  api.get('/api/grading-jobs', []);
+  api.get('/api/quiz-upload-jobs', []);
+  api.on('GET', /^\/api\/v2\/courses\/\d+\/quizzes\/?$/, ({ request }) => {
+    const id = Number(new URL(request.url()).pathname.split('/')[4]);
+    const quizzes = world.quizzes.filter((q) => q.course_id === id);
+    return { quizzes, total: quizzes.length, course_id: id };
+  }, 'ai');
+
+  // ---- admin lists
+  api.get('/api/audit-logs', ({ query }) => paginate([], query));
+  api.get('/api/semesters', []);
+  api.get('/api/enem/bank', { total: 0, byYear: {}, byArea: {}, availableYears: [] });
+}

@@ -18,6 +18,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Start production server**: `npm start`
 - **Lint code**: `npm run lint`
 
+## End-to-end tests (Playwright)
+
+- `npm run test:e2e` builds into `.next-e2e` and runs the suite on port 3100 against a fully mocked API. It needs no backend and no credentials, and does not touch a dev server on :3000. Run it before every push. `npm run test:e2e:dev` uses `next dev` and is faster while writing tests.
+- Tests live in `e2e/`. `e2e/support/test.ts` gives each test `as(role)` (signs in as manager, professor, super_admin, tutor or platform_coordinator with the real seeded permissions), `api` (the mock, records every call) and `world` (a small fictional institution in memory, `e2e/support/world.ts`).
+- A test fails when the page throws or calls an endpoint that has no mock handler. When a page starts calling a new endpoint, add the handler to `world.ts`; do not add to the tolerated list in `test.ts` without a reason.
+- Assert what the dashboard sends to the API (`api.callsTo(...)`), not only what it shows. Those request contracts are what must survive UI redesigns.
+- When navigation or labels change on purpose, change the expectations in the same commit.
+
 ## Architecture Overview
 
 This is a Next.js 15 application with App Router using TypeScript and Tailwind CSS. The project follows modern React patterns with shadcn/ui components.
