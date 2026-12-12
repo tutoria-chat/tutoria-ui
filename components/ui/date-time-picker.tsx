@@ -55,6 +55,10 @@ function toDateOnly(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+// With the dropdown caption the calendar stops at the end of the current year unless told
+// otherwise, which made next year's due dates, exam windows and terms impossible to pick.
+const LAST_MONTH = new Date(new Date().getFullYear() + 10, 11)
+
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
 
@@ -143,6 +147,7 @@ export function DateTimePicker({
               onSelect={handleDaySelect}
               fromDate={fromDate}
               captionLayout="dropdown"
+              endMonth={LAST_MONTH}
               initialFocus
             />
           </div>

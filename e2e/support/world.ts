@@ -1,4 +1,4 @@
-import type { MockApi } from './mock-api';
+import { formField, type MockApi } from './mock-api';
 import { UNIVERSITY_ID, meResponse, type TestUser } from './auth';
 
 /**
@@ -244,7 +244,7 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   });
   api.get('/api/courses/:id/lifecycle', ({ params }) => ({
     courseId: Number(params[0]),
-    status: 'active',
+    status: 'running',
     durationMonths: 6,
     startedAt: NOW,
     expiresAt: '2027-06-01T12:00:00Z',
@@ -278,6 +278,14 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   });
   api.get('/api/files/', ({ query }) =>
     paginate(query.moduleId ? world.files.filter((f) => f.moduleId === Number(query.moduleId)) : world.files, query));
+  api.post('/api/files', ({ body }) => {
+    const moduleId = Number(formField(body, 'ModuleId'));
+    const mod = world.modules.find((m) => m.id === moduleId);
+    const fileName = formField(body, 'Name') ?? 'arquivo.pdf';
+    const file = { id: world.nextId++, name: fileName, fileName, fileType: fileName.split('.').pop(), fileSize: 1024, contentType: 'application/pdf', moduleId, moduleName: mod?.name, courseName: mod?.courseName, blobUrl: `http://files.e2e.test/${fileName}`, processingStatus: 'processing', sourceType: 'upload', createdAt: NOW, updatedAt: NOW };
+    world.files.push(file);
+    return file;
+  });
   api.get('/api/aimodels/', []);
   api.get('/api/aimodels', []);
 
@@ -356,7 +364,89 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   // ---- course tabs
   api.get('/api/assignments', ({ query }) =>
     paginate(world.assignments.filter((a) => a.courseId === Number(query.courseId)), query));
+  api.post('/api/assignments', ({ body }) => {
+    const assignment = {
+      id: world.nextId++,
+      courseId: Number(formField(body, 'CourseId')),
+      title: formField(body, 'Title') ?? '',
+      description: formField(body, 'Description'),
+      dueDate: formField(body, 'DueDate') ?? NOW,
+      isPublished: false,
+      isActive: true,
+      originalFileName: 'enunciado.pdf',
+      fileSizeBytes: 1024,
+      contentType: 'application/pdf',
+      keywords: (formField(body, 'Keywords') ?? '').split(',').filter(Boolean),
+      gradingCriteria: formField(body, 'GradingCriteria'),
+      createdByUserId: user.id,
+      contextFiles: [],
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    world.assignments.push(assignment);
+    return assignment;
+  });
+  api.post('/api/assignments/:id/publish', ({ params }) => {
+    const assignment = world.assignments.find((a) => a.id === Number(params[0]));
+    if (!assignment) return notFound('Assignment');
+    assignment.isPublished = !assignment.isPublished;
+    return assignment;
+  });
+
+  // ---- exams (Provas)
+  const findExam = (id: string) => world.exams.find((e) => e.id === Number(id));
+  const recount = (exam: any) => {
+    exam.questionCount = exam.questions.length;
+    exam.totalPoints = exam.questions.reduce((sum: number, q: any) => sum + q.points, 0);
+    exam.hasOpenQuestions = exam.questions.some((q: any) => q.type === 'open');
+    return exam;
+  };
   api.get('/api/exams', ({ query }) => world.exams.filter((e) => e.courseId === Number(query.courseId)));
+  api.post('/api/exams', ({ body }) => {
+    const exam = recount({
+      id: world.nextId++,
+      moduleName: world.modules.find((m) => m.id === body.moduleId)?.name ?? null,
+      isVisible: false,
+      isOpen: false,
+      attemptCount: 0,
+      submittedCount: 0,
+      status: 'hidden',
+      locked: false,
+      approvedCount: 0,
+      releasedCount: 0,
+      canSendToBank: false,
+      assistantMode: 'feedback',
+      questions: [],
+      createdAt: NOW,
+      updatedAt: NOW,
+      ...body,
+    });
+    world.exams.push(exam);
+    return exam;
+  });
+  api.get('/api/exams/:id', ({ params }) => findExam(params[0]) ?? notFound('Exam'));
+  api.post('/api/exams/:id/visibility', ({ params, body }) => {
+    const exam = findExam(params[0]);
+    if (!exam) return notFound('Exam');
+    exam.isVisible = body.isVisible;
+    return exam;
+  });
+  api.post('/api/exams/:id/open', ({ params, body }) => {
+    const exam = findExam(params[0]);
+    if (!exam) return notFound('Exam');
+    exam.isOpen = body.isOpen;
+    return exam;
+  });
+  api.post('/api/exams/:id/questions', ({ params, body }) => {
+    const exam = findExam(params[0]);
+    if (!exam) return notFound('Exam');
+    const question = { id: world.nextId++, position: exam.questions.length + 1, sourceQuizId: null, bankMatch: null, sentToBankQuizId: null, sentToBankAt: null, ...body };
+    exam.questions.push(question);
+    recount(exam);
+    return question;
+  });
+  api.get('/api/exams/:id/attempts', []);
+  api.get('/api/exams/pins', []);
   api.get('/api/course-events', ({ query }) => world.events.filter((e) => e.courseId === Number(query.courseId)));
   api.get('/api/grading-jobs', []);
   api.get('/api/quiz-upload-jobs', []);

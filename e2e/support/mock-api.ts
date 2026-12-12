@@ -171,3 +171,10 @@ export class MockApi {
     return [...seen].sort().join('\n');
   }
 }
+
+/** Reads one text field out of a recorded multipart body (the mock keeps it as raw text). */
+export function formField(body: unknown, name: string): string | undefined {
+  const match = new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(String(body));
+  return match?.[1];
+}
+
