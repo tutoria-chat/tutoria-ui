@@ -23,7 +23,7 @@ test.describe('setting up a discipline', () => {
 
   test('the discipline page shows its modules, students and the other tabs', async ({ page, as }) => {
     await as('manager');
-    await page.goto('/courses/14');
+    await page.goto('/courses/14?tab=modules');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Cálculo I');
 
     await expect(page.getByText('Limites').first()).toBeVisible();
@@ -33,7 +33,7 @@ test.describe('setting up a discipline', () => {
     await expect(page.getByText('ana.teste@e2e.test')).toBeVisible();
     await expect(page.getByText('E2E002')).toBeVisible();
 
-    for (const tab of ['professors', 'calendar', 'quiz-bank', 'assignments', 'grading', 'provas']) {
+    for (const tab of ['overview', 'professors', 'calendar', 'quiz-bank', 'assignments', 'grading', 'provas', 'settings']) {
       await page.goto(`/courses/14?tab=${tab}`);
       await expect(page.getByRole('heading', { level: 1 })).toContainText('Cálculo I');
       await page.waitForLoadState('networkidle');
@@ -67,9 +67,9 @@ test.describe('setting up a discipline', () => {
     api.post('/api/students/import', { jobId: 1, totalRows: 1, createdCount: 1, enrolledCount: 1, skippedCount: 0, errorCount: 0, errors: [] });
     await as('manager');
     await page.goto('/students');
-    await page.getByRole('button', { name: 'Adicionar estudante' }).click();
+    await page.getByRole('button', { name: 'Adicionar aluno' }).click();
 
-    const dialog = page.getByRole('dialog', { name: 'Adicionar estudante' });
+    const dialog = page.getByRole('dialog', { name: 'Adicionar aluno' });
     await pick(page, dialog.getByRole('combobox').first(), /Cálculo I/);
     await dialog.getByRole('textbox', { name: /^Nome/ }).fill('Diego');
     await dialog.getByRole('textbox', { name: 'Sobrenome' }).fill('Teste');

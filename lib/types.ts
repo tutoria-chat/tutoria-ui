@@ -43,6 +43,8 @@ export interface User {
   lastLoginAt?: string | null;
   themePreference?: string; // 'system' | 'light' | 'dark'
   languagePreference?: string; // 'pt-br' | 'en' | 'es'
+  /** Set while a manager or super admin uses "Entrar como" as this user. */
+  impersonator?: { id: number; name: string } | null;
 }
 
 export type UserRole = 'super_admin' | 'manager' | 'tutor' | 'platform_coordinator' | 'professor' | 'student';
@@ -236,6 +238,8 @@ export interface University {
   hasTutorChat?: boolean;
   /** Provas (graded exams) module switch — super_admin only. */
   hasExams?: boolean;
+  /** Professors may create their own disciplines (institution setting). */
+  allowProfessorCourseCreation?: boolean;
   dailyChatMessageLimit?: number;
   // Grading assistant mode (read-only here; changed via the grading-mode endpoint, super_admin).
   institutionType?: InstitutionType;
@@ -2452,4 +2456,98 @@ export interface GradePushTestResult {
   ok: boolean;
   status: number | null;
   error: string | null;
+}
+
+// --- Staff home and corrections inbox (Phase 0, api/staff) ------------------
+
+export type StaffDeadlineKind = 'assignment' | 'exam_opens' | 'exam_closes' | 'event';
+
+export interface StaffCourseSetup {
+  hasModules: boolean;
+  hasMaterial: boolean;
+  hasAssistantInstructions: boolean;
+  hasStudents: boolean;
+  /** An active access key exists, or another LMS is linked to the course by LTI. */
+  hasAccess: boolean;
+}
+
+export interface StaffHomeCourse {
+  id: number;
+  name: string;
+  code: string | null;
+  universityId: number;
+  universityName: string | null;
+  deactivatedAt: string | null;
+  modulesCount: number;
+  studentsCount: number;
+  filesCount: number;
+  activeKeysCount: number;
+  hasLtiLink: boolean;
+  hasAssistantInstructions: boolean;
+  pendingReviews: number;
+  nextDeadline: { kind: StaffDeadlineKind; title: string; at: string } | null;
+  setup: StaffCourseSetup;
+}
+
+export type CorrectionKind = 'exam_attempt' | 'appeal';
+
+export interface CorrectionItem {
+  kind: CorrectionKind;
+  examId: number;
+  examTitle: string;
+  courseId: number;
+  courseName: string;
+  attemptId: number | null;
+  appealId: number | null;
+  studentName: string;
+  matricula: string | null;
+  submittedAt: string | null;
+  reviewedCount: number | null;
+  questionCount: number | null;
+}
+
+export interface StaffUpcomingItem {
+  kind: StaffDeadlineKind;
+  title: string;
+  courseId: number;
+  courseName: string;
+  at: string;
+  examId?: number | null;
+  assignmentId?: number | null;
+}
+
+export interface StaffHome {
+  courses: StaffHomeCourse[];
+  pendingReviews: CorrectionItem[];
+  pendingReviewsTotal: number;
+  upcoming: StaffUpcomingItem[];
+}
+
+export interface CorrectionsPage {
+  items: CorrectionItem[];
+  total: number;
+  page: number;
+  size: number;
+  counts: { examAttempts: number; appeals: number };
+}
+
+// --- Identity: MFA and "Entrar como" -----------------------------------------
+
+export interface MfaStatus {
+  /** false when the server has no MFA encryption key configured yet. */
+  available: boolean;
+  enabled: boolean;
+  enabledAt: string | null;
+  backupCodesLeft: number;
+}
+
+export interface MfaSetup {
+  secret: string;
+  otpauthUri: string;
+}
+
+export interface ImpersonationStart {
+  accessToken: string;
+  expiresAt: string;
+  user?: unknown;
 }

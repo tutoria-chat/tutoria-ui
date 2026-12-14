@@ -21,6 +21,8 @@ export interface World {
   exams: any[];
   events: any[];
   quizzes: any[];
+  /** Items of the corrections inbox (exam attempts to review, appeals). */
+  corrections: any[];
   nextId: number;
 }
 
@@ -142,6 +144,10 @@ export function createWorld(): World {
     exams: [],
     events: [],
     quizzes: [],
+    corrections: [
+      { kind: 'exam_attempt', examId: 40, examTitle: 'Prova 1', courseId: 14, courseName: 'Cálculo I', attemptId: 401, appealId: null, studentName: 'Ana Teste', matricula: 'E2E001', submittedAt: '2026-11-30T13:00:00Z', reviewedCount: 1, questionCount: 3 },
+      { kind: 'appeal', examId: 40, examTitle: 'Prova 1', courseId: 14, courseName: 'Cálculo I', attemptId: 402, appealId: 7, studentName: 'Bruno Teste', matricula: 'E2E002', submittedAt: '2026-11-30T15:00:00Z', reviewedCount: null, questionCount: null },
+    ],
     nextId: 1000,
   };
 }
@@ -198,6 +204,37 @@ function moduleDetail(world: World, id: number) {
   };
 }
 
+/** What GET api/staff/home answers for this user (same rules as the API: professors see their courses). */
+export function staffHomeFor(world: World, user: TestUser) {
+  const isProfessor = user.role === 'professor' && !(user.permissions || []).includes('staff:create');
+  const mine = isProfessor
+    ? world.courses.filter((c) => world.professors.some((p) => p.userId === user.id && (p.professorCourseIds || []).includes(c.id)) || c.id === 14)
+    : world.courses;
+  const courses = mine.map((c) => {
+    const mods = world.modules.filter((m) => m.courseId === c.id);
+    const files = world.files.filter((f) => mods.some((m) => m.id === f.moduleId));
+    const keys = world.tokens.filter((t) => mods.some((m) => m.id === t.moduleId) && t.isActive);
+    const students = world.students.filter((s) => s.enrolledCourses.some((e: any) => e.courseId === c.id));
+    const pending = world.corrections.filter((x) => x.courseId === c.id).length;
+    const instructions = mods.some((m) => (m.systemPrompt || '').trim().length > 0);
+    return {
+      id: c.id, name: c.name, code: c.code, universityId: c.universityId, universityName: 'Uniteste', deactivatedAt: c.deactivatedAt ?? null,
+      modulesCount: mods.length, studentsCount: students.length, filesCount: files.length, activeKeysCount: keys.length,
+      hasLtiLink: false, hasAssistantInstructions: instructions, pendingReviews: pending,
+      nextDeadline: c.id === 14 ? { kind: 'assignment', title: 'Lista 1', at: '2026-12-20T23:59:00Z' } : null,
+      setup: { hasModules: mods.length > 0, hasMaterial: files.length > 0, hasAssistantInstructions: instructions, hasStudents: students.length > 0, hasAccess: keys.length > 0 },
+    };
+  });
+  const ids = new Set(courses.map((c) => c.id));
+  const pendingReviews = world.corrections.filter((x) => ids.has(x.courseId));
+  return {
+    courses,
+    pendingReviews: pendingReviews.slice(0, 10),
+    pendingReviewsTotal: pendingReviews.length,
+    upcoming: [{ kind: 'assignment', title: 'Lista 1', courseId: 14, courseName: 'Cálculo I', at: '2026-12-20T23:59:00Z', assignmentId: 1 }],
+  };
+}
+
 const notFound = (what: string) => ({ status: 404, json: { message: `${what} not found` } });
 
 /** Registers the endpoints the dashboard needs to render its main pages. */
@@ -207,6 +244,23 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   api.post('/api/auth/refresh', { accessToken: 'refreshed', refreshToken: 'e2e-refresh' });
   api.get('/api/subscriptions/limits', () => limitsFor(world));
   api.get('/api/subscriptions/current', () => ({ id: 1, universityId: UNIVERSITY_ID, planId: 3, planName: 'Business', planSlug: 'business', status: 'active', createdAt: NOW }));
+
+  // ---- identity: MFA status (off by default)
+  api.get('/api/auth/mfa/status', { available: true, enabled: false, enabledAt: null, backupCodesLeft: 0 });
+
+  // ---- staff home and corrections inbox
+  api.get('/api/staff/home', () => staffHomeFor(world, user));
+  api.get('/api/staff/corrections', ({ query }) => {
+    const home = staffHomeFor(world, user);
+    const ids = new Set(home.courses.map((c) => c.id));
+    let items = world.corrections.filter((x) => ids.has(x.courseId));
+    const counts = { examAttempts: items.filter((x) => x.kind === 'exam_attempt').length, appeals: items.filter((x) => x.kind === 'appeal').length };
+    if (query.courseId) items = items.filter((x) => x.courseId === Number(query.courseId));
+    if (query.kind) items = items.filter((x) => x.kind === query.kind);
+    const page = Number(query.page || 1);
+    const size = Number(query.size || 25);
+    return { items: items.slice((page - 1) * size, page * size), total: items.length, page, size, counts };
+  });
 
   // ---- dashboard and analytics
   api.get('/api/analytics/dashboard/unified', {
@@ -226,7 +280,12 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   api.get('/api/universities', ({ query }) => paginate([world.university], query));
   api.get('/api/universities/:id/majors', () => world.university.majors);
   api.get('/api/universities/:id/grade-push', { universityId: UNIVERSITY_ID, url: null, enabled: false, hasSecret: false, secretHint: null });
+  api.put('/api/universities/:id/settings/course-creation', ({ body }) => {
+    world.university.allowProfessorCourseCreation = !!body.allow;
+    return { status: 204, text: '' };
+  });
   api.get('/api/universities/:id/api-keys', []);
+  api.get('/api/universities/:id/api-keys/setup-info', { universityId: UNIVERSITY_ID, universityName: 'Uniteste', enabled: true });
 
   // ---- courses
   api.get('/api/courses/', ({ query }) => paginate(world.courses, query));

@@ -419,7 +419,8 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
           </FormField>
 
           {/* Optional Professor Selection — create mode only, shown when university is set */}
-          {isCreateMode && formData.universityId && (
+          {/* Professors creating their own discipline are assigned by the API; picking others needs staff access. */}
+          {isCreateMode && formData.universityId && (user?.role === 'super_admin' || user?.permissions?.includes('staff:read')) && (
             <FormField>
               <FormItem>
                 <FormLabel htmlFor="professors">

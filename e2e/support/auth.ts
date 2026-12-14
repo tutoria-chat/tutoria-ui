@@ -108,6 +108,10 @@ export async function signInAs(page: Page, user: TestUser): Promise<void> {
   const token = fakeJwt(user);
   await page.addInitScript(
     ({ user, token }) => {
+      // Only once per tab: later navigations keep whatever session the app stored
+      // (sign-out, "Entrar como" and switching back must survive a reload).
+      if (window.sessionStorage.getItem('e2e_signed_in')) return;
+      window.sessionStorage.setItem('e2e_signed_in', '1');
       window.localStorage.setItem('tutoria_user', JSON.stringify(user));
       window.localStorage.setItem('tutoria_token', token);
       window.localStorage.setItem('tutoria_refresh_token', 'e2e-refresh');

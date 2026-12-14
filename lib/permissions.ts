@@ -270,6 +270,8 @@ export function canAccessPage(
       '/students': ['students:read'],
       '/files': ['files:read'],
       '/tokens': ['tokens:read'],
+      '/integrations': ['tokens:read'],
+      '/people': ['students:read', 'staff:read'],
       '/models': ['universities:read'],
       '/admin/plans': ['universities:read'],
       '/admin/subscriptions': ['universities:read'],
@@ -280,6 +282,9 @@ export function canAccessPage(
     // Professors get the analytics page without analytics:read — the API limits
     // every panel to the courses they're assigned to.
     if (pagePath === '/analytics' && user.role === 'professor') return true;
+
+    // Professors may create disciplines when their institution allows it; the page checks that setting.
+    if (pagePath === '/courses/create' && user.role === 'professor') return true;
 
     const requiredPerms = pagePermissions[pagePath];
     if (!requiredPerms) return true; // No specific requirements
@@ -302,6 +307,8 @@ export function canAccessPage(
     '/students': (u) => ['super_admin', 'manager', 'tutor', 'platform_coordinator', 'professor'].includes(u.role),
     '/files': (u) => ['super_admin', 'manager', 'tutor', 'platform_coordinator', 'professor'].includes(u.role),
     '/tokens': (u) => ['super_admin', 'manager', 'tutor', 'platform_coordinator', 'professor'].includes(u.role),
+    '/integrations': (u) => ['super_admin', 'manager', 'tutor', 'platform_coordinator', 'professor'].includes(u.role),
+    '/people': (u) => ['super_admin', 'manager', 'tutor', 'platform_coordinator', 'professor'].includes(u.role),
     '/models': (u) => u.role === 'super_admin',
     '/admin/plans': (u) => u.role === 'super_admin',
     '/admin/subscriptions': (u) => u.role === 'super_admin',

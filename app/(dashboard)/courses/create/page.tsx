@@ -5,7 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
 import { CourseForm } from '@/components/forms/course-form';
-import { AdminProfessorOnly } from '@/components/auth/role-guard';
+import Link from 'next/link';
+import { Lock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useCanCreateCourse } from '@/lib/hooks/use-institution';
+import { invalidateStaffHome } from '@/lib/hooks/use-staff-home';
 import { useAuth } from '@/components/auth/auth-provider';
 import { apiClient } from '@/lib/api';
 import type { CourseCreate, CourseUpdate, BreadcrumbItem } from '@/lib/types';
@@ -17,6 +23,8 @@ export default function CreateCoursePage() {
   const [isLoading, setIsLoading] = useState(false);
   const t = useTranslations('courses.create');
   const tCommon = useTranslations('common');
+  const tWorkspace = useTranslations('courseWorkspace');
+  const { canCreate, loading: checkingPermission } = useCanCreateCourse();
 
   const universityIdParam = searchParams.get('universityId');
   const initialUniversityId = universityIdParam ? Number(universityIdParam) : undefined;
@@ -57,6 +65,7 @@ export default function CreateCoursePage() {
         );
       }
 
+      invalidateStaffHome();
       router.push(`/courses/${newCourse.id}`);
     } catch (error) {
       console.error('Failed to create course:', error);
@@ -66,8 +75,31 @@ export default function CreateCoursePage() {
     }
   };
 
+  if (checkingPermission) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <LoadingSpinner size="xl" className="text-primary" />
+      </div>
+    );
+  }
+
+  if (!canCreate) {
+    return (
+      <Card className="mx-auto mt-10 max-w-lg border-dashed">
+        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+          <Lock className="h-6 w-6 text-muted-foreground" />
+          <h1 className="text-lg font-semibold">{tWorkspace('createNotAllowed.title')}</h1>
+          <p className="text-sm text-muted-foreground">{tWorkspace('createNotAllowed.description')}</p>
+          <Button variant="outline" asChild>
+            <Link href="/courses">{tWorkspace('createNotAllowed.back')}</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
-    <AdminProfessorOnly>
+    <>
       <div className="space-y-6">
         <PageHeader
           title={t('title')}
@@ -85,6 +117,6 @@ export default function CreateCoursePage() {
           />
         </div>
       </div>
-    </AdminProfessorOnly>
+    </>
   );
 }

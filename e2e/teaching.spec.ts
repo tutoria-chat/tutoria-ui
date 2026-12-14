@@ -73,14 +73,14 @@ test.describe('tasks', () => {
   test('a professor creates a task due next year and publishes it', async ({ page, as, api }) => {
     await as('professor');
     await page.goto('/courses/14?tab=assignments');
-    await page.getByRole('button', { name: 'Nova Atividade' }).click();
+    await page.getByRole('button', { name: 'Nova Tarefa' }).click();
 
-    const dialog = page.getByRole('dialog', { name: 'Nova Atividade' });
-    await dialog.getByPlaceholder('Título da atividade').fill('Lista 1 de derivadas');
-    await dialog.getByPlaceholder('Descreva os requisitos da atividade...').fill('Resolva os exercícios 1 a 10.');
+    const dialog = page.getByRole('dialog', { name: 'Nova Tarefa' });
+    await dialog.getByPlaceholder('Título da tarefa').fill('Lista 1 de derivadas');
+    await dialog.getByPlaceholder('Descreva os requisitos da tarefa...').fill('Resolva os exercícios 1 a 10.');
     const year = await pickDayNextYear(page, dialog.getByRole('button', { name: 'Escolha data e hora' }));
     await dialog.locator('input[type=file]').first().setInputFiles(PDF);
-    await dialog.getByRole('button', { name: 'Criar Atividade' }).click();
+    await dialog.getByRole('button', { name: 'Criar Tarefa' }).click();
 
     await expect.poll(() => api.callsTo('POST', '/api/assignments').length).toBe(1);
     const body = api.callsTo('POST', '/api/assignments')[0].body;

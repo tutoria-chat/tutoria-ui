@@ -10,12 +10,13 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { useAuth } from '@/components/auth/auth-provider';
 import { apiClient } from '@/lib/api';
 import { toast } from 'sonner';
-import { Settings, Sun, Globe, User, Lock, ExternalLink } from 'lucide-react';
+import { Settings, Sun, Globe, User, Lock, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Separator } from '@/components/ui/separator';
 import { useTranslations } from 'next-intl';
 import { useLanguage } from '@/components/providers/language-provider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MfaSettings } from '@/components/auth/mfa-settings';
 import type { Locale } from '@/i18n/config';
 
 interface UserSettingsModalProps {
@@ -175,7 +176,7 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
         </DialogHeader>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="profile" className="flex items-center gap-2">
               <User className="h-4 w-4" />
               {t('profileSection')}
@@ -183,6 +184,10 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
             <TabsTrigger value="preferences" className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
               {t('preferencesSection')}
+            </TabsTrigger>
+            <TabsTrigger value="security" className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4" />
+              {t('securitySection')}
             </TabsTrigger>
           </TabsList>
 
@@ -380,6 +385,14 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
                 {loading ? t('saving') : t('save')}
               </Button>
             </div>
+          </TabsContent>
+
+          <TabsContent value="security" className="mt-4 space-y-4">
+            <div className="space-y-1">
+              <h3 className="font-semibold">{t('securityTitle')}</h3>
+              <p className="text-sm text-muted-foreground">{t('securityDescription')}</p>
+            </div>
+            <MfaSettings />
           </TabsContent>
         </Tabs>
       </DialogContent>

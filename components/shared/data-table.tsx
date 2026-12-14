@@ -222,7 +222,8 @@ export function DataTable<T>({
                     hoveredRow === index && "bg-muted/50",
                     rowClassName?.(item, index)
                   )}
-                  role={onRowClick ? 'button' : undefined}
+                  // No role="button" on the row: it would hide the table semantics from screen
+                  // readers and nest the row's own buttons inside another button.
                   tabIndex={onRowClick ? 0 : undefined}
                   onMouseEnter={() => setHoveredRow(index)}
                   onMouseLeave={() => setHoveredRow(null)}

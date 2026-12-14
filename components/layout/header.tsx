@@ -92,7 +92,6 @@ export function Header({ onMenuToggle, isSidebarOpen = false }: HeaderProps) {
               variant="ghost"
               className="flex items-center space-x-2 px-2"
               onClick={() => setShowUserMenu(!showUserMenu)}
-              aria-label={`${user.firstName} ${user.lastName} — ${t('userMenu')}`}
               aria-haspopup="menu"
               aria-expanded={showUserMenu}
             >
@@ -107,6 +106,7 @@ export function Header({ onMenuToggle, isSidebarOpen = false }: HeaderProps) {
                   {getUserRoleDisplayName(user.role)}
                 </div>
               </div>
+              <span className="sr-only">{`${user.firstName} ${user.lastName}`.trim()} — {t('userMenu')}</span>
             </Button>
 
             {/* User menu dropdown */}

@@ -26,6 +26,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Assert what the dashboard sends to the API (`api.callsTo(...)`), not only what it shows. Those request contracts are what must survive UI redesigns.
 - When navigation or labels change on purpose, change the expectations in the same commit.
 
+## Staff information architecture (Phase 0 redesign)
+
+Navigation follows the person's job, not the feature list (plan: `tutoria-guides/planos/ava/TUTORIA_AVA_ENGINEERING_PLAN.md` section 11).
+- Sidebar (`components/layout/sidebar.tsx`, `buildNavSections`): Início · Ensino (Disciplinas with the user's courses listed under it, Correções with a pending count, Alunos for non-admins, Meu assistente) · Instituição (Pessoas, Integrações, Relatórios, Instituição, Assinatura, Auditoria) · Recursos · Plataforma (super admins). Change the sidebar tests in `e2e/navigation.spec.ts` in the same commit.
+- `/dashboard` is "what needs me today" for staff (`GET api/staff/home`, cached by `lib/hooks/use-staff-home.ts` and shared with the sidebar and the course overview; falls back to the course list when the endpoint is missing). Super admins keep `components/dashboard/classic-home.tsx`. Never show AI cost outside super-admin views.
+- Course workspace `/courses/[id]`: areas Visão geral (setup checklist, `components/courses/course-overview.tsx`) · Conteúdo · Atividades (Tarefas, Provas, Banco de Questões, Correção assistida) · Pessoas · Agenda · Configurações. `?tab=` keeps the leaf tab names (`modules`, `students`, `assignments`, `provas`, …) so old links work; `&exam=<id>` opens one exam. Features outside the plan show a locked card, never disappear.
+- Hubs: `/integrations?section=overview|moodle|lti|keys|grades` and `/people?section=students|team` render the former pages from `components/integrations/*` and `components/people/*` inside `EmbeddedPage` (their PageHeader becomes an h2). `/tokens`, `/ava` (keeps `?tab=grading`, the Moodle plugin links to it) and `/professors` redirect there.
+- `/corrections` is the single inbox (`GET api/staff/corrections`); items open the Provas review window.
+- Identity: login handles `{ mfaRequired, mfaToken }` and posts the code to the app route `/api/auth/mfa/verify`; account settings → Segurança turns MFA on (QR via `qrcode`). "Entrar como" (`ImpersonateButton` in Pessoas → Equipe) keeps the real session in localStorage `tutoria_impersonation_origin` and shows `ImpersonationBanner` until "Voltar para minha conta".
+- Naming: "Alunos" (never "Estudantes") and "Tarefas" for assignments in pt-BR; keep the three locales in step.
+- `e2e/accessibility.spec.ts` runs axe (WCAG 2.2 AA tags) on the main pages and fails on serious/critical issues.
+
 ## Architecture Overview
 
 This is a Next.js 15 application with App Router using TypeScript and Tailwind CSS. The project follows modern React patterns with shadcn/ui components.

@@ -31,6 +31,7 @@ import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/shared/data-table';
 import { Loading } from '@/components/ui/loading-spinner';
 import { AdminOnly, ProfessorOnly, SuperAdminOnly } from '@/components/auth/role-guard';
+import { CourseCreationSetting } from '@/components/universities/course-creation-setting';
 import { useAuth } from '@/components/auth/auth-provider';
 import { useFetch } from '@/lib/hooks';
 import { formatDateShort } from '@/lib/utils';
@@ -613,6 +614,14 @@ export default function UniversityDetailsPage() {
           </Card>
         </AdminOnly>
       </div>
+
+      {/* Who may create disciplines */}
+      <AdminOnly>
+        <CourseCreationSetting
+          universityId={Number(universityId)}
+          initial={!!(university as { allowProfessorCourseCreation?: boolean } | null)?.allowProfessorCourseCreation}
+        />
+      </AdminOnly>
 
       {/* Majors (degree programs / graduações) */}
       <AdminOnly>

@@ -45,7 +45,7 @@ export default function CreateAdminProfessorPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: tCommon('breadcrumbs.professors'), href: '/professors' },
+    { label: tCommon('breadcrumbs.professors'), href: '/people?section=team' },
     { label: t('breadcrumbCreate'), isCurrentPage: true }
   ];
 
@@ -212,7 +212,7 @@ export default function CreateAdminProfessorPage() {
           </Card>
 
           <div className="flex space-x-4">
-            <Button onClick={() => router.push('/professors')} variant="outline">
+            <Button onClick={() => router.push('/people?section=team')} variant="outline">
               {t('backToList')}
             </Button>
             <Button onClick={() => {
@@ -393,7 +393,7 @@ export default function CreateAdminProfessorPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => router.push('/professors')}
+              onClick={() => router.push('/people?section=team')}
               disabled={loading}
             >
               {t('cancel')}

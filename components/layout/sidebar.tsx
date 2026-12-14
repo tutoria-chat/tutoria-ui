@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -9,44 +9,34 @@ import {
   Home,
   Building2,
   BookOpen,
-  FileText,
   Users,
   GraduationCap,
-  Key,
-  Upload,
   BarChart3,
-  Settings,
   Shield,
-  ChevronRight,
   ChevronDown,
-  Folder,
-  List,
+  ChevronRight,
+  ClipboardCheck,
   ClipboardList,
   Bot,
   CreditCard,
   Receipt,
   Library,
+  LifeBuoy,
   CalendarRange,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
-  School,
-  Sparkles
+  Sparkles,
+  UserCog,
+  Settings2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { useAuth } from '@/components/auth/auth-provider';
-import { RoleGuard, SuperAdminOnly, AdminOnly, ProfessorOnly } from '@/components/auth/role-guard';
-import type { NavigationItem, UserRole } from '@/lib/types';
+import type { User } from '@/lib/types';
 import { FEATURE_FLAGS } from '@/lib/constants';
-import { useNavigationContext } from '@/lib/hooks/use-navigation-context';
+import { useStaffHome } from '@/lib/hooks/use-staff-home';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -55,16 +45,132 @@ interface SidebarProps {
   onToggleCollapse?: () => void;
 }
 
+interface NavItem {
+  key: string;
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: number;
+  /** Extra paths that also mark this item active (old routes that now live inside it). */
+  alsoActive?: string[];
+}
+
+interface NavSection {
+  key: string;
+  title?: string;
+  items: NavItem[];
+}
+
+const MAX_SIDEBAR_COURSES = 8;
+const COURSES_OPEN_KEY = 'tutoria_sidebar_courses_open';
+
+function has(user: User, code: string) {
+  return user.permissions?.includes(code) ?? false;
+}
+
+/** Staff who run the institution (not only their own courses). */
+export function isInstitutionAdmin(user: User | null | undefined): boolean {
+  if (!user) return false;
+  if (user.role === 'manager' || user.role === 'platform_coordinator' || user.role === 'tutor') return true;
+  return user.role === 'professor' && has(user, 'staff:create');
+}
+
+/**
+ * Navigation follows the person's job, not the feature list (plan section 11):
+ * teaching first (my disciplines, corrections, students), then the institution
+ * (people, integrations, reports, settings), then resources, and the platform
+ * section for super admins.
+ */
+export function buildNavSections(user: User, t: (key: string, values?: Record<string, string | number>) => string, pendingReviews: number): NavSection[] {
+  const superAdmin = user.role === 'super_admin';
+  const admin = isInstitutionAdmin(user);
+  const sections: NavSection[] = [];
+
+  sections.push({ key: 'home', items: [{ key: 'home', label: t('home'), href: '/dashboard', icon: Home }] });
+
+  if (!superAdmin) {
+    const teaching: NavItem[] = [];
+    if (has(user, 'courses:read')) {
+      teaching.push({
+        key: 'courses',
+        label: admin ? t('courses') : t('myCourses'),
+        href: '/courses',
+        icon: BookOpen,
+        alsoActive: ['/courses/', '/modules'],
+      });
+    }
+    teaching.push({ key: 'corrections', label: t('corrections'), href: '/corrections', icon: ClipboardCheck, badge: pendingReviews });
+    if (!admin && has(user, 'students:read')) {
+      teaching.push({ key: 'students', label: t('students'), href: '/students', icon: GraduationCap });
+    }
+    if (has(user, 'students:read')) {
+      teaching.push({ key: 'assistant', label: t('myAgent'), href: '/professor-agent', icon: Sparkles });
+    }
+    sections.push({ key: 'teaching', title: t('sections.teaching'), items: teaching });
+
+    const institution: NavItem[] = [];
+    if (has(user, 'staff:read')) {
+      institution.push({ key: 'people', label: t('people'), href: '/people', icon: Users, alsoActive: ['/professors', '/students'] });
+    }
+    if (has(user, 'tokens:read')) {
+      institution.push({ key: 'integrations', label: t('integrations'), href: '/integrations', icon: Plug, alsoActive: ['/tokens', '/ava'] });
+    }
+    if (has(user, 'analytics:read') || user.role === 'professor') {
+      institution.push({ key: 'reports', label: t('reports'), href: '/analytics', icon: BarChart3 });
+    }
+    if (admin && user.universityId) {
+      institution.push({ key: 'institution', label: t('institutionSettings'), href: `/universities/${user.universityId}`, icon: Settings2 });
+    }
+    if (has(user, 'subscription:manage')) {
+      institution.push({ key: 'subscription', label: t('subscription'), href: '/subscription', icon: CreditCard });
+    }
+    if (admin && has(user, 'analytics:read')) {
+      institution.push({ key: 'audit', label: t('auditLogs'), href: '/audit-logs', icon: ClipboardList });
+    }
+    if (institution.length) sections.push({ key: 'institution', title: t('sections.institution'), items: institution });
+  }
+
+  if (superAdmin) {
+    sections.push({
+      key: 'platform',
+      title: t('sections.platform'),
+      items: [
+        { key: 'universities', label: t('universities'), href: '/universities', icon: Building2, alsoActive: ['/courses', '/modules'] },
+        { key: 'users', label: t('users'), href: '/users', icon: UserCog },
+        { key: 'reports', label: t('reports'), href: '/analytics', icon: BarChart3 },
+        { key: 'models', label: t('aiModels'), href: '/models', icon: Bot },
+        { key: 'plans', label: t('plans'), href: '/admin/plans', icon: Receipt },
+        { key: 'subscriptions', label: t('subscriptions'), href: '/admin/subscriptions', icon: CreditCard },
+        { key: 'permissions', label: t('permissions'), href: '/admin/permissions', icon: Shield },
+        { key: 'audit', label: t('auditLogs'), href: '/audit-logs', icon: ClipboardList },
+        { key: 'superAdmins', label: t('superAdmins'), href: '/admin/super-admins', icon: Shield },
+        { key: 'semesters', label: t('semesters'), href: '/semesters', icon: CalendarRange },
+      ],
+    });
+  }
+
+  const resources: NavItem[] = [];
+  if (superAdmin || has(user, 'courses:read')) {
+    resources.push({ key: 'enem', label: t('enemBank'), href: '/enem', icon: Library });
+  }
+  if (FEATURE_FLAGS.TUTORIALS_ENABLED && has(user, 'courses:read')) {
+    resources.push({ key: 'tutorials', label: t('tutorials'), href: '/tutorials', icon: BookOpen });
+  }
+  resources.push({ key: 'help', label: t('help'), href: '/user-guide', icon: LifeBuoy });
+  sections.push({ key: 'resources', title: t('sections.resources'), items: resources });
+
+  return sections;
+}
+
 export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
   const t = useTranslations('sidebar');
   const tCommon = useTranslations('common');
-  const navContext = useNavigationContext();
-  const [isUniversityExpanded, setIsUniversityExpanded] = useState(true);
+  const home = useStaffHome();
+  const [coursesOpen, setCoursesOpen] = useState(true);
 
-  // Track whether we're on a desktop-sized screen (lg: = 1024px)
-  // Collapse mode should ONLY apply on desktop — never on mobile
+  // Collapse mode only applies on desktop (lg = 1024px); mobile always shows the full menu.
   const [isLgScreen, setIsLgScreen] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -73,504 +179,196 @@ export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleC
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
   }, []);
-
-  // On mobile, always show expanded sidebar regardless of localStorage
+  useEffect(() => {
+    setCoursesOpen(localStorage.getItem(COURSES_OPEN_KEY) !== 'false');
+  }, []);
   const collapsed = isCollapsed && isLgScreen;
 
   if (!user) return null;
 
-  // Check if we're inside a university context
-  const hasUniversityContext = !!navContext.university;
+  const pending = home.data?.pendingReviewsTotal ?? 0;
+  const sections = buildNavSections(user, (key, values) => t(key as Parameters<typeof t>[0], values), pending);
+  const myCourses = (home.data?.courses ?? []).filter((c) => !c.deactivatedAt);
+  const visibleCourses = myCourses.slice(0, MAX_SIDEBAR_COURSES);
 
-  const navigationItems: NavigationItem[] = [
-    {
-      label: t('dashboard'),
-      href: '/dashboard',
-      icon: Home,
-    },
-    {
-      // The widget (professor agent + test mode) embedded in the dashboard.
-      label: t('myAgent'),
-      href: '/professor-agent',
-      icon: Sparkles,
-      requiredPermission: 'students:read',
-    },
-    ...(FEATURE_FLAGS.TUTORIALS_ENABLED ? [{
-      label: t('tutorials'),
-      href: '/tutorials',
-      icon: BookOpen,
-      requiredPermission: 'courses:read',
-    }] : []),
-    {
-      label: t('userGuide'),
-      href: '/user-guide',
-      icon: Library,
-    },
-    {
-      label: t('universities'),
-      href: '/universities',
-      icon: Building2,
-      requiredPermission: 'universities:read',
-    },
-    {
-      label: t('moduleTokens'),
-      href: '/tokens',
-      icon: Key,
-      requiredPermission: 'tokens:read',
-    },
-    {
-      label: t('integrations'),
-      href: '/integrations',
-      icon: Plug,
-      requiredPermission: 'tokens:read',
-    },
-    {
-      label: t('avaConfig'),
-      href: '/ava',
-      icon: School,
-      requiredPermission: 'tokens:read',
-    },
-    {
-      label: t('students'),
-      href: '/students',
-      icon: GraduationCap,
-      requiredPermission: 'students:read',
-    },
-    // Professors: analytics of their own courses (admins get it in the admin section).
-    ...(user.role === 'professor' && !(user.permissions?.includes('staff:create') ?? false) ? [{
-      label: t('analytics'),
-      href: '/analytics',
-      icon: BarChart3,
-      roles: ['professor'] as UserRole[],
-    }] : []),
-    {
-      label: t('enemBank'),
-      href: '/enem',
-      icon: Library,
-      requiredPermission: 'courses:read',
-    },
-    {
-      label: t('subscription'),
-      href: '/subscription',
-      icon: CreditCard,
-      requiredPermission: 'subscription:manage',
-    },
-  ];
+  const isActive = (item: NavItem) => {
+    if (item.href === '/dashboard') return pathname === '/dashboard';
+    if (pathname === item.href || pathname.startsWith(item.href + '/')) return true;
+    return (item.alsoActive ?? []).some((p) => pathname.startsWith(p));
+  };
+  // A more specific item wins (e.g. "Alunos" over "Pessoas" when both could match).
+  const activeKey = (() => {
+    const all = sections.flatMap((s) => s.items);
+    const exact = all.find((i) => i.href !== '/dashboard' && (pathname === i.href || pathname.startsWith(i.href + '/')));
+    if (exact) return exact.key;
+    if (pathname === '/dashboard') return 'home';
+    return all.find(isActive)?.key;
+  })();
 
-  const adminItems: NavigationItem[] = [
-    {
-      label: t('analytics'),
-      href: '/analytics',
-      icon: BarChart3,
-      requiredPermission: 'analytics:read',
-    },
-    {
-      label: t('aiModels'),
-      href: '/models',
-      icon: Bot,
-      requiredPermission: 'universities:read',
-    },
-    {
-      label: t('semesters'),
-      href: '/semesters',
-      icon: CalendarRange,
-      requiredPermission: 'universities:read',
-    },
-    {
-      label: t('plans'),
-      href: '/admin/plans',
-      icon: Receipt,
-      requiredPermission: 'universities:read',
-    },
-    {
-      label: t('subscriptions'),
-      href: '/admin/subscriptions',
-      icon: CreditCard,
-      requiredPermission: 'universities:read',
-    },
-    {
-      label: t('permissions'),
-      href: '/admin/permissions',
-      icon: Shield,
-      requiredPermission: 'universities:read',
-    },
-    {
-      label: t('auditLogs'),
-      href: '/audit-logs',
-      icon: ClipboardList,
-      requiredPermission: 'analytics:read',
-    },
-    {
-      label: t('users'),
-      href: '/users',
-      icon: Users,
-      requiredPermission: 'staff:read',
-    },
-    {
-      label: t('superAdmins'),
-      href: '/admin/super-admins',
-      icon: Shield,
-      requiredPermission: 'universities:read',
-    },
-  ];
+  const handleItemClick = () => onClose?.();
 
-  const isActive = (href: string) => {
-    if (href === '/dashboard') {
-      return pathname === '/dashboard';
-    }
-    return pathname.startsWith(href);
+  const toggleCourses = () => {
+    setCoursesOpen((prev) => {
+      localStorage.setItem(COURSES_OPEN_KEY, String(!prev));
+      return !prev;
+    });
   };
 
-  const shouldShowItem = (item: NavigationItem) => {
-    if (user.role === 'super_admin') return item.href !== '/subscription';
-    if (item.requiredPermission) {
-      return user.permissions?.includes(item.requiredPermission) ?? false;
-    }
-    if (!item.roles || item.roles.length === 0) return true;
-    return item.roles.includes(user.role);
-  };
-
-  const handleItemClick = () => {
-    if (onClose) {
-      onClose();
-    }
-  };
-
-
-  const hasAdminAccess = user.role === 'super_admin' || (user.permissions?.includes('staff:create') ?? false);
-
-  // Render a navigation item (handles both expanded and collapsed states)
-  const renderNavItem = (item: NavigationItem) => {
-    const active = isActive(item.href);
-    const button = (
-      <Button
-        variant={active ? "secondary" : "ghost"}
+  const renderItem = (item: NavItem) => {
+    const active = activeKey === item.key;
+    const Icon = item.icon;
+    const showCourses = item.key === 'courses' && !collapsed && visibleCourses.length > 0;
+    const link = (
+      <Link
+        href={item.href}
+        onClick={handleItemClick}
+        aria-current={active ? 'page' : undefined}
         className={cn(
-          "w-full transition-all duration-200 text-base h-11",
-          collapsed
-            ? "justify-center px-0"
-            : "justify-start hover:translate-x-1",
-          active && "bg-primary/10 shadow-sm font-semibold rounded-lg",
-          !active && "rounded-lg"
+          'group flex h-10 items-center rounded-lg text-[15px] transition-colors outline-none',
+          'focus-visible:ring-2 focus-visible:ring-ring',
+          collapsed ? 'justify-center px-0' : 'gap-3 px-3',
+          active
+            ? 'bg-primary/10 font-semibold text-primary'
+            : 'text-foreground/80 hover:bg-accent hover:text-foreground',
         )}
       >
-        {item.icon && (
-          <item.icon
-            className={cn(
-              collapsed ? "h-5 w-5" : "mr-3 h-5 w-5",
-              active && "text-primary"
-            )}
-          />
+        <span className="relative shrink-0">
+          <Icon className={cn('h-[18px] w-[18px]', active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')} />
+          {collapsed && !!item.badge && (
+            <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-sidebar" />
+          )}
+        </span>
+        {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+        {!collapsed && !!item.badge && (
+          <span
+            className="ml-auto min-w-6 rounded-full bg-primary px-1.5 py-0.5 text-center text-xs font-semibold leading-4 text-primary-foreground"
+            aria-label={t('pendingCount', { count: item.badge })}
+          >
+            {item.badge > 99 ? '99+' : item.badge}
+          </span>
         )}
-        {!collapsed && (
-          <>
-            <span className={cn(active && "text-primary")}>{item.label}</span>
-            {active && (
-              <ChevronRight className="ml-auto h-5 w-5 text-primary" />
-            )}
-          </>
-        )}
-      </Button>
+      </Link>
     );
 
-    if (collapsed) {
-      return (
-        <Tooltip key={item.href}>
-          <TooltipTrigger asChild>
-            <Link href={item.href} onClick={handleItemClick} className="block">
-              {button}
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent side="right">
-            {item.label}
-          </TooltipContent>
-        </Tooltip>
-      );
-    }
-
     return (
-      <Link key={item.href} href={item.href} onClick={handleItemClick} className="block">
-        {button}
-      </Link>
+      <li key={item.key}>
+        {collapsed ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{link}</TooltipTrigger>
+            <TooltipContent side="right">
+              {item.label}
+              {!!item.badge && ` (${item.badge})`}
+            </TooltipContent>
+          </Tooltip>
+        ) : showCourses ? (
+          <div className="flex items-center">
+            <div className="min-w-0 flex-1">{link}</div>
+            <button
+              type="button"
+              onClick={toggleCourses}
+              aria-expanded={coursesOpen}
+              aria-label={coursesOpen ? t('hideCourses') : t('showCourses')}
+              className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {coursesOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            </button>
+          </div>
+        ) : (
+          link
+        )}
+
+        {showCourses && coursesOpen && (
+          <ul className="mb-1 ml-[22px] mt-1 space-y-0.5 border-l border-border/70 pl-2" aria-label={t('myCoursesList')}>
+            {visibleCourses.map((c) => {
+              const courseActive = pathname === `/courses/${c.id}` || pathname.startsWith(`/courses/${c.id}/`);
+              return (
+                <li key={c.id}>
+                  <Link
+                    href={`/courses/${c.id}`}
+                    onClick={handleItemClick}
+                    aria-current={courseActive ? 'page' : undefined}
+                    className={cn(
+                      'flex h-8 items-center gap-2 rounded-md px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      courseActive ? 'bg-primary/5 font-medium text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
+                    title={c.name}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                    {c.pendingReviews > 0 && (
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label={t('pendingCount', { count: c.pendingReviews })} />
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+            {myCourses.length > MAX_SIDEBAR_COURSES && (
+              <li>
+                <Link
+                  href="/courses"
+                  onClick={handleItemClick}
+                  className="flex h-8 items-center rounded-md px-2 text-sm text-primary hover:underline"
+                >
+                  {t('seeAllCourses', { count: myCourses.length })}
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
+      </li>
     );
   };
 
   return (
     <>
-      {/* Mobile overlay */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      {isOpen && <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden" onClick={onClose} />}
 
-      {/* Sidebar container */}
       <div
         className={cn(
-          // Base styles
-          "fixed z-[60] flex flex-col overflow-hidden",
-          "bg-sidebar",
-          "transition-all duration-300 ease-in-out",
-
-          // Border: right-only on mobile, all sides on desktop
-          "border-r border-sidebar-border lg:border lg:border-sidebar-border",
-
-          // Desktop: floating with padding from edges
-          "lg:top-3 lg:left-3 lg:bottom-3 lg:rounded-2xl lg:shadow-xl",
-          "dark:lg:shadow-[0_0_40px_rgba(0,0,0,0.5)] dark:ring-1 dark:ring-white/[0.06]",
-
-          // Desktop width
-          collapsed
-            ? "lg:w-[72px]"
-            : "lg:w-64",
-
-          // Mobile: full-height slide-in from left, clean edge
-          "top-0 left-0 bottom-0 w-72 shadow-2xl rounded-none",
-          "lg:translate-x-0",
-          isOpen ? "translate-x-0" : "-translate-x-full"
+          'fixed z-[60] flex flex-col overflow-hidden bg-sidebar transition-all duration-300 ease-in-out',
+          'border-r border-sidebar-border lg:border lg:border-sidebar-border',
+          'lg:bottom-3 lg:left-3 lg:top-3 lg:rounded-2xl lg:shadow-xl',
+          'dark:ring-1 dark:ring-white/[0.06] dark:lg:shadow-[0_0_40px_rgba(0,0,0,0.5)]',
+          collapsed ? 'lg:w-[72px]' : 'lg:w-64',
+          'bottom-0 left-0 top-0 w-72 rounded-none shadow-2xl',
+          'lg:translate-x-0',
+          isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
         <div className="relative flex h-full flex-col overflow-hidden">
-          {/* Logo area */}
-          <div className={cn(
-            "flex h-20 items-center shrink-0",
-            collapsed ? "justify-center px-2" : "justify-center px-4"
-          )}>
-            <Link
-              href="/dashboard"
-              className="flex items-center overflow-hidden transition-transform hover:scale-105 duration-200"
-              onClick={handleItemClick}
-            >
+          <div className={cn('flex h-16 shrink-0 items-center', collapsed ? 'justify-center px-2' : 'px-5')}>
+            <Link href="/dashboard" className="flex items-center overflow-hidden" onClick={handleItemClick}>
               {collapsed ? (
-                <Image
-                  src="/favicon.svg"
-                  alt="Tutoria"
-                  width={32}
-                  height={32}
-                  priority
-                  unoptimized
-                  className="h-8 w-8 object-contain"
-                />
+                <Image src="/favicon.svg" alt="Tutoria" width={32} height={32} priority unoptimized className="h-8 w-8 object-contain" />
               ) : (
                 <Image
                   src="/Color_01.png"
-                  alt="Tutoria Logo"
-                  width={200}
-                  height={72}
+                  alt="Tutoria"
+                  width={160}
+                  height={58}
                   priority
                   quality={100}
-                  sizes="200px"
-                  className="h-12 w-auto max-w-full object-contain drop-shadow-md"
+                  sizes="160px"
+                  className="h-10 w-auto max-w-full object-contain"
                 />
               )}
             </Link>
           </div>
 
-          {/* Thin separator */}
-          <div className="mx-3 h-px bg-gradient-to-r from-transparent via-border/50 to-transparent" />
-
-          {/* Navigation */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden py-4">
-            <nav aria-label={tCommon('mainNavigation')} className={cn("space-y-1", collapsed ? "px-2" : "px-3")}>
-              {navigationItems
-                .filter(shouldShowItem)
-                .map(renderNavItem)}
-
-              {/* My University - Professor only (not super admins, they have the full Universities list) */}
-              {user?.role !== 'super_admin' && <ProfessorOnly>
-                <div>
-                  {collapsed ? (
-                    // Collapsed: icon only with tooltip
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant={pathname.includes('/universities/') ? "secondary" : "ghost"}
-                          className={cn(
-                            "w-full justify-center px-0 transition-all duration-200 text-base h-11 rounded-lg",
-                            pathname.includes('/universities/') && "bg-primary/10 shadow-sm font-semibold"
-                          )}
-                          onClick={() => {
-                            const href = user.universityId ? `/universities/${user.universityId}` : '/universities';
-                            window.location.href = href;
-                          }}
-                        >
-                          <Building2 className={cn("h-5 w-5", pathname.includes('/universities/') && "text-primary")} />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">
-                        {hasUniversityContext && navContext.university ? navContext.university.name : t('myUniversity')}
-                      </TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    // Expanded: full button with collapsible sub-nav
-                    <>
-                      <Button
-                        variant={pathname.includes('/universities/') ? "secondary" : "ghost"}
-                        className={cn(
-                          "w-full justify-start transition-all duration-200 hover:translate-x-1 text-base h-11 rounded-lg",
-                          pathname.includes('/universities/') && "bg-primary/10 shadow-sm font-semibold"
-                        )}
-                        onClick={() => {
-                          if (hasUniversityContext) {
-                            setIsUniversityExpanded(!isUniversityExpanded);
-                          } else {
-                            const href = user.universityId ? `/universities/${user.universityId}` : '/universities';
-                            window.location.href = href;
-                          }
-                        }}
-                      >
-                        <Building2 className={cn("mr-3 h-5 w-5", pathname.includes('/universities/') && "text-primary")} />
-                        <span className={cn(pathname.includes('/universities/') && "text-primary")}>
-                          {hasUniversityContext && navContext.university ? navContext.university.name : t('myUniversity')}
-                        </span>
-                        {hasUniversityContext && (
-                          isUniversityExpanded ?
-                            <ChevronDown className="ml-auto h-4 w-4" /> :
-                            <ChevronRight className="ml-auto h-4 w-4" />
-                        )}
-                      </Button>
-
-                      {/* Collapsible sub-navigation */}
-                      {hasUniversityContext && isUniversityExpanded && (
-                        <div className="ml-4 mt-1 space-y-1">
-                          {navContext.course && (
-                            <Link
-                              href={`/courses/${navContext.course.id}`}
-                              onClick={handleItemClick}
-                              className="block"
-                            >
-                              <Button
-                                variant={pathname.includes(`/courses/${navContext.course.id}`) ? "secondary" : "ghost"}
-                                size="sm"
-                                className={cn(
-                                  "w-full justify-start text-sm h-9 pl-3 rounded-lg",
-                                  pathname.includes(`/courses/${navContext.course.id}`) && "bg-primary/5 text-primary"
-                                )}
-                              >
-                                <BookOpen className="mr-2 h-4 w-4" />
-                                <span className="truncate">{navContext.course.name}</span>
-                              </Button>
-                            </Link>
-                          )}
-
-                          {navContext.module && (
-                            <Link
-                              href={`/modules/${navContext.module.id}`}
-                              onClick={handleItemClick}
-                              className="block"
-                            >
-                              <Button
-                                variant={pathname.includes(`/modules/${navContext.module.id}`) ? "secondary" : "ghost"}
-                                size="sm"
-                                className={cn(
-                                  "w-full justify-start text-sm h-9 pl-6 rounded-lg",
-                                  pathname.includes(`/modules/${navContext.module.id}`) && "bg-primary/5 text-primary"
-                                )}
-                              >
-                                <FileText className="mr-2 h-3 w-3" />
-                                <span className="truncate">{navContext.module.name}</span>
-                              </Button>
-                            </Link>
-                          )}
-
-                          {(navContext.course || navContext.module) && (
-                            <div className="h-px bg-border/50 my-2" />
-                          )}
-
-                          <Link
-                            href={`/courses?universityId=${navContext.universityId}`}
-                            onClick={handleItemClick}
-                            className="block"
-                          >
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="w-full justify-start text-sm h-9 pl-3 text-muted-foreground hover:text-foreground rounded-lg"
-                            >
-                              <List className="mr-2 h-4 w-4" />
-                              {t('allCourses') || 'All Courses'}
-                            </Button>
-                          </Link>
-
-                          <Link
-                            href={`/modules?universityId=${navContext.universityId}`}
-                            onClick={handleItemClick}
-                            className="block"
-                          >
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="w-full justify-start text-sm h-9 pl-3 text-muted-foreground hover:text-foreground rounded-lg"
-                            >
-                              <List className="mr-2 h-4 w-4" />
-                              {t('allModules') || 'All Modules'}
-                            </Button>
-                          </Link>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </ProfessorOnly>}
-            </nav>
-
-            {/* Admin Section */}
-            {hasAdminAccess && (
-              <div className="mt-6">
-                <div className={cn(
-                  "mx-3 mb-3 h-px bg-gradient-to-r from-transparent via-border to-transparent",
-                  collapsed && "mx-2"
-                )} />
-                {!collapsed && (
-                  <div className="px-3 py-2">
-                    <div className="mb-3 px-2 flex items-center space-x-2">
-                      <Shield className="h-4 w-4 text-primary" />
-                      <h3 className="text-sm font-bold text-primary uppercase tracking-wider">
-                        {t('administration')}
-                      </h3>
-                    </div>
-                  </div>
+          <nav aria-label={tCommon('mainNavigation')} className="flex-1 overflow-y-auto overflow-x-hidden pb-4 pt-1">
+            {sections.map((section) => (
+              <div key={section.key} className={cn('mt-3 first:mt-0', collapsed ? 'px-2' : 'px-3')}>
+                {section.title && !collapsed && (
+                  <h2 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {section.title}
+                  </h2>
                 )}
-                <div className={cn("space-y-1", collapsed ? "px-2" : "px-3")}>
-                  {adminItems
-                    .filter(shouldShowItem)
-                    .map(renderNavItem)}
-                </div>
+                {section.title && collapsed && <div className="mx-2 mb-2 h-px bg-border" aria-hidden />}
+                <ul className="space-y-0.5">{section.items.map(renderItem)}</ul>
               </div>
-            )}
-          </div>
+            ))}
+          </nav>
 
-          {/* Footer */}
-          <div className={cn(
-            "shrink-0 p-3",
-            collapsed ? "flex flex-col items-center gap-2" : ""
-          )}>
-            {/* Thin separator above footer */}
-            <div className={cn(
-              "h-px bg-gradient-to-r from-transparent via-border/50 to-transparent mb-3",
-              collapsed ? "mx-0 w-full" : "mx-0"
-            )} />
-
-            {!collapsed && (
-              <div className="flex items-center justify-between mb-2 px-1">
-                <div className="flex items-center space-x-2 text-sm font-medium">
-                  <div className="relative">
-                    <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
-                  </div>
-                  <span className="text-green-600 dark:text-green-400 text-xs">{t('systemOnline')}</span>
-                </div>
-                <span className="text-xs text-muted-foreground opacity-60">{t('version')}</span>
-              </div>
-            )}
-
-            {collapsed && (
-              <div className="relative mb-1">
-                <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
-              </div>
-            )}
-
-            {/* Collapse toggle button — desktop only */}
+          <div className={cn('shrink-0 border-t border-border/60 p-2', collapsed && 'flex justify-center')}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -578,8 +376,8 @@ export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleC
                   size="sm"
                   onClick={onToggleCollapse}
                   className={cn(
-                    "hidden lg:flex rounded-lg text-muted-foreground hover:text-foreground",
-                    collapsed ? "w-full justify-center px-0" : "w-full justify-start"
+                    'hidden rounded-lg text-muted-foreground hover:text-foreground lg:flex',
+                    collapsed ? 'w-full justify-center px-0' : 'w-full justify-start',
                   )}
                 >
                   {collapsed ? (
@@ -587,14 +385,12 @@ export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleC
                   ) : (
                     <>
                       <PanelLeftClose className="mr-2 h-4 w-4" />
-                      <span className="text-sm">{t('collapse') || 'Collapse'}</span>
+                      <span className="text-sm">{t('collapse')}</span>
                     </>
                   )}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="right">
-                {collapsed ? (t('expand') || 'Expand sidebar') : (t('collapse') || 'Collapse sidebar')}
-              </TooltipContent>
+              <TooltipContent side="right">{collapsed ? t('expand') : t('collapse')}</TooltipContent>
             </Tooltip>
           </div>
         </div>

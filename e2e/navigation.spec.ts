@@ -1,64 +1,95 @@
 import { test, expect } from './support/test';
 
 /**
- * What each role sees today. These lists are the contract the navigation redesign has to
- * replace on purpose: when the sidebar changes, change the expectation in the same commit.
+ * Navigation follows the person's job (plan section 11). These lists are the contract:
+ * when the sidebar changes on purpose, change the expectation in the same commit.
  */
-// The administration block sits outside the "Navegação principal" landmark, so look page-wide.
-const sidebar = (page: import('@playwright/test').Page) => page.locator('body');
+const sidebar = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Navegação principal' });
+
+// A string matches the whole accessible name; "Correções" carries its pending count, so it is a pattern.
+async function expectLinks(nav: import('@playwright/test').Locator, present: Array<string | RegExp>, absent: string[]) {
+  for (const item of present) {
+    await expect(nav.getByRole('link', { name: item, exact: true }).first(), String(item)).toBeVisible();
+  }
+  for (const item of absent) {
+    await expect(nav.getByRole('link', { name: item, exact: true }), item).toHaveCount(0);
+  }
+}
 
 test.describe('sidebar by role', () => {
   test('manager', async ({ page, as }) => {
     await as('manager');
     await page.goto('/dashboard');
-    const nav = sidebar(page);
-    for (const item of ['Dashboard', 'Meu agente', 'Chaves de Acesso', 'Integrações', 'Configuração do AVA', 'Alunos', 'Assinatura', 'Usuários', 'Analíticas']) {
-      await expect(nav.getByRole('link', { name: item, exact: true }).first()).toBeVisible();
-    }
-    for (const item of ['Modelos de IA', 'Super Administradores', 'Instituições de Ensino']) {
-      await expect(nav.getByRole('link', { name: item, exact: true })).toHaveCount(0);
-    }
+    await expectLinks(
+      sidebar(page),
+      ['Início', 'Disciplinas', /^Correções/, 'Meu assistente', 'Pessoas', 'Integrações', 'Relatórios', 'Instituição', 'Assinatura', 'Auditoria', 'Banco ENEM', 'Ajuda'],
+      ['Modelos de IA', 'Super administradores', 'Instituições', 'Alunos', 'Chaves de Acesso', 'Configuração do AVA'],
+    );
   });
 
   test('professor', async ({ page, as }) => {
     await as('professor');
     await page.goto('/dashboard');
-    const nav = sidebar(page);
-    for (const item of ['Dashboard', 'Meu agente', 'Chaves de Acesso', 'Alunos', 'Analíticas']) {
-      await expect(nav.getByRole('link', { name: item, exact: true }).first()).toBeVisible();
-    }
-    for (const item of ['Usuários', 'Assinatura', 'Modelos de IA', 'Registros de Auditoria']) {
-      await expect(nav.getByRole('link', { name: item, exact: true })).toHaveCount(0);
-    }
+    await expectLinks(
+      sidebar(page),
+      ['Início', 'Minhas disciplinas', /^Correções/, 'Alunos', 'Meu assistente', 'Integrações', 'Relatórios', 'Ajuda'],
+      ['Pessoas', 'Assinatura', 'Auditoria', 'Modelos de IA', 'Instituição', 'Usuários'],
+    );
   });
 
   test('super admin', async ({ page, as }) => {
     await as('super_admin');
     await page.goto('/dashboard');
-    const nav = sidebar(page);
-    for (const item of ['Instituições de Ensino', 'Modelos de IA', 'Planos', 'Permissões', 'Usuários', 'Super Administradores']) {
-      await expect(nav.getByRole('link', { name: item, exact: true }).first()).toBeVisible();
-    }
-    await expect(nav.getByRole('link', { name: 'Assinatura', exact: true })).toHaveCount(0);
+    await expectLinks(
+      sidebar(page),
+      ['Início', 'Instituições', 'Usuários', 'Modelos de IA', 'Planos', 'Assinaturas', 'Permissões', 'Auditoria', 'Super administradores'],
+      ['Assinatura', 'Correções', 'Minhas disciplinas'],
+    );
+  });
+
+  test('a professor reaches each of their disciplines in one click', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/dashboard');
+    const courses = sidebar(page).getByRole('list', { name: 'Minhas disciplinas' });
+    await courses.getByRole('link', { name: 'Cálculo I' }).click();
+    await expect(page).toHaveURL(/\/courses\/14$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Cálculo I');
+    await expect(courses.getByRole('link', { name: 'Cálculo I' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('the corrections entry shows how many are waiting', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/dashboard');
+    await expect(sidebar(page).getByRole('link', { name: 'Correções 2 pendentes' })).toBeVisible();
   });
 });
 
 const MANAGER_PAGES: Array<[route: string, heading: string | RegExp]> = [
-  ['/dashboard', /Bem-vindo de volta/],
+  ['/dashboard', /^(Bom dia|Boa tarde|Boa noite), Marina/],
   ['/universities/9', 'Uniteste'],
   ['/courses', 'Disciplinas'],
   ['/courses/create', 'Criar Nova Disciplina'],
   ['/courses/14', 'Cálculo I'],
+  ['/courses/14?tab=settings', 'Cálculo I'],
   ['/modules', 'Módulos'],
   ['/modules/create', 'Criar Novo Módulo'],
   ['/modules/31', 'Limites'],
-  ['/students', 'Gerenciamento de Estudantes'],
-  ['/tokens', 'Chaves de Acesso'],
-  ['/integrations', /Integrações/],
-  ['/ava', 'Configuração do AVA'],
+  ['/corrections', 'Correções'],
+  ['/people', 'Pessoas'],
+  ['/people?section=team', 'Pessoas'],
+  ['/students', 'Gerenciamento de Alunos'],
+  ['/integrations', 'Integrações'],
+  ['/integrations?section=moodle', 'Integrações'],
+  ['/integrations?section=lti', 'Integrações'],
+  ['/integrations?section=keys', 'Integrações'],
+  ['/integrations?section=grades', 'Integrações'],
+  // Old addresses keep working: they land in the hubs.
+  ['/tokens', 'Integrações'],
+  ['/ava', 'Integrações'],
+  ['/ava?tab=grading', 'Integrações'],
+  ['/professors', 'Pessoas'],
   ['/analytics', 'Painel de Analíticas'],
   ['/users', 'Gerenciamento de Usuários'],
-  ['/professors', 'Gerenciamento de Professores'],
   ['/professor-agent', 'Agente do professor'],
   ['/audit-logs', 'Registros de Auditoria'],
   ['/semesters', 'Semestres'],

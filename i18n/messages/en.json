@@ -45,6 +45,57 @@
       "instructionFirstAccess": "If this is your first access, use the password setup link you received",
       "noAccount": "Your institution doesn't use Tutoria yet?",
       "signUp": "Talk to us"
+    },
+    "mfa": {
+      "title": "Two-step verification",
+      "description": "Enter the 6-digit code from your authenticator app.",
+      "codeLabel": "Code",
+      "backupHint": "No phone? Use one of the backup codes you saved.",
+      "submit": "Sign in",
+      "back": "Back",
+      "invalidCode": "Invalid code. Check your phone's clock and try again."
+    },
+    "mfaSettings": {
+      "loadError": "Could not load the two-step verification status.",
+      "unavailable": "Two-step verification is not available in this environment yet.",
+      "notDuringImpersonation": "Account security can't be changed while using \"Sign in as\".",
+      "error": "Could not start the setup.",
+      "wrongCode": "Invalid code. Try the next code from the app.",
+      "disabled": "Two-step verification turned off.",
+      "codeLabel": "Code from the app",
+      "scanStep1": "Open Google Authenticator, Microsoft Authenticator or another authenticator app.",
+      "scanStep2": "Scan the QR code (or type the key by hand).",
+      "scanStep3": "Enter the 6-digit code it shows below.",
+      "qrAlt": "QR code for the authenticator app",
+      "manualKey": "Key to type in the app",
+      "copyKey": "Copy key",
+      "copied": "Copied",
+      "confirm": "Turn on",
+      "cancel": "Cancel",
+      "enabled": "Two-step verification is on.",
+      "backupCodesHelp": "Keep these backup codes somewhere safe. Each one signs you in once if you lose your phone. They are not shown again.",
+      "copyCodes": "Copy codes",
+      "savedCodes": "I saved them",
+      "disableHelp": "To turn it off, enter a code from the app or a backup code.",
+      "disable": "Turn off",
+      "statusOn": "On",
+      "statusOff": "Off",
+      "backupLeft": "{count, plural, one {# backup code left} other {# backup codes left}}",
+      "pitch": "Protects the account even if someone learns your password. Recommended for managers and professors.",
+      "enable": "Turn on two-step verification"
+    },
+    "impersonation": {
+      "action": "Sign in as",
+      "actionFor": "Sign in as {name}",
+      "title": "Sign in as {name}",
+      "description": "You will see Tutoria exactly as this person does, for up to 60 minutes. Everything you do is logged under your name in the audit log. Password and account security can't be changed.",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "E.g. help set up the Calculus course",
+      "cancel": "Cancel",
+      "confirm": "Sign in as",
+      "error": "Could not sign in as this person.",
+      "banner": "You are seeing Tutoria as {name}. Actions are logged under {impersonator}.",
+      "stop": "Back to my account"
     }
   },
   "dashboard": {
@@ -253,7 +304,7 @@
         "professors": "Professors",
         "students": "Students",
         "calendar": "Calendar",
-        "assignments": "Assignments",
+        "assignments": "Tasks",
         "grading": "Assisted correction",
         "quizBank": "Question Bank",
         "provas": "Exams"
@@ -1298,6 +1349,13 @@
       "deleteDescription": "The extra re-analyses stop counting for this quiz. Use only to fix a wrong entry.",
       "deleted": "Extras removed",
       "deleteError": "Could not remove"
+    },
+    "courseCreation": {
+      "label": "Professors can create courses",
+      "help": "When on, each professor creates their own courses and is assigned to them. When off, only managers create courses.",
+      "enabled": "Professors can now create courses",
+      "disabled": "Only managers create courses now",
+      "error": "Could not save the setting"
     }
   },
   "professors": {
@@ -2212,23 +2270,23 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "tutorials": "Tutorials & Guides",
+    "tutorials": "Tutorials",
     "userGuide": "User Guide",
     "universities": "Institutions",
     "myUniversity": "My Institution",
     "moduleTokens": "Access Keys",
     "students": "Students",
-    "enemBank": "ENEM Bank",
+    "enemBank": "ENEM bank",
     "professors": "Professors",
     "users": "Users",
     "administration": "Administration",
     "analytics": "Analytics",
-    "auditLogs": "Audit Logs",
+    "auditLogs": "Audit log",
     "systemOverview": "System Overview",
-    "superAdmins": "Super Administrators",
+    "superAdmins": "Super admins",
     "globalSearch": "Global Search",
-    "aiModels": "AI Models",
-    "semesters": "Semesters",
+    "aiModels": "AI models",
+    "semesters": "Semesters (gamification)",
     "plans": "Plans",
     "permissions": "Permissions",
     "subscriptions": "Subscriptions",
@@ -2241,7 +2299,26 @@
     "expand": "Expand sidebar",
     "integrations": "Integrations",
     "avaConfig": "LMS Setup",
-    "myAgent": "My agent"
+    "myAgent": "My assistant",
+    "home": "Home",
+    "courses": "Courses",
+    "myCourses": "My courses",
+    "corrections": "Grading",
+    "people": "People",
+    "reports": "Reports",
+    "institutionSettings": "Institution",
+    "help": "Help",
+    "sections": {
+      "teaching": "Teaching",
+      "institution": "Institution",
+      "platform": "Platform",
+      "resources": "Resources"
+    },
+    "pendingCount": "{count} pending",
+    "hideCourses": "Hide my courses",
+    "showCourses": "Show my courses",
+    "myCoursesList": "My courses",
+    "seeAllCourses": "See all ({count})"
   },
   "header": {
     "profile": "Profile",
@@ -2347,7 +2424,10 @@
     "profileUpdateError": "Error updating profile",
     "languageChangeInfo": "The page will reload to apply the new language",
     "saveError": "Error saving settings",
-    "externalIdHint": "Add your matricula to log into the student widget and test it (your activity won’t count toward statistics). Must be unique in the institution."
+    "externalIdHint": "Add your matricula to log into the student widget and test it (your activity won’t count toward statistics). Must be unique in the institution.",
+    "securitySection": "Security",
+    "securityTitle": "Two-step verification",
+    "securityDescription": "Besides the password, signing in asks for a code from the authenticator app on your phone."
   },
   "dateRangePicker": {
     "placeholder": "Pick a date range",
@@ -4518,7 +4598,7 @@
       "moodleStepsTitle": "In Moodle",
       "step1": "In the course, turn editing on.",
       "step2": "Add a Text (HTML) block, or edit a Page resource.",
-      "step3": "In the editor toolbar, click the source-code button (</>) — or open Tools → Source code.",
+      "step3": "In the editor toolbar, click the source-code button ('</>') — or open Tools → Source code.",
       "step4": "Paste the code below and save.",
       "codeLabel": "Code to paste",
       "copy": "Copy code",
@@ -5327,11 +5407,11 @@
     "matriculaHint": "Enter your matricula if you’ll test the student widget. You can also add it later in your profile."
   },
   "assignments": {
-    "title": "Assignments",
-    "description": "Publish course assignments for students, with deadlines and AI-powered feedback.",
-    "newButton": "New Assignment",
-    "emptyTitle": "No assignments yet.",
-    "emptyDescription": "Create your first assignment to publish to students.",
+    "title": "Tasks",
+    "description": "Publish course tasks for students, with deadlines and AI-powered feedback.",
+    "newButton": "New Task",
+    "emptyTitle": "No tasks yet.",
+    "emptyDescription": "Create your first task to publish to students.",
     "badgePublished": "Published",
     "badgeDraft": "Draft",
     "dueLabel": "Due:",
@@ -5340,12 +5420,12 @@
     "switchUnpublishTitle": "Unpublish",
     "rubricIndicator": "Has Rubric",
     "keywordsLabel": "Keywords",
-    "formCreateTitle": "New Assignment",
-    "formEditTitle": "Edit Assignment",
+    "formCreateTitle": "New Task",
+    "formEditTitle": "Edit Task",
     "fieldTitle": "Title",
-    "fieldTitlePlaceholder": "Assignment title",
+    "fieldTitlePlaceholder": "Task title",
     "fieldInstructions": "Instructions (optional)",
-    "fieldInstructionsPlaceholder": "Describe the assignment requirements...",
+    "fieldInstructionsPlaceholder": "Describe the task requirements...",
     "fieldDueDate": "Due Date",
     "fieldKeywords": "Keywords (optional)",
     "fieldKeywordsPlaceholder": "Type and press comma, semicolon, period, or Enter to add...",
@@ -5353,7 +5433,7 @@
     "fieldGradingCriteria": "Grading Criteria",
     "fieldGradingCriteriaPlaceholder": "e.g. Evaluate clarity of argumentation, correct use of concepts, and structure...",
     "fieldGradingCriteriaHelp": "The AI will use this criteria to guide feedback and grading of student answers.",
-    "fieldFile": "Assignment File (PDF or DOCX, max 30 MB)",
+    "fieldFile": "Task File (PDF or DOCX, max 30 MB)",
     "fieldRubric": "Evaluation Rubric (optional, PDF or DOCX, max 30 MB)",
     "fieldRubricHelp": "Grading criteria the AI will use to provide structured feedback.",
     "fieldContextFiles": "Context Files (optional, PDF or DOCX, multiple allowed)",
@@ -5361,25 +5441,25 @@
     "contextFilesCount": "{count, plural, one {# context file} other {# context files}}",
     "cancelButton": "Cancel",
     "saveButton": "Save Changes",
-    "createButton": "Create Assignment",
-    "deleteTitle": "Delete Assignment",
-    "deleteDescription": "This will hide the assignment from students. Are you sure?",
+    "createButton": "Create Task",
+    "deleteTitle": "Delete Task",
+    "deleteDescription": "This will hide the task from students. Are you sure?",
     "deleteCancel": "Cancel",
     "deleteConfirm": "Delete",
-    "toastCreated": "Assignment created successfully",
-    "toastUpdated": "Assignment updated",
-    "toastDeleted": "Assignment deleted",
-    "toastPublished": "Assignment published",
-    "toastUnpublished": "Assignment unpublished",
-    "toastFileRequired": "Please select a file for the assignment",
-    "toastSaveError": "Failed to save assignment",
-    "toastDeleteError": "Failed to delete assignment",
+    "toastCreated": "Task created successfully",
+    "toastUpdated": "Task updated",
+    "toastDeleted": "Task deleted",
+    "toastPublished": "Task published",
+    "toastUnpublished": "Task unpublished",
+    "toastFileRequired": "Please select a file for the task",
+    "toastSaveError": "Failed to save task",
+    "toastDeleteError": "Failed to delete task",
     "toastPublishError": "Failed to update publish status",
     "fieldDueDatePlaceholder": "Pick a date and time",
-    "courseAssignmentsTitle": "Course Assignments",
-    "courseAssignmentsDescription": "Published assignments for this course. Read-only — managed on the course page.",
-    "courseAssignmentsEmpty": "No published assignments in this course.",
-    "manageOnCourse": "Manage assignments on the course"
+    "courseAssignmentsTitle": "Course Tasks",
+    "courseAssignmentsDescription": "Published tasks for this course. Read-only — managed on the course page.",
+    "courseAssignmentsEmpty": "No published tasks in this course.",
+    "manageOnCourse": "Manage tasks on the course"
   },
   "lti": {
     "title": "Integrations (LTI)",
@@ -6035,6 +6115,238 @@
         "skipped": "Skipped"
       },
       "showingLatest": "Showing the {count} most recent of {total} sends."
+    }
+  },
+  "integrationsHub": {
+    "title": "Integrations",
+    "description": "Bring Tutoria to where your students already are and send grades back to the institution's system.",
+    "navLabel": "Integration sections",
+    "sections": {
+      "overview": "Overview",
+      "moodle": "Moodle",
+      "lti": "LTI 1.3",
+      "keys": "Access keys",
+      "grades": "Grade delivery"
+    },
+    "cards": {
+      "moodle": {
+        "title": "Moodle (plugins)",
+        "description": "The learning support centre inside the Moodle course, and assisted grading for quizzes.",
+        "when": "Use it when the institution runs Moodle and can install plugins."
+      },
+      "lti": {
+        "title": "LTI 1.3 (any LMS)",
+        "description": "Connect the institution's LMS without a plugin: the professor adds an external tool and picks the course.",
+        "when": "Use it with Moodle, Canvas, Blackboard or any LMS that supports LTI 1.3."
+      },
+      "keys": {
+        "title": "Link or embed (access keys)",
+        "description": "One key per module to share the support centre link or paste the code into any page.",
+        "when": "Use it to start quickly or when there is no LMS."
+      },
+      "grades": {
+        "title": "Grades to the academic system",
+        "description": "When an exam grade is released, Tutoria sends a signed notice to the institution's system.",
+        "when": "Use it when the academic system receives grades by API."
+      },
+      "erp": {
+        "title": "Academic management system",
+        "description": "Sync students, classes and grades with the institution's management system."
+      }
+    },
+    "soon": "Coming soon",
+    "whichOne": "Not sure which one? With Moodle and admin access, use the plugins. Without plugins, use LTI 1.3. To try it today, use an access key."
+  },
+  "peopleHub": {
+    "title": "People",
+    "description": "The institution's students and team in one place.",
+    "navLabel": "People sections",
+    "sections": {
+      "students": "Students",
+      "team": "Team"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "subtitle": "What needs you today, in one place.",
+    "actions": {
+      "newCourse": "New course",
+      "assistant": "My assistant"
+    },
+    "needsMe": "What needs you",
+    "tiles": {
+      "corrections": "to grade",
+      "correctionsNone": "Nothing waiting for you",
+      "correctionsHint": "Exams and appeals waiting for you",
+      "setup": "to set up",
+      "setupNone": "Every course is ready",
+      "setupHint": "Courses with steps left",
+      "week": "in the next 7 days",
+      "weekNone": "No deadlines this week",
+      "weekHint": "Submissions, exams and events",
+      "unavailable": "Available after the API update"
+    },
+    "courses": {
+      "title": "My courses",
+      "titleAdmin": "Institution courses",
+      "seeAll": "See all",
+      "emptyTitle": "No courses yet",
+      "emptyCanCreate": "Create the first course and follow the steps to get it ready for students.",
+      "emptyAskManager": "When the institution's manager adds you to a course, it shows up here.",
+      "students": "{count, plural, one {# student} other {# students}}",
+      "modules": "{count, plural, one {# module} other {# modules}}",
+      "toReview": "{count} to grade",
+      "ready": "Ready for students",
+      "setup": "{done} of {total} steps",
+      "next": "Next: {step}",
+      "noDeadline": "No deadlines in the next 14 days"
+    },
+    "corrections": {
+      "title": "To grade",
+      "open": "Open grading",
+      "none": "Nothing to grade."
+    },
+    "upcoming": {
+      "title": "Next 14 days",
+      "none": "No deadlines in the next 14 days.",
+      "kind": {
+        "assignment": "Task due",
+        "exam_opens": "Exam opens",
+        "exam_closes": "Exam closes",
+        "event": "Event"
+      }
+    },
+    "usage": {
+      "title": "Usage in the last 30 days"
+    }
+  },
+  "corrections": {
+    "title": "Grading",
+    "description": "Submitted exams waiting for grading and students' appeals, across all your courses.",
+    "refresh": "Refresh",
+    "filterLabel": "Filter by type",
+    "filters": {
+      "all": "All",
+      "exam_attempt": "Exams",
+      "appeal": "Appeals"
+    },
+    "allCourses": "All courses",
+    "searchCourse": "Search course…",
+    "noCourse": "No course found.",
+    "courseFilter": "Filter by course",
+    "loadError": "Could not load the grading queue. Try refreshing.",
+    "emptyTitle": "All caught up",
+    "emptyDescription": "When a student submits an exam with an open question or appeals a grade, it shows up here.",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {total}",
+    "popupBlocked": "The browser blocked the grading window. Allow pop-ups for this site.",
+    "kind": {
+      "exam_attempt": "Exam to grade",
+      "appeal": "Appeal"
+    },
+    "progress": "{done}/{total} checked",
+    "openAria": "{action}: {student}, {exam}",
+    "answer": "Reply",
+    "review": "Grade"
+  },
+  "courseWorkspace": {
+    "navLabel": "Course areas",
+    "activitiesNavLabel": "Activity types",
+    "peopleNavLabel": "Course people",
+    "testAsStudent": "Test as a student",
+    "groups": {
+      "overview": "Overview",
+      "content": "Content",
+      "activities": "Activities",
+      "people": "People",
+      "calendar": "Calendar",
+      "settings": "Settings"
+    },
+    "locked": {
+      "assignments": {
+        "title": "Tasks are not in the institution's plan",
+        "description": "With tasks, students submit work and get AI-supported feedback. Ask the institution's manager to add them."
+      },
+      "provas": {
+        "title": "Exams are not in the institution's plan",
+        "description": "With Exams, students take official assessments with a PIN and integrity signals, and you grade with the assistant's help. Ask the institution's manager to add them."
+      }
+    },
+    "settings": {
+      "detailsTitle": "Course details",
+      "noDescription": "No description."
+    },
+    "setup": {
+      "title": "Get the course ready for students",
+      "doneTitle": "Course ready for students",
+      "doneDescription": "Material, assistant, students and access are set. Follow activities and grading from here.",
+      "count": "{done} of {total} steps",
+      "doneLabel": "done",
+      "steps": {
+        "hasModules": {
+          "title": "Create the first module",
+          "description": "Modules split the course into units, like chapters or weeks.",
+          "action": "Create module",
+          "short": "create a module"
+        },
+        "hasMaterial": {
+          "title": "Upload the material",
+          "description": "PDFs, slides or YouTube videos. The assistant answers from them.",
+          "action": "Upload material",
+          "short": "upload material"
+        },
+        "hasAssistantInstructions": {
+          "title": "Review the assistant",
+          "description": "Tell it how to help: tone, level, what to avoid. Then test it as a student.",
+          "action": "Review",
+          "short": "review the assistant"
+        },
+        "hasStudents": {
+          "title": "Add the students",
+          "description": "Import the class spreadsheet or add them one by one. Without a roster nobody can sign in.",
+          "action": "Add students",
+          "short": "add students"
+        },
+        "hasAccess": {
+          "title": "Give access",
+          "description": "Create an access key or connect the course to the institution's LMS.",
+          "action": "Give access",
+          "short": "give access"
+        }
+      }
+    },
+    "stats": {
+      "modules": "Modules",
+      "students": "Students",
+      "professors": "Professors",
+      "reviews": "To grade"
+    },
+    "upcoming": {
+      "title": "Next 14 days",
+      "none": "No deadlines in the next 14 days.",
+      "openCalendar": "Open calendar",
+      "kind": {
+        "assignment": "Task due",
+        "exam_opens": "Exam opens",
+        "exam_closes": "Exam closes",
+        "event": "Event"
+      }
+    },
+    "shortcuts": {
+      "title": "Shortcuts",
+      "testAssistant": "Test the assistant as a student",
+      "accessKeys": "Access keys and embedding",
+      "useInLms": "Use in the institution's LMS"
+    },
+    "createNotAllowed": {
+      "title": "Only the manager creates courses at this institution",
+      "description": "Ask the manager to create the course and add you, or to let professors create their own courses.",
+      "back": "Back to courses"
     }
   }
 }

@@ -1,295 +1,364 @@
 'use client';
 
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
-import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useLocale, useTranslations } from 'next-intl';
 import {
-  Building2,
+  ArrowRight,
   BookOpen,
-  Users,
-  Key,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
   Plus,
-  Activity,
-  Bot,
-  DollarSign,
-  MessageSquare,
-  UserCheck,
-  TrendingUp
+  Sparkles,
+  Wrench,
 } from 'lucide-react';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useAuth } from '@/components/auth/auth-provider';
-import { SuperAdminOnly, AdminOnly, ProfessorOnly } from '@/components/auth/role-guard';
-import { getUserRoleDisplayName } from '@/lib/permissions';
-import { apiClient } from '@/lib/api';
-import type {
-  UsageAnalyticsSummaryResponseDto,
-  UnifiedDashboardResponseDto
-} from '@/lib/types';
+import { ClassicHome } from '@/components/dashboard/classic-home';
+import { UsageSummary } from '@/components/home/usage-summary';
+import { CorrectionRow } from '@/components/home/correction-row';
+import { setupProgress } from '@/components/home/setup-steps';
+import { formatWhen, timeOfDayGreeting } from '@/components/home/when';
+import { isInstitutionAdmin } from '@/components/layout/sidebar';
+import { useStaffHome } from '@/lib/hooks/use-staff-home';
+import { useCanCreateCourse } from '@/lib/hooks/use-institution';
+import { cn } from '@/lib/utils';
+import type { StaffHomeCourse, StaffUpcomingItem } from '@/lib/types';
 
-// Lazy load analytics components
-const StatsCard = lazy(() => import('@/components/analytics/stats-card').then(mod => ({ default: mod.StatsCard })));
+const UPCOMING_ICON: Record<StaffUpcomingItem['kind'], typeof FileText> = {
+  assignment: FileText,
+  exam_opens: ClipboardCheck,
+  exam_closes: ClipboardCheck,
+  event: CalendarClock,
+};
 
-// AI cost per message is a fraction of a cent: below $1 show 4 decimals, so a small
-// but real total never reads "$0.00".
-function formatUsd(value: number): string {
-  return `$${value.toFixed(value > 0 && value < 1 ? 4 : 2)}`;
+/**
+ * Home for staff: "what needs me today" (plan section 11). Corrections waiting,
+ * disciplines that are not ready for students yet, and the next 14 days, with
+ * each item one click away. Super admins keep the platform overview.
+ */
+export default function HomePage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  if (user.role === 'super_admin') return <ClassicHome />;
+  return <StaffHomePage />;
 }
 
-export default function DashboardPage() {
+function StaffHomePage() {
   const { user } = useAuth();
-  const t = useTranslations('dashboard');
-  const tAnalytics = useTranslations('analytics');
+  const t = useTranslations('home');
+  const locale = useLocale();
+  const { data, loading, partial } = useStaffHome();
+  const { canCreate } = useCanCreateCourse();
+  const admin = isInstitutionAdmin(user);
 
-  const [loading, setLoading] = useState(true);
-  const [summary, setSummary] = useState<UsageAnalyticsSummaryResponseDto | null>(null);
-
-  const isSuperAdmin = user?.role === 'super_admin';
-  const isAdmin = isSuperAdmin || user?.role === 'manager' || user?.role === 'platform_coordinator' || user?.role === 'tutor' || (user?.role === 'professor' && user?.isAdmin);
-
-  useEffect(() => {
-    if (!user || !isAdmin) {
-      setLoading(false);
-      return;
-    }
-
-    const loadDashboardData = async () => {
-      try {
-        setLoading(true);
-
-        // Calculate last 30 days date range
-        const endDate = new Date();
-        const startDate = new Date();
-        startDate.setDate(startDate.getDate() - 30);
-
-        const params: Record<string, string> = {
-          startDate: startDate.toISOString().split('T')[0],
-          endDate: endDate.toISOString().split('T')[0],
-        };
-
-        // For prof_admin, filter by their university
-        if (!isSuperAdmin && user.universityId) {
-          params.universityId = user.universityId.toString();
-        }
-
-        // Load all data in a single unified API call (improves performance from ~100 DynamoDB queries to ~25)
-        const unifiedData = await apiClient.getAnalyticsDashboardUnified(params).catch(() => null);
-
-        // Extract summary from unified response
-        const summaryData = unifiedData?.summary;
-
-        if (summaryData) {
-          const transformedSummary: UsageAnalyticsSummaryResponseDto = {
-            totalMessages: summaryData.overview.totalMessages,
-            totalCostUSD: summaryData.overview.totalCostUSD,
-            uniqueStudents: summaryData.overview.uniqueStudents,
-            averageResponseTime: summaryData.healthIndicators.averageResponseTime,
-            comparedToPrevious: {
-              messagesPercentChange: summaryData.growth.messagesGrowth,
-              costPercentChange: summaryData.growth.costGrowth,
-              studentsPercentChange: summaryData.growth.studentGrowth,
-            },
-            dailyStats: [],
-          };
-          setSummary(transformedSummary);
-        } else {
-          setSummary(null);
-        }
-      } catch (error) {
-        console.error('Error loading dashboard data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadDashboardData();
-  }, [user, isAdmin, isSuperAdmin]);
-
-  if (!user) return null;
-
-  const roleDisplayName = getUserRoleDisplayName(user.role);
-  const userName = user.firstName || user.email?.split('@')[0] || t('welcome', { userName: 'User' }).split(',')[1]?.trim() || 'User';
+  const courses = (data?.courses ?? []).filter((c) => !c.deactivatedAt);
+  const notReady = courses.filter((c) => !setupProgress(c.setup).complete);
+  const weekAhead = (data?.upcoming ?? []).filter((u) => new Date(u.at).getTime() - Date.now() < 7 * 86_400_000);
+  const firstName = user?.firstName || user?.email?.split('@')[0] || '';
+  const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title={t('welcome', { userName })}
-        description={t('description', { roleDisplayName })}
-      />
-
-      {/* Quick Actions - At the top */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">{t('quickActions.title')}</CardTitle>
-          <CardDescription className="text-base">
-            {t('quickActions.description')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* Admin users get medium-sized centered buttons */}
-          {isAdmin ? (
-            <div className="flex flex-wrap justify-center gap-4">
-              <SuperAdminOnly>
-                <Button asChild size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/universities/create" className="flex flex-col items-center justify-center gap-3">
-                    <Plus className="h-10 w-10 transition-transform group-hover:scale-110 group-hover:rotate-90" />
-                    <span className="font-semibold">{t('quickActions.createUniversity')}</span>
-                  </Link>
-                </Button>
-              </SuperAdminOnly>
-
-              <SuperAdminOnly>
-                <Button asChild variant="outline" size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/universities" className="flex flex-col items-center justify-center gap-3">
-                    <Building2 className="h-10 w-10 transition-transform group-hover:scale-110" />
-                    <span className="font-semibold">{t('quickActions.viewUniversities')}</span>
-                  </Link>
-                </Button>
-              </SuperAdminOnly>
-
-              <AdminOnly>
-                <Button asChild size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/courses/create" className="flex flex-col items-center justify-center gap-3">
-                    <Plus className="h-10 w-10 transition-transform group-hover:scale-110 group-hover:rotate-90" />
-                    <span className="font-semibold">{t('quickActions.createCourse')}</span>
-                  </Link>
-                </Button>
-              </AdminOnly>
-
-              <AdminOnly>
-                <Button asChild variant="outline" size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/professors" className="flex flex-col items-center justify-center gap-3">
-                    <Users className="h-10 w-10 transition-transform group-hover:scale-110" />
-                    <span className="font-semibold">{t('quickActions.viewProfessors')}</span>
-                  </Link>
-                </Button>
-              </AdminOnly>
-
-              <AdminOnly>
-                <Button asChild variant="outline" size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/tokens" className="flex flex-col items-center justify-center gap-3">
-                    <Key className="h-10 w-10 transition-transform group-hover:scale-110 group-hover:rotate-12" />
-                    <span className="font-semibold">{t('quickActions.manageAccessKeys')}</span>
-                  </Link>
-                </Button>
-              </AdminOnly>
-            </div>
-          ) : (
-            /* Regular professors get the large grid layout */
-            <div className="grid gap-6 grid-cols-2">
-              <ProfessorOnly>
-                <Button asChild className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg group">
-                  <Link href="/modules/create">
-                    <Plus className="h-14 w-14 transition-transform group-hover:scale-110 group-hover:rotate-90" />
-                    <span className="text-lg font-semibold">{t('quickActions.createModule')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-
-              <ProfessorOnly>
-                <Button asChild variant="outline" className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg group">
-                  <Link href="/courses">
-                    <BookOpen className="h-14 w-14 transition-transform group-hover:scale-110" />
-                    <span className="text-lg font-semibold">{t('quickActions.viewCourses')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-
-              <ProfessorOnly>
-                <Button asChild variant="outline" className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg group">
-                  <Link href="/modules">
-                    <Activity className="h-14 w-14 transition-transform group-hover:scale-110 group-hover:rotate-12" />
-                    <span className="text-lg font-semibold">{t('quickActions.viewModules')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-
-              <ProfessorOnly>
-                <Button asChild variant="outline" className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg border-purple-200 hover:bg-purple-50 hover:border-purple-300 group">
-                  <Link href="/professor-agent">
-                    <Bot className="h-14 w-14 text-purple-600 transition-transform group-hover:scale-110 group-hover:-rotate-12" />
-                    <span className="text-lg font-semibold">{t('quickActions.myAIAgent')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-            </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground first-letter:uppercase">{today}</p>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {t(`greeting.${timeOfDayGreeting()}`, { name: firstName })}
+          </h1>
+          <p className="text-muted-foreground">{t('subtitle')}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canCreate && (
+            <Button asChild>
+              <Link href="/courses/create">
+                <Plus className="mr-2 h-4 w-4" />
+                {t('actions.newCourse')}
+              </Link>
+            </Button>
           )}
-        </CardContent>
-      </Card>
+          <Button variant="outline" asChild>
+            <Link href="/professor-agent">
+              <Sparkles className="mr-2 h-4 w-4" />
+              {t('actions.assistant')}
+            </Link>
+          </Button>
+        </div>
+      </div>
 
-      {/* Stats Cards - Only for Admin Users */}
-      {isAdmin && (
+      {loading ? (
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <LoadingSpinner size="xl" className="text-primary" />
+        </div>
+      ) : (
         <>
-          {loading ? (
-            <div className="flex items-center justify-center min-h-[200px]">
-              <LoadingSpinner size="xl" className="text-primary" />
+          {/* What needs me */}
+          <section aria-labelledby="needs-me" className="space-y-3">
+            <h2 id="needs-me" className="sr-only">{t('needsMe')}</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <SummaryTile
+                href="/corrections"
+                icon={ClipboardCheck}
+                value={data?.pendingReviewsTotal ?? 0}
+                label={t('tiles.corrections')}
+                hint={partial ? t('tiles.unavailable') : (data?.pendingReviewsTotal ?? 0) === 0 ? t('tiles.correctionsNone') : t('tiles.correctionsHint')}
+                tone={(data?.pendingReviewsTotal ?? 0) > 0 ? 'attention' : 'calm'}
+              />
+              <SummaryTile
+                href="#my-courses"
+                icon={Wrench}
+                value={partial ? '—' : notReady.length}
+                label={t('tiles.setup')}
+                hint={partial ? t('tiles.unavailable') : notReady.length === 0 ? t('tiles.setupNone') : t('tiles.setupHint')}
+                tone={!partial && notReady.length > 0 ? 'attention' : 'calm'}
+              />
+              <SummaryTile
+                href="#upcoming"
+                icon={CalendarClock}
+                value={partial ? '—' : weekAhead.length}
+                label={t('tiles.week')}
+                hint={partial ? t('tiles.unavailable') : weekAhead.length === 0 ? t('tiles.weekNone') : t('tiles.weekHint')}
+                tone="calm"
+              />
             </div>
-          ) : (
-            <>
-              {/* Stats Overview */}
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <Suspense fallback={<LoadingSpinner />}>
-                  <StatsCard
-                    title={tAnalytics('summary.totalMessages')}
-                    value={(summary?.totalMessages ?? 0).toLocaleString()}
-                    description={tAnalytics('dashboard.last30Days')}
-                    icon={MessageSquare}
-                    trend={summary?.comparedToPrevious ? {
-                      value: summary.comparedToPrevious.messagesPercentChange,
-                      label: tAnalytics('summary.vsPrevious'),
-                      isPositive: summary.comparedToPrevious.messagesPercentChange >= 0
-                    } : undefined}
-                  />
-                </Suspense>
+          </section>
 
-                {/* Cost is internal-only — shown to super admins (us), never to
-                    customers (managers, tutors, coordinators, admin professors). */}
-                {isSuperAdmin && (
-                  <Suspense fallback={<LoadingSpinner />}>
-                    <StatsCard
-                      title={tAnalytics('summary.totalCost')}
-                      value={formatUsd(summary?.totalCostUSD ?? 0)}
-                      description={tAnalytics('dashboard.last30Days')}
-                      icon={DollarSign}
-                      trend={summary?.comparedToPrevious ? {
-                        value: summary.comparedToPrevious.costPercentChange,
-                        label: tAnalytics('summary.vsPrevious'),
-                        isPositive: summary.comparedToPrevious.costPercentChange <= 0
-                      } : undefined}
-                    />
-                  </Suspense>
-                )}
-
-                <Suspense fallback={<LoadingSpinner />}>
-                  <StatsCard
-                    title={tAnalytics('summary.uniqueStudents')}
-                    value={summary?.uniqueStudents ?? 0}
-                    description={tAnalytics('dashboard.last30Days')}
-                    icon={UserCheck}
-                    trend={summary?.comparedToPrevious ? {
-                      value: summary.comparedToPrevious.studentsPercentChange,
-                      label: tAnalytics('summary.vsPrevious'),
-                      isPositive: summary.comparedToPrevious.studentsPercentChange >= 0
-                    } : undefined}
-                  />
-                </Suspense>
-
-                <Suspense fallback={<LoadingSpinner />}>
-                  <StatsCard
-                    title={tAnalytics('summary.avgResponseTime')}
-                    value={summary?.averageResponseTime ? `${(summary.averageResponseTime / 1000).toFixed(2)}s` : 'N/A'}
-                    description={tAnalytics('dashboard.last30Days')}
-                    icon={TrendingUp}
-                  />
-                </Suspense>
+          <div className="grid gap-6 xl:grid-cols-3">
+            {/* My courses */}
+            <section id="my-courses" aria-labelledby="my-courses-title" className="space-y-3 xl:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="my-courses-title" className="text-lg font-semibold">
+                  {admin ? t('courses.titleAdmin') : t('courses.title')}
+                </h2>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href="/courses">
+                    {t('courses.seeAll')}
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Link>
+                </Button>
               </div>
-            </>
-          )}
+              {courses.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                    <BookOpen className="h-8 w-8 text-muted-foreground" />
+                    <p className="font-medium">{t('courses.emptyTitle')}</p>
+                    <p className="max-w-md text-sm text-muted-foreground">
+                      {canCreate ? t('courses.emptyCanCreate') : t('courses.emptyAskManager')}
+                    </p>
+                    {canCreate && (
+                      <Button asChild>
+                        <Link href="/courses/create">
+                          <Plus className="mr-2 h-4 w-4" />
+                          {t('actions.newCourse')}
+                        </Link>
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {sortForHome(courses).slice(0, 8).map((c) => (
+                    <CourseCard key={c.id} course={c} partial={partial} />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Corrections and next days */}
+            <div className="space-y-6">
+              <Card className="gap-3">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                  <h2 className="text-base font-semibold leading-none tracking-tight">{t('corrections.title')}</h2>
+                  <Link href="/corrections" className="text-sm text-primary hover:underline">
+                    {t('corrections.open')}
+                  </Link>
+                </CardHeader>
+                <CardContent>
+                  {(data?.pendingReviews ?? []).length === 0 ? (
+                    <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      {t('corrections.none')}
+                    </p>
+                  ) : (
+                    <ul className="divide-y">
+                      {data!.pendingReviews.slice(0, 5).map((item) => (
+                        <CorrectionRow key={`${item.kind}-${item.attemptId}-${item.appealId}`} item={item} compact />
+                      ))}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card id="upcoming" className="gap-3">
+                <CardHeader>
+                  <h2 className="text-base font-semibold leading-none tracking-tight">{t('upcoming.title')}</h2>
+                </CardHeader>
+                <CardContent>
+                  {(data?.upcoming ?? []).length === 0 ? (
+                    <p className="py-2 text-sm text-muted-foreground">{partial ? t('tiles.unavailable') : t('upcoming.none')}</p>
+                  ) : (
+                    <ul className="space-y-3">
+                      {data!.upcoming.slice(0, 8).map((u, i) => {
+                        const Icon = UPCOMING_ICON[u.kind] ?? CalendarClock;
+                        const tab = u.kind === 'assignment' ? 'assignments' : u.kind === 'event' ? 'calendar' : 'provas';
+                        return (
+                          <li key={`${u.kind}-${u.courseId}-${i}`}>
+                            <Link
+                              href={`/courses/${u.courseId}?tab=${tab}${u.examId ? `&exam=${u.examId}` : ''}`}
+                              className="group flex items-start gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                                <Icon className="h-4 w-4" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium group-hover:text-primary">{u.title}</span>
+                                <span className="block truncate text-xs text-muted-foreground">
+                                  {t(`upcoming.kind.${u.kind}`)} · {u.courseName}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-xs text-muted-foreground">{formatWhen(u.at, locale)}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {admin && <UsageSummary />}
         </>
       )}
     </div>
+  );
+}
+
+/** Courses that need attention first: pending corrections, then setup not finished, then by name. */
+function sortForHome(courses: StaffHomeCourse[]) {
+  return [...courses].sort((a, b) => {
+    if ((b.pendingReviews > 0 ? 1 : 0) !== (a.pendingReviews > 0 ? 1 : 0)) return b.pendingReviews - a.pendingReviews;
+    const pa = setupProgress(a.setup).complete ? 1 : 0;
+    const pb = setupProgress(b.setup).complete ? 1 : 0;
+    if (pa !== pb) return pa - pb;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+function SummaryTile({
+  href,
+  icon: Icon,
+  value,
+  label,
+  hint,
+  tone,
+}: {
+  href: string;
+  icon: typeof ClipboardCheck;
+  value: number | string;
+  label: string;
+  hint: string;
+  tone: 'attention' | 'calm';
+}) {
+  return (
+    <Link href={href} className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Card className={cn('h-full py-0 transition-colors group-hover:border-primary/40', tone === 'attention' && 'border-primary/30 bg-primary/[0.03]')}>
+        <CardContent className="flex items-center gap-4 p-5">
+          <span
+            className={cn(
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg',
+              tone === 'attention' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <Icon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold tabular-nums">{value}</span>
+              <span className="truncate text-sm font-medium">{label}</span>
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">{hint}</span>
+          </span>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+function CourseCard({ course, partial }: { course: StaffHomeCourse; partial: boolean }) {
+  const t = useTranslations('home.courses');
+  const tSteps = useTranslations('courseWorkspace.setup.steps');
+  const locale = useLocale();
+  const progress = setupProgress(course.setup);
+
+  return (
+    <Link href={`/courses/${course.id}`} className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Card className="h-full py-0 transition-all group-hover:border-primary/40 group-hover:shadow-md">
+        <CardContent className="flex h-full flex-col gap-4 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="truncate font-semibold group-hover:text-primary">{course.name}</h3>
+              <p className="truncate text-xs text-muted-foreground">
+                {[course.code, t('students', { count: course.studentsCount }), t('modules', { count: course.modulesCount })]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+            {course.pendingReviews > 0 && (
+              <Badge className="shrink-0">{t('toReview', { count: course.pendingReviews })}</Badge>
+            )}
+          </div>
+
+          {!partial && (
+            progress.complete ? (
+              <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 className="h-4 w-4" />
+                {t('ready')}
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium">{t('setup', { done: progress.done, total: progress.total })}</span>
+                  {progress.next && <span className="truncate text-muted-foreground">{t('next', { step: tSteps(`${progress.next}.short`) })}</span>}
+                </div>
+                <div
+                  className="h-1.5 overflow-hidden rounded-full bg-muted"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={progress.total}
+                  aria-valuenow={progress.done}
+                  aria-label={t('setup', { done: progress.done, total: progress.total })}
+                >
+                  <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+                </div>
+              </div>
+            )
+          )}
+
+          <div className="mt-auto flex items-center gap-2 text-xs text-muted-foreground">
+            {course.nextDeadline ? (
+              <>
+                <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {course.nextDeadline.title} · {formatWhen(course.nextDeadline.at, locale)}
+                </span>
+              </>
+            ) : (
+              <>
+                <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+                <span>{t('noDeadline')}</span>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
   );
 }

@@ -1,5 +1,11 @@
 import { PAGINATION } from './constants';
 import type {
+  MfaStatus,
+  MfaSetup,
+  ImpersonationStart,
+  StaffHome,
+  CorrectionKind,
+  CorrectionsPage,
   EnemBankStatus,
   Semester,
   SemesterCreate,
@@ -1063,6 +1069,65 @@ class TutoriaAPIClient {
   /** Guarded score: agreement between the assistant's suggestions and the professors' grades. */
   async getExamAssistantReport(examId: number): Promise<ExamAssistantReport> {
     return this.get(`/api/exams/${examId}/assistant-report`);
+  }
+
+  // --- Identity: MFA and "Entrar como" -----------------------------------------
+
+  /** Second sign-in step: through the app's route handler, like the password step. */
+  async verifyMfaLogin(mfaToken: string, code: string): Promise<TokenResponse> {
+    const response = await fetch('/api/auth/mfa/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mfaToken, code }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.detail || `HTTP error! status: ${response.status}`);
+    return data as TokenResponse;
+  }
+
+  async getMfaStatus(): Promise<MfaStatus> {
+    return this.get('/api/auth/mfa/status');
+  }
+
+  async setupMfa(): Promise<MfaSetup> {
+    return this.post('/api/auth/mfa/setup', {});
+  }
+
+  async enableMfa(code: string): Promise<{ backupCodes: string[] }> {
+    return this.post('/api/auth/mfa/enable', { code });
+  }
+
+  async disableMfa(code: string): Promise<void> {
+    return this.post('/api/auth/mfa/disable', { code });
+  }
+
+  async resetUserMfa(userId: number): Promise<void> {
+    return this.post(`/api/users/${userId}/mfa/reset`, {});
+  }
+
+  async startImpersonation(userId: number, reason: string): Promise<ImpersonationStart> {
+    return this.post('/api/auth/impersonate', { userId, reason });
+  }
+
+  async stopImpersonation(): Promise<void> {
+    return this.post('/api/auth/impersonate/stop', {});
+  }
+
+  /** Institution setting: professors may create their own disciplines. */
+  async setProfessorCourseCreation(universityId: number, allow: boolean): Promise<void> {
+    return this.put(`/api/universities/${universityId}/settings/course-creation`, { allow });
+  }
+
+  // --- Staff home and corrections inbox ---------------------------------------
+
+  /** "What needs me": my courses with setup state, pending corrections and the next 14 days. */
+  async getStaffHome(universityId?: number): Promise<StaffHome> {
+    return this.get('/api/staff/home', universityId ? { universityId } : undefined);
+  }
+
+  /** One queue of exam corrections and student contestações across the courses I work on. */
+  async getCorrections(params: { courseId?: number; kind?: CorrectionKind; page?: number; size?: number; universityId?: number } = {}): Promise<CorrectionsPage> {
+    return this.get('/api/staff/corrections', params);
   }
 
   /** Students' contestações for the exam (every attempt; filter by attemptId client-side). */

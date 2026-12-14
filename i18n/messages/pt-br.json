@@ -45,6 +45,57 @@
       "instructionFirstAccess": "Se é seu primeiro acesso, use o link de configuração de senha que recebeu",
       "noAccount": "Sua instituição ainda não usa a Tutoria?",
       "signUp": "Fale com a gente"
+    },
+    "mfa": {
+      "title": "Verificação em duas etapas",
+      "description": "Digite o código de 6 dígitos do seu aplicativo autenticador.",
+      "codeLabel": "Código",
+      "backupHint": "Sem o celular? Use um dos códigos de backup que você guardou.",
+      "submit": "Entrar",
+      "back": "Voltar",
+      "invalidCode": "Código inválido. Confira o horário do celular e tente de novo."
+    },
+    "mfaSettings": {
+      "loadError": "Não foi possível carregar o estado da verificação em duas etapas.",
+      "unavailable": "A verificação em duas etapas ainda não está disponível neste ambiente.",
+      "notDuringImpersonation": "Não dá para mudar a segurança da conta durante o \"Entrar como\".",
+      "error": "Não foi possível iniciar a configuração.",
+      "wrongCode": "Código inválido. Tente o próximo código do aplicativo.",
+      "disabled": "Verificação em duas etapas desligada.",
+      "codeLabel": "Código do aplicativo",
+      "scanStep1": "Abra o Google Authenticator, Microsoft Authenticator ou outro aplicativo autenticador.",
+      "scanStep2": "Leia o QR code (ou digite a chave manualmente).",
+      "scanStep3": "Digite abaixo o código de 6 dígitos que aparece.",
+      "qrAlt": "QR code para o aplicativo autenticador",
+      "manualKey": "Chave para digitar no aplicativo",
+      "copyKey": "Copiar chave",
+      "copied": "Copiado",
+      "confirm": "Ativar",
+      "cancel": "Cancelar",
+      "enabled": "Verificação em duas etapas ativada.",
+      "backupCodesHelp": "Guarde estes códigos de backup em um lugar seguro. Cada um entra uma vez se você ficar sem o celular. Eles não aparecem de novo.",
+      "copyCodes": "Copiar códigos",
+      "savedCodes": "Já guardei",
+      "disableHelp": "Para desligar, digite um código do aplicativo ou um código de backup.",
+      "disable": "Desligar",
+      "statusOn": "Ativada",
+      "statusOff": "Desligada",
+      "backupLeft": "{count, plural, one {# código de backup restante} other {# códigos de backup restantes}}",
+      "pitch": "Protege a conta mesmo se alguém descobrir sua senha. Recomendado para gestores e professores.",
+      "enable": "Ativar verificação em duas etapas"
+    },
+    "impersonation": {
+      "action": "Entrar como",
+      "actionFor": "Entrar como {name}",
+      "title": "Entrar como {name}",
+      "description": "Você vai ver a Tutoria exatamente como essa pessoa vê, por até 60 minutos. Tudo o que fizer fica registrado em seu nome na auditoria. Senha e segurança da conta não podem ser alteradas.",
+      "reasonLabel": "Motivo",
+      "reasonPlaceholder": "Ex.: ajudar a configurar a disciplina de Cálculo",
+      "cancel": "Cancelar",
+      "confirm": "Entrar como",
+      "error": "Não foi possível entrar como essa pessoa.",
+      "banner": "Você está vendo a Tutoria como {name}. As ações ficam registradas em nome de {impersonator}.",
+      "stop": "Voltar para minha conta"
     }
   },
   "dashboard": {
@@ -67,7 +118,7 @@
   },
   "courses": {
     "title": "Disciplinas",
-    "description": "Gerencie disciplinas e programas acadêmicos. Mostrando {total} disciplinas com {students} estudantes em {modules} módulos",
+    "description": "Gerencie disciplinas e programas acadêmicos. Mostrando {total} disciplinas com {students} alunos em {modules} módulos",
     "descriptionSimple": "Gerencie disciplinas e programas acadêmicos",
     "createButton": "Criar Disciplina",
     "limitReached": "Limite de disciplinas atingido. Atualize seu plano para criar mais disciplinas.",
@@ -94,13 +145,13 @@
       "modules": "Módulos",
       "modulesCount": "{count} módulos",
       "professors": "Professores",
-      "students": "Estudantes",
+      "students": "Alunos",
       "createdAt": "Criado em",
       "actions": "Ações"
     },
     "stats": {
       "totalCourses": "Total de Disciplinas",
-      "totalStudents": "Total de Estudantes",
+      "totalStudents": "Total de Alunos",
       "totalModules": "Total de Módulos",
       "universities": "Instituições de Ensino"
     },
@@ -172,7 +223,7 @@
       "majorsEmpty": "Nenhuma graduação encontrada. Cadastre-as na página da instituição.",
       "majorsHelp": "Graduações a que esta disciplina pertence. O tutor usa isso para responder a que curso/graduação a disciplina se refere.",
       "durationLabel": "Duração da disciplina",
-      "durationHelp": "O prazo começa quando o primeiro estudante é cadastrado. Quando termina, os professores recebem um aviso e, 7 dias depois, os estudantes são removidos da disciplina (as contas deles continuam). Dá para pausar ou adiar na página da disciplina.",
+      "durationHelp": "O prazo começa quando o primeiro aluno é cadastrado. Quando termina, os professores recebem um aviso e, 7 dias depois, os alunos são removidos da disciplina (as contas deles continuam). Dá para pausar ou adiar na página da disciplina.",
       "durationRequired": "Escolha a duração da disciplina",
       "externalCourseIdInvalid": "Não encontramos um número de disciplina. Digite o ID (ex.: 12345) ou cole o link da disciplina."
     },
@@ -208,14 +259,14 @@
       "description": "Descrição",
       "updated": "Atualizado em {date}",
       "modules": "Módulos",
-      "enrolledStudents": "Estudantes Inscritos",
+      "enrolledStudents": "Alunos Inscritos",
       "professors": "Professores",
       "tabs": {
         "modules": "Módulos",
         "professors": "Professores",
-        "students": "Estudantes",
+        "students": "Alunos",
         "calendar": "Calendário",
-        "assignments": "Atividades",
+        "assignments": "Tarefas",
         "grading": "Correção assistida",
         "quizBank": "Banco de Questões",
         "provas": "Provas"
@@ -233,13 +284,13 @@
         "deleteSuccess": "Evento excluído.",
         "validationError": "Título e data são obrigatórios.",
         "enableReminders": "Ativar lembretes",
-        "enableRemindersTitle": "Ativar lembretes para esta atividade",
-        "assignmentRedirectHint": "Atividades (com arquivo, rubrica e feedback de IA) são criadas na aba Atividades — elas aparecem no calendário automaticamente. Depois de criar, volte aqui para ativar os lembretes por e-mail.",
-        "goToAssignments": "Ir para a aba Atividades",
+        "enableRemindersTitle": "Ativar lembretes para esta tarefa",
+        "assignmentRedirectHint": "Tarefas (com arquivo, rubrica e feedback de IA) são criadas em Atividades → Tarefas e aparecem no calendário automaticamente. Depois de criar, volte aqui para ativar os lembretes por e-mail.",
+        "goToAssignments": "Ir para Tarefas",
         "weekdays": "Dom,Seg,Ter,Qua,Qui,Sex,Sáb",
         "types": {
           "test": "Prova",
-          "assignment": "Atividade",
+          "assignment": "Tarefa",
           "holiday": "Feriado",
           "field_event": "Evento de campo",
           "other": "Outro"
@@ -324,17 +375,17 @@
         }
       },
       "studentsTab": {
-        "title": "Estudantes Inscritos",
-        "description": "Estudantes atualmente inscritos nesta disciplina",
-        "managementTitle": "Gerenciamento de Estudantes",
-        "managementDescription": "A interface de gerenciamento de estudantes será implementada aqui",
-        "viewAll": "Ver Todos os Estudantes",
+        "title": "Alunos Inscritos",
+        "description": "Alunos atualmente inscritos nesta disciplina",
+        "managementTitle": "Gerenciamento de Alunos",
+        "managementDescription": "A interface de gerenciamento de alunos será implementada aqui",
+        "viewAll": "Ver Todos os Alunos",
         "searchPlaceholder": "Buscar por nome, email ou matrícula...",
-        "emptyMessage": "Nenhum estudante inscrito nesta disciplina ainda.",
-        "emptyImportHint": "Importe estudantes de um arquivo CSV ou Excel para começar.",
-        "importButton": "Importar Estudantes",
-        "importTitle": "Importar Estudantes para {course}",
-        "importDescription": "Envie um arquivo CSV ou XLSX com dados dos estudantes. Colunas obrigatórias: email, matrícula. Colunas opcionais: nome, sobrenome.",
+        "emptyMessage": "Nenhum aluno inscrito nesta disciplina ainda.",
+        "emptyImportHint": "Importe alunos de um arquivo CSV ou Excel para começar.",
+        "importButton": "Importar Alunos",
+        "importTitle": "Importar Alunos para {course}",
+        "importDescription": "Envie um arquivo CSV ou XLSX com dados dos alunos. Colunas obrigatórias: email, matrícula. Colunas opcionais: nome, sobrenome.",
         "columns": {
           "name": "Nome",
           "email": "Email",
@@ -344,34 +395,34 @@
         },
         "active": "Ativo",
         "inactive": "Inativo",
-        "totalStudents": "Estudantes Inscritos",
-        "activeStudents": "Estudantes Ativos",
-        "importSuccess": "Estudantes importados com sucesso!",
-        "importError": "Erro ao importar estudantes",
-        "editTitle": "Editar Estudante",
-        "editDescription": "Atualizar informações do estudante",
+        "totalStudents": "Alunos Inscritos",
+        "activeStudents": "Alunos Ativos",
+        "importSuccess": "Alunos importados com sucesso!",
+        "importError": "Erro ao importar alunos",
+        "editTitle": "Editar Aluno",
+        "editDescription": "Atualizar informações do aluno",
         "editLastName": "Sobrenome",
         "editUsername": "Nome de usuário",
-        "editEmailDisabled": "O e-mail não pode ser alterado porque este estudante criou uma conta.",
-        "editSuccess": "Estudante atualizado com sucesso!",
-        "editError": "Erro ao atualizar estudante",
-        "unenrollTitle": "Desmatricular Estudante",
+        "editEmailDisabled": "O e-mail não pode ser alterado porque este aluno criou uma conta.",
+        "editSuccess": "Aluno atualizado com sucesso!",
+        "editError": "Erro ao atualizar aluno",
+        "unenrollTitle": "Desmatricular Aluno",
         "unenrollDescription": "Tem certeza que deseja desmatricular {name} desta disciplina? Isso removerá o acesso a todos os módulos desta disciplina.",
         "unenrollConfirm": "Desmatricular",
         "unenrollButton": "Desmatricular da disciplina",
-        "unenrollSuccess": "Estudante desmatriculado com sucesso!",
+        "unenrollSuccess": "Aluno desmatriculado com sucesso!",
         "selectedCount": "{count} selecionado(s)",
         "unenrollSelected": "Desmatricular selecionados",
-        "bulkUnenrollTitle": "Desmatricular estudantes selecionados",
-        "bulkUnenrollDescription": "Desmatricular {count} estudantes desta disciplina? Eles mantêm suas contas e podem ser rematriculados depois.",
+        "bulkUnenrollTitle": "Desmatricular alunos selecionados",
+        "bulkUnenrollDescription": "Desmatricular {count} alunos desta disciplina? Eles mantêm suas contas e podem ser rematriculados depois.",
         "bulkUnenrollConfirm": "Desmatricular {count}",
-        "bulkUnenrollSuccess": "{count} estudantes desmatriculados.",
+        "bulkUnenrollSuccess": "{count} alunos desmatriculados.",
         "bulkUnenrollPartial": "{ok} desmatriculados, {failed} falharam.",
-        "unenrollError": "Erro ao desmatricular estudante"
+        "unenrollError": "Erro ao desmatricular aluno"
       },
       "gradingTab": {
         "title": "Assistente de Correção",
-        "description": "Envie um arquivo com as respostas dos estudantes. O assistente prepara rascunhos de feedback formativo para agilizar a sua correção — ele não atribui notas.",
+        "description": "Envie um arquivo com as respostas dos alunos. O assistente prepara rascunhos de feedback formativo para agilizar a sua correção — ele não atribui notas.",
         "uploadTitle": "Enviar Respostas",
         "uploadAccept": "Arquivo JSON, máx. 10 MB",
         "uploadButton": "Analisar Respostas",
@@ -395,7 +446,7 @@
         "statusCompleted": "Concluído",
         "statusFailed": "Falhou",
         "emptyHistory": "Nenhuma análise realizada ainda.",
-        "templateNote": "O JSON deve conter um array de submissões de estudantes com perguntas e respostas. Baixe o template para ver o formato esperado.",
+        "templateNote": "O JSON deve conter um array de submissões de alunos com perguntas e respostas. Baixe o template para ver o formato esperado.",
         "uploadSuccess": "Análise criada! Processando em segundo plano.",
         "uploadError": "Falha ao enviar o arquivo de correção.",
         "downloadError": "Falha ao obter o link de download.",
@@ -414,19 +465,19 @@
       "duration": "{count, plural, one {Duração: # mês} other {Duração: # meses}}",
       "status": {
         "no_duration": "Sem prazo",
-        "waiting_students": "Aguardando estudantes",
+        "waiting_students": "Aguardando alunos",
         "running": "Em andamento",
         "removal_scheduled": "Remoção agendada",
         "paused": "Remoção pausada",
         "inactive": "Não está em uso"
       },
       "summary": {
-        "noDuration": "Esta disciplina não tem duração definida, então os estudantes não são removidos automaticamente. A duração pode ser definida em Editar disciplina.",
-        "waitingStudents": "{count, plural, one {O prazo de # mês} other {O prazo de # meses}} começa quando o primeiro estudante for cadastrado.",
-        "running": "Quando o prazo terminar, os professores recebem um aviso. Os estudantes serão removidos da disciplina em {date} (as contas deles continuam).",
-        "removalScheduled": "{count, plural, one {# estudante será removido} other {# estudantes serão removidos}} desta disciplina em {date}. As contas e as outras disciplinas deles continuam.",
-        "paused": "A remoção automática está pausada. Os estudantes continuam na disciplina até alguém retomar.",
-        "inactive": "Marcada como “não está em uso” em {date}. Os estudantes não acessam esta disciplina e os avisos estão desligados."
+        "noDuration": "Esta disciplina não tem duração definida, então os alunos não são removidos automaticamente. A duração pode ser definida em Editar disciplina.",
+        "waitingStudents": "{count, plural, one {O prazo de # mês} other {O prazo de # meses}} começa quando o primeiro aluno for cadastrado.",
+        "running": "Quando o prazo terminar, os professores recebem um aviso. Os alunos serão removidos da disciplina em {date} (as contas deles continuam).",
+        "removalScheduled": "{count, plural, one {# aluno será removido} other {# alunos serão removidos}} desta disciplina em {date}. As contas e as outras disciplinas deles continuam.",
+        "paused": "A remoção automática está pausada. Os alunos continuam na disciplina até alguém retomar.",
+        "inactive": "Marcada como “não está em uso” em {date}. Os alunos não acessam esta disciplina e os avisos estão desligados."
       },
       "timeline": {
         "started": "Começou em {date}",
@@ -434,7 +485,7 @@
         "removal": "Remoção em {date}",
         "held": "Adiada +{days} dias"
       },
-      "unusedNote": "Nenhum estudante cadastrado há mais de 3 dias, mesmo com a chave de acesso criada — os professores da disciplina recebem um aviso por dia. Se ela não está sendo usada, clique em “Disciplina não está em uso”.",
+      "unusedNote": "Nenhum aluno cadastrado há mais de 3 dias, mesmo com a chave de acesso criada — os professores da disciplina recebem um aviso por dia. Se ela não está sendo usada, clique em “Disciplina não está em uso”.",
       "actions": {
         "extend": "Adiar 7 dias",
         "pause": "Pausar remoção automática",
@@ -445,7 +496,7 @@
       },
       "deactivateConfirm": {
         "title": "Marcar a disciplina como não está em uso?",
-        "description": "Os estudantes deixam de acessar esta disciplina, os avisos por e-mail param e a remoção automática fica parada. Ela continua na lista (em cinza) e pode ser reativada a qualquer momento."
+        "description": "Os alunos deixam de acessar esta disciplina, os avisos por e-mail param e a remoção automática fica parada. Ela continua na lista (em cinza) e pode ser reativada a qualquer momento."
       },
       "removeConfirm": {
         "title": "Remover a disciplina da lista?",
@@ -463,14 +514,14 @@
     },
     "rosterWarning": {
       "openCourse": "Abrir disciplina",
-      "emptyTitle": "Esta disciplina ainda não tem estudantes",
-      "empty": "Sem estudantes cadastrados, ninguém consegue entrar no widget: a matrícula não é encontrada. Cadastre ou importe a turma na página da disciplina.",
+      "emptyTitle": "Esta disciplina ainda não tem alunos",
+      "empty": "Sem alunos cadastrados, ninguém consegue entrar no widget: a matrícula não é encontrada. Cadastre ou importe a turma na página da disciplina.",
       "endedTitle": "A turma desta disciplina foi encerrada",
-      "ended": "Os estudantes foram removidos em {date}, quando o prazo terminou. Cadastre a nova turma para que eles consigam entrar no widget.",
+      "ended": "Os alunos foram removidos em {date}, quando o prazo terminou. Cadastre a nova turma para que eles consigam entrar no widget.",
       "endingTitle": "O prazo desta turma terminou",
-      "ending": "{count, plural, one {# estudante será removido} other {# estudantes serão removidos}} em {date}. Dá para adiar ou pausar na página da disciplina.",
+      "ending": "{count, plural, one {# aluno será removido} other {# alunos serão removidos}} em {date}. Dá para adiar ou pausar na página da disciplina.",
       "inactiveTitle": "Disciplina marcada como “não está em uso”",
-      "inactive": "Os estudantes não conseguem acessar este módulo pelo widget. Reative a disciplina para liberar o acesso."
+      "inactive": "Os alunos não conseguem acessar este módulo pelo widget. Reative a disciplina para liberar o acesso."
     }
   },
   "modules": {
@@ -763,8 +814,8 @@
       "updateAIConfigError": "Erro ao atualizar IA",
       "updateAIConfigErrorDesc": "Não foi possível extrair os textos. Tente novamente.",
       "extractionResult": "{count} arquivo(s) extraído(s)",
-      "assignmentsTab": "Atividades",
-      "widgetUrlOpenTabWarning": "Atenção: Abrir em nova aba testa apenas o chat — o tutor responde com os arquivos do módulo, mas não recebe o contexto de atividades, quizzes nem o progresso do aluno, porque não há sessão de estudante. Para testar a experiência completa, use Copiar link e abra o link copiado em uma nova aba."
+      "assignmentsTab": "Tarefas",
+      "widgetUrlOpenTabWarning": "Atenção: Abrir em nova aba testa apenas o chat — o tutor responde com os arquivos do módulo, mas não recebe o contexto de atividades, quizzes nem o progresso do aluno, porque não há sessão de aluno. Para testar a experiência completa, use Copiar link e abra o link copiado em uma nova aba."
     },
     "edit": {
       "title": "Editar Módulo",
@@ -1122,11 +1173,11 @@
       "maxModulesLabel": "Módulos Máximos",
       "maxModulesPlaceholder": "ex: 500",
       "maxModulesHelp": "Defina 0 para módulos ilimitados",
-      "maxStudentsLabel": "Estudantes Máximos",
+      "maxStudentsLabel": "Alunos Máximos",
       "maxStudentsPlaceholder": "ex: 1000",
-      "maxStudentsHelp": "Defina 0 para estudantes ilimitados",
-      "hasAssignmentsLabel": "Funcionalidade de Atividades",
-      "hasAssignmentsHelp": "Permite que professores publiquem atividades com prazos e feedback de IA para os alunos",
+      "maxStudentsHelp": "Defina 0 para alunos ilimitados",
+      "hasAssignmentsLabel": "Funcionalidade de Tarefas",
+      "hasAssignmentsHelp": "Permite que professores publiquem tarefas com prazos e feedback de IA para os alunos",
       "hasAIQuizzesLabel": "Funcionalidade de Quizzes IA",
       "hasAIQuizzesHelp": "Habilita quizzes de prática gerados por IA para os alunos no widget (sobrepõe o plano de assinatura)",
       "hasTutorChatLabel": "Tutor IA (widget de estudo)",
@@ -1141,11 +1192,11 @@
       "description": "Personalize o visual do widget de chat para {name}",
       "buttonLabel": "Aparência",
       "primaryColorLabel": "Cor Primária",
-      "primaryColorHelp": "Usada para o botão de envio e as bolhas de mensagem do estudante",
+      "primaryColorHelp": "Usada para o botão de envio e as bolhas de mensagem do aluno",
       "secondaryColorLabel": "Cor Secundária",
       "secondaryColorHelp": "Usada para as bolhas de mensagem do agente",
       "defaultThemeLabel": "Tema Padrão",
-      "defaultThemeHelp": "O esquema de cores inicial exibido aos estudantes quando o widget carrega",
+      "defaultThemeHelp": "O esquema de cores inicial exibido aos alunos quando o widget carrega",
       "bubbleOpacityLabel": "Opacidade dos balões do chat",
       "bubbleOpacityHelp": "O quão sólidos os balões de mensagem do chat aparecem. Valores menores deixam-nos mais transparentes.",
       "themeLight": "Claro",
@@ -1213,8 +1264,8 @@
         "items": {
           "impactAssessment": "A instituição fez a avaliação de impacto algorítmico da correção com IA (ou fará antes do primeiro uso).",
           "dataProtectionReport": "O Relatório de Impacto à Proteção de Dados (RIPD) da instituição cobre a correção com IA.",
-          "studentsInformed": "Os estudantes são informados de que um assistente de IA sugere notas e de que a nota final é sempre do professor.",
-          "contestChannel": "Os estudantes têm um canal para contestar a correção.",
+          "studentsInformed": "Os alunos são informados de que um assistente de IA sugere notas e de que a nota final é sempre do professor.",
+          "contestChannel": "Os alunos têm um canal para contestar a correção.",
           "humanDecision": "Os professores leem cada resposta inteira e decidem cada nota; a sugestão do assistente nunca vale como nota."
         },
         "stored": "Declarado por {name} ({role}) em {date}.",
@@ -1260,6 +1311,13 @@
       "deleteDescription": "As reanálises extras deixam de valer para esta prova. Use só para corrigir um lançamento errado.",
       "deleted": "Extras removidos",
       "deleteError": "Não foi possível remover"
+    },
+    "courseCreation": {
+      "label": "Professores podem criar disciplinas",
+      "help": "Quando ligado, cada professor cria as próprias disciplinas e fica atribuído a elas. Desligado, só gestores criam.",
+      "enabled": "Professores agora podem criar disciplinas",
+      "disabled": "Só gestores criam disciplinas agora",
+      "error": "Não foi possível salvar a configuração"
     }
   },
   "professors": {
@@ -1662,19 +1720,19 @@
     }
   },
   "students": {
-    "title": "Gerenciamento de Estudantes",
-    "description": "Gerencie estudantes e acompanhe seu progresso",
-    "addButton": "Adicionar Estudante",
+    "title": "Gerenciamento de Alunos",
+    "description": "Gerencie alunos e acompanhe seu progresso",
+    "addButton": "Adicionar Aluno",
     "stats": {
-      "totalStudents": "Total de Estudantes",
+      "totalStudents": "Total de Alunos",
       "activeThisMonth": "Ativos Este Mês",
       "newThisWeek": "Novos Esta Semana",
       "completionRate": "Taxa de Conclusão",
       "average": "Média"
     },
-    "studentsTable": "Estudantes",
-    "tableDescription": "A interface de gerenciamento de estudantes será implementada aqui",
-    "comingSoon": "Sistema de gerenciamento de estudantes em breve...",
+    "studentsTable": "Alunos",
+    "tableDescription": "A interface de gerenciamento de alunos será implementada aqui",
+    "comingSoon": "Sistema de gerenciamento de alunos em breve...",
     "list": {
       "title": "Lista de Alunos",
       "description": "Visualize todos os alunos matriculados",
@@ -1723,11 +1781,11 @@
       "error": "Não foi possível processar o arquivo."
     },
     "import": {
-      "button": "Importar Estudantes",
-      "title": "Importar Estudantes de Arquivo",
-      "description": "Envie um arquivo CSV, XLSX ou XLS com dados dos estudantes. Colunas obrigatórias: email. Colunas opcionais: matricula, nome, sobrenome.",
+      "button": "Importar Alunos",
+      "title": "Importar Alunos de Arquivo",
+      "description": "Envie um arquivo CSV, XLSX ou XLS com dados dos alunos. Colunas obrigatórias: email. Colunas opcionais: matricula, nome, sobrenome.",
       "selectCourse": "Selecionar Disciplina",
-      "selectCoursePlaceholder": "Escolha uma disciplina para matricular os estudantes...",
+      "selectCoursePlaceholder": "Escolha uma disciplina para matricular os alunos...",
       "selectFile": "Selecionar Arquivo",
       "dropzone": "Arraste seu arquivo aqui ou clique para buscar",
       "acceptedFormats": "Formatos aceitos: .csv, .xlsx",
@@ -1735,16 +1793,16 @@
       "invalidFileType": "Selecione um arquivo .csv, .xlsx ou .xls.",
       "errorCodes": {
         "missingEmailColumn": "Não encontramos a coluna de e-mail na sua planilha. Colunas encontradas: {headers}. Verifique se há uma coluna de e-mail (ex.: \"email\" ou \"e-mail\") e tente novamente.",
-        "emailRequired": "E-mail em branco — cada estudante precisa de um e-mail.",
-        "matriculaRequired": "Matrícula em branco — cada estudante precisa de uma matrícula.",
-        "emailBelongsToNonStudent": "Este e-mail já pertence a uma conta que não é de estudante (professor ou administrador) e não pode ser matriculado como estudante.",
-        "noDataRows": "O arquivo não tem nenhuma linha de dados. Preencha ao menos um estudante e tente novamente.",
+        "emailRequired": "E-mail em branco — cada aluno precisa de um e-mail.",
+        "matriculaRequired": "Matrícula em branco — cada aluno precisa de uma matrícula.",
+        "emailBelongsToNonStudent": "Este e-mail já pertence a uma conta que não é de aluno (professor ou administrador) e não pode ser matriculado como aluno.",
+        "noDataRows": "O arquivo não tem nenhuma linha de dados. Preencha ao menos um aluno e tente novamente.",
         "emptyFile": "O arquivo está vazio ou não tem cabeçalho. Inclua uma linha de cabeçalho com os nomes das colunas.",
         "unsupportedFormat": "Formato de arquivo não suportado. Envie um arquivo .csv, .xlsx ou .xls.",
         "fileRequired": "Selecione um arquivo para importar.",
-        "studentLimitExceeded": "O limite de estudantes do seu plano seria excedido. Atuais: {current}, novos neste arquivo: {newEnrollments}, limite: {limit}."
+        "studentLimitExceeded": "O limite de alunos do seu plano seria excedido. Atuais: {current}, novos neste arquivo: {newEnrollments}, limite: {limit}."
       },
-      "uploading": "Importando estudantes...",
+      "uploading": "Importando alunos...",
       "upload": "Importar",
       "cancel": "Cancelar",
       "results": "Resultados da Importação",
@@ -1757,7 +1815,7 @@
       "row": "Linha",
       "reason": "Motivo",
       "history": "Histórico de Importações",
-      "historyDescription": "Importações anteriores de estudantes",
+      "historyDescription": "Importações anteriores de alunos",
       "noHistory": "Nenhum histórico de importação encontrado",
       "fileName": "Nome do Arquivo",
       "status": "Status",
@@ -1767,26 +1825,26 @@
       "statusProcessing": "Processando",
       "statusCompleted": "Concluído",
       "statusFailed": "Falhou",
-      "importSuccess": "Estudantes importados com sucesso",
-      "importError": "Erro ao importar estudantes"
+      "importSuccess": "Alunos importados com sucesso",
+      "importError": "Erro ao importar alunos"
     },
     "add": {
-      "button": "Adicionar estudante",
-      "title": "Adicionar estudante",
-      "description": "Cadastre um estudante e matricule na disciplina.",
-      "descriptionCourse": "Cadastre um estudante e matricule em {course}.",
+      "button": "Adicionar aluno",
+      "title": "Adicionar aluno",
+      "description": "Cadastre um aluno e matricule na disciplina.",
+      "descriptionCourse": "Cadastre um aluno e matricule em {course}.",
       "firstName": "Nome",
       "lastName": "Sobrenome",
       "email": "E-mail",
       "matricula": "Matrícula",
-      "hint": "Se o e-mail ou a matrícula já existirem na instituição, o estudante só é matriculado na disciplina. Para testar o widget como aluno, use um e-mail e uma matrícula diferentes dos seus de professor.",
+      "hint": "Se o e-mail ou a matrícula já existirem na instituição, o aluno só é matriculado na disciplina. Para testar o widget como aluno, use um e-mail e uma matrícula diferentes dos seus de professor.",
       "cancel": "Cancelar",
       "submit": "Adicionar",
       "saving": "Adicionando…",
-      "created": "Estudante cadastrado e matriculado",
-      "enrolled": "Estudante matriculado na disciplina",
-      "alreadyEnrolled": "Este estudante já estava matriculado",
-      "error": "Não foi possível adicionar o estudante",
+      "created": "Aluno cadastrado e matriculado",
+      "enrolled": "Aluno matriculado na disciplina",
+      "alreadyEnrolled": "Este aluno já estava matriculado",
+      "error": "Não foi possível adicionar o aluno",
       "course": "Disciplina",
       "coursePlaceholder": "Escolha a disciplina",
       "courseSearch": "Buscar disciplina...",
@@ -1823,7 +1881,7 @@
       "processing": "Processando..."
     },
     "open": {
-      "testHint": "Use a chave \"Modo teste\" no topo para conversar como um estudante e ajustar a disciplina. São 100 mensagens por mês, que não contam nas estatísticas.",
+      "testHint": "Use a chave \"Modo teste\" no topo para conversar como um aluno e ajustar a disciplina. São 100 mensagens por mês, que não contam nas estatísticas.",
       "university": "Instituição",
       "universityPlaceholder": "Escolha a instituição",
       "newTab": "Abrir em nova aba",
@@ -2212,9 +2270,9 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "tutorials": "Tutoriais e Guias",
+    "tutorials": "Tutoriais",
     "userGuide": "Guia do Usuário",
-    "universities": "Instituições de Ensino",
+    "universities": "Instituições",
     "myUniversity": "Minha Instituição de Ensino",
     "moduleTokens": "Chaves de Acesso",
     "students": "Alunos",
@@ -2223,12 +2281,12 @@
     "users": "Usuários",
     "administration": "Administração",
     "analytics": "Analíticas",
-    "auditLogs": "Registros de Auditoria",
+    "auditLogs": "Auditoria",
     "systemOverview": "Visão Geral do Sistema",
-    "superAdmins": "Super Administradores",
+    "superAdmins": "Super administradores",
     "globalSearch": "Busca Global",
     "aiModels": "Modelos de IA",
-    "semesters": "Semestres",
+    "semesters": "Semestres (gamificação)",
     "plans": "Planos",
     "permissions": "Permissões",
     "subscriptions": "Assinaturas",
@@ -2241,7 +2299,26 @@
     "expand": "Expandir menu",
     "integrations": "Integrações",
     "avaConfig": "Configuração do AVA",
-    "myAgent": "Meu agente"
+    "myAgent": "Meu assistente",
+    "home": "Início",
+    "courses": "Disciplinas",
+    "myCourses": "Minhas disciplinas",
+    "corrections": "Correções",
+    "people": "Pessoas",
+    "reports": "Relatórios",
+    "institutionSettings": "Instituição",
+    "help": "Ajuda",
+    "sections": {
+      "teaching": "Ensino",
+      "institution": "Instituição",
+      "platform": "Plataforma",
+      "resources": "Recursos"
+    },
+    "pendingCount": "{count, plural, one {# pendente} other {# pendentes}}",
+    "hideCourses": "Esconder minhas disciplinas",
+    "showCourses": "Mostrar minhas disciplinas",
+    "myCoursesList": "Minhas disciplinas",
+    "seeAllCourses": "Ver todas ({count})"
   },
   "header": {
     "profile": "Perfil",
@@ -2347,7 +2424,10 @@
     "profileUpdateError": "Erro ao atualizar perfil",
     "languageChangeInfo": "A página será recarregada para aplicar o novo idioma",
     "saveError": "Erro ao salvar configurações",
-    "externalIdHint": "Adicione sua matrícula para entrar no widget do aluno e testá-lo (sua atividade não conta nas estatísticas). Deve ser única na instituição."
+    "externalIdHint": "Adicione sua matrícula para entrar no widget do aluno e testá-lo (sua atividade não conta nas estatísticas). Deve ser única na instituição.",
+    "securitySection": "Segurança",
+    "securityTitle": "Verificação em duas etapas",
+    "securityDescription": "Além da senha, a entrada pede um código do aplicativo autenticador do seu celular."
   },
   "dateRangePicker": {
     "placeholder": "Escolha um intervalo de datas",
@@ -2433,7 +2513,7 @@
       "tutor": "Tutor",
       "platform_coordinator": "Coordenador de Plataforma",
       "professor": "Professor",
-      "student": "Estudante",
+      "student": "Aluno",
       "descriptions": {
         "super_admin": "Acesso completo ao sistema em todas as instituições de ensino",
         "manager": "Gerenciamento da instituição de ensino com acesso a análises",
@@ -5073,7 +5153,7 @@
   },
   "analytics": {
     "title": "Painel de Analíticas",
-    "description": "Insights sobre atividade de estudantes e padrões de uso",
+    "description": "Insights sobre atividade de alunos e padrões de uso",
     "loadError": "Falha ao carregar dados de analíticas. Por favor, tente novamente.",
     "refreshSuccess": "Dados de analíticas atualizados com sucesso",
     "refresh": "Atualizar",
@@ -5098,7 +5178,7 @@
       "rankings": "Rankings"
     },
     "rankings": {
-      "topPerformers": "Melhores estudantes",
+      "topPerformers": "Melhores alunos",
       "topPerformersDesc": "Maior XP total em todos os cursos",
       "mostImproved": "Maior evolução",
       "mostImprovedDesc": "Maior ganho de XP no período selecionado",
@@ -5108,7 +5188,7 @@
       "mostActiveDesc": "Maior atividade registrada no período",
       "mostBadges": "Mais conquistas",
       "mostBadgesDesc": "Mais conquistas desbloqueadas",
-      "activeStudents": "Estudantes ativos",
+      "activeStudents": "Alunos ativos",
       "questions": "Perguntas feitas",
       "quizzes": "Quizzes feitos",
       "studyPlans": "Planos de estudo",
@@ -5122,7 +5202,7 @@
       "button": "Atualizar dados de quiz",
       "done": "Dados de quiz reconstruídos ({count} módulos).",
       "failed": "Não foi possível reconstruir os dados de quiz agora.",
-      "empty": "Ainda não há dados de quiz. Eles aparecem quando os estudantes respondem quizzes — ou clique em \"Atualizar dados de quiz\" para reconstruir agora."
+      "empty": "Ainda não há dados de quiz. Eles aparecem quando os alunos respondem quizzes — ou clique em \"Atualizar dados de quiz\" para reconstruir agora."
     },
     "pedagogicalAlertsTitle": "Alertas Pedagógicos",
     "pedagogicalAlertsDescription": "Sinais que pedem ação: turmas esvaziando e conceitos com baixo desempenho",
@@ -5187,9 +5267,9 @@
     "atRiskMore": "…e mais {count} alunos. Exporte a lista completa na página de alunos.",
     "stats": {
       "totalMessages": "Total de Mensagens",
-      "uniqueStudents": "Estudantes Únicos",
+      "uniqueStudents": "Alunos Únicos",
       "studentsDescription": "Alunos que fizeram perguntas no período selecionado",
-      "activeStudents": "Estudantes ativos",
+      "activeStudents": "Alunos ativos",
       "activeStudentsDescription": "Ativos nos últimos {days} dias vs. total matriculado",
       "atRiskStudents": "Alunos em Risco",
       "atRiskStudentsDescription": "Sem atividade nos últimos {days} dias",
@@ -5214,7 +5294,7 @@
     "summary": {
       "totalMessages": "Total de Mensagens",
       "totalCost": "Custo Total",
-      "uniqueStudents": "Estudantes Únicos",
+      "uniqueStudents": "Alunos Únicos",
       "avgResponseTime": "Tempo Médio de Resposta",
       "vsPrevious": "vs. período anterior"
     },
@@ -5222,7 +5302,7 @@
       "usageTitle": "Uso de Hoje",
       "usageDescription": "Métricas de atividade do dia atual",
       "messages": "Mensagens",
-      "students": "Estudantes",
+      "students": "Alunos",
       "conversations": "Conversas",
       "avgResponseTime": "Tempo Médio de Resposta",
       "costTitle": "Custo de Hoje",
@@ -5237,7 +5317,7 @@
     },
     "charts": {
       "usageTrends": "Tendências de Uso",
-      "usageTrendsDescription": "Mensagens e atividade de estudantes ao longo do tempo",
+      "usageTrendsDescription": "Mensagens e atividade de alunos ao longo do tempo",
       "costTrend": "Tendência de Custos",
       "costTrendDescription": "Custos de uso de IA ao longo do tempo",
       "hourlyBreakdown": "Detalhamento Horário de Atividade",
@@ -5245,7 +5325,7 @@
       "providerDistribution": "Distribuição por Provedor",
       "providerDistributionDescription": "Mensagens por provedor de IA",
       "messages": "Mensagens",
-      "students": "Estudantes",
+      "students": "Alunos",
       "costUSD": "Custo (USD)"
     },
     "filters": {
@@ -5270,7 +5350,7 @@
       "loadError": "Falha ao carregar dados de comparação de módulos",
       "moduleName": "Nome do Módulo",
       "messages": "Mensagens",
-      "students": "Estudantes",
+      "students": "Alunos",
       "tokens": "Tokens",
       "cost": "Custo (USD)",
       "avgResponseTime": "Tempo Médio de Resposta"
@@ -5285,13 +5365,13 @@
       "metric": "Métrica",
       "value": "Valor",
       "totalMessages": "Total de Mensagens",
-      "uniqueStudents": "Estudantes Únicos",
+      "uniqueStudents": "Alunos Únicos",
       "activeModules": "Módulos Ativos",
       "activeCourses": "Disciplinas Ativas",
       "estimatedCost": "Custo Estimado",
       "todayUsageTitle": "Uso de Hoje",
       "messages": "Mensagens",
-      "students": "Estudantes",
+      "students": "Alunos",
       "conversations": "Conversas",
       "avgResponseTime": "Tempo Médio de Resposta",
       "todayCostTitle": "Custo de Hoje",
@@ -5301,8 +5381,8 @@
       "question": "Pergunta",
       "count": "Quantidade",
       "percentage": "Porcentagem",
-      "topStudentsTitle": "Estudantes Mais Ativos",
-      "studentName": "Nome do Estudante",
+      "topStudentsTitle": "Alunos Mais Ativos",
+      "studentName": "Nome do Aluno",
       "email": "Email",
       "tokens": "Tokens",
       "cost": "Custo"
@@ -5311,7 +5391,7 @@
       "title": "Uso de Hoje",
       "description": "Métricas de atividade do dia atual",
       "messages": "Mensagens",
-      "students": "Estudantes",
+      "students": "Alunos",
       "conversations": "Conversas",
       "avgResponseTime": "Tempo Médio de Resposta"
     },
@@ -5328,16 +5408,16 @@
     },
     "faq": {
       "title": "Perguntas Frequentes",
-      "description": "Perguntas mais comuns dos estudantes",
+      "description": "Perguntas mais comuns dos alunos",
       "similarQuestions": "Perguntas similares",
       "noData": "Ainda não há perguntas frequentes"
     },
     "topStudents": {
-      "title": "Estudantes Mais Ativos",
-      "description": "Estudantes com mais atividade",
+      "title": "Alunos Mais Ativos",
+      "description": "Alunos com mais atividade",
       "messages": "mensagens",
       "conversations": "conversas",
-      "noData": "Ainda não há dados de atividade de estudantes"
+      "noData": "Ainda não há dados de atividade de alunos"
     },
     "questionsPerModule": "Perguntas por Módulo",
     "questionsPerModuleDescription": "Total de perguntas feitas pelos alunos em cada módulo",
@@ -5550,7 +5630,7 @@
       "moodleStepsTitle": "No Moodle",
       "step1": "No curso, ative o modo de edição.",
       "step2": "Adicione um bloco de Texto (HTML) ou edite um recurso do tipo Página.",
-      "step3": "Na barra do editor, clique no botão de código-fonte (</>) — ou abra Ferramentas → Código-fonte.",
+      "step3": "Na barra do editor, clique no botão de código-fonte ('</>') — ou abra Ferramentas → Código-fonte.",
       "step4": "Cole o código abaixo e salve.",
       "codeLabel": "Código para colar",
       "copy": "Copiar código",
@@ -5656,7 +5736,7 @@
       "active": "Ativo",
       "inactive": "Inativo"
     },
-    "widgetUrlOpenTabWarning": "Atenção: Abrir em nova aba testa apenas o chat — o tutor responde com os arquivos do módulo, mas não recebe o contexto de atividades, quizzes nem o progresso do aluno, porque não há sessão de estudante. Para testar a experiência completa, use Copiar link e abra o link copiado em uma nova aba."
+    "widgetUrlOpenTabWarning": "Atenção: Abrir em nova aba testa apenas o chat — o tutor responde com os arquivos do módulo, mas não recebe o contexto de atividades, quizzes nem o progresso do aluno, porque não há sessão de aluno. Para testar a experiência completa, use Copiar link e abra o link copiado em uma nova aba."
   },
   "auditLogs": {
     "title": "Registros de Auditoria",
@@ -5953,7 +6033,7 @@
       "limits": "Limites",
       "courses": "Disciplinas",
       "modules": "Módulos",
-      "students": "Estudantes",
+      "students": "Alunos",
       "features": "Recursos",
       "order": "Ordem",
       "status": "Status"
@@ -5963,7 +6043,7 @@
       "whatsapp": "WhatsApp",
       "priority": "Suporte Prioritário",
       "customModel": "Modelos Personalizados",
-      "assignments": "Atividades"
+      "assignments": "Tarefas"
     },
     "form": {
       "name": "Nome",
@@ -5974,7 +6054,7 @@
       "stripePriceId": "ID de Preço Stripe",
       "maxCourses": "Máx. Disciplinas",
       "maxModules": "Máx. Módulos",
-      "maxStudents": "Máx. Estudantes",
+      "maxStudents": "Máx. Alunos",
       "unlimited": "Ilimitado",
       "trialDays": "Dias de Teste",
       "displayOrder": "Ordem de Exibição",
@@ -5989,7 +6069,7 @@
     "description": "A Tutoria é contratada pela instituição de ensino ou empresa. Fale com a gente e montamos o plano certo para vocês.",
     "emailButton": "Escrever para a Tutoria",
     "emailLine": "Ou escreva para",
-    "invitedHint": "Se você é professor ou estudante, peça acesso à sua instituição: ela envia o convite.",
+    "invitedHint": "Se você é professor ou aluno, peça acesso à sua instituição: ela envia o convite.",
     "backToLogin": "Já tenho acesso: entrar",
     "mailSubject": "Quero a Tutoria na minha instituição"
   },
@@ -6016,7 +6096,7 @@
       "whatsapp": "Integração WhatsApp",
       "prioritySupport": "Suporte Prioritário",
       "customModels": "Configuração de Modelos Personalizados",
-      "assignments": "Atividades e Feedback por IA"
+      "assignments": "Tarefas e feedback por IA"
     },
     "dangerZone": "Zona de Perigo",
     "cancelDescription": "Cancelar sua assinatura fará downgrade da sua conta ao final do período de faturamento atual. Seus dados serão preservados.",
@@ -6164,7 +6244,7 @@
       "disableOne": "Desativar questão",
       "deleteOne": "Excluir questão",
       "enabledOne": "Questão ativada",
-      "disabledOne": "Questão desativada: os estudantes não a recebem mais",
+      "disabledOne": "Questão desativada: os alunos não a recebem mais",
       "enabledMany": "{count, plural, one {# questão ativada} other {# questões ativadas}}",
       "disabledMany": "{count, plural, one {# questão desativada} other {# questões desativadas}}",
       "deletedMany": "{count, plural, one {# questão excluída} other {# questões excluídas}}",
@@ -6185,7 +6265,7 @@
       "activeOfTotal": "{active} ativas",
       "emptyFiltered": "Nenhuma questão com este filtro.",
       "deleteManyConfirm": "Excluir {count} questões?",
-      "deleteConfirmDesc": "Esta ação não pode ser desfeita. Para só tirar uma questão dos estudantes, desative-a."
+      "deleteConfirmDesc": "Esta ação não pode ser desfeita. Para só tirar uma questão dos alunos, desative-a."
     }
   },
   "privacyPolicy": {
@@ -6274,11 +6354,11 @@
     "matriculaHint": "Informe sua matrícula se for testar o widget do aluno. Você também pode adicioná-la depois no seu perfil."
   },
   "assignments": {
-    "title": "Atividades",
-    "description": "Publique atividades da disciplina para os alunos, com prazos e feedback com IA.",
-    "newButton": "Nova Atividade",
-    "emptyTitle": "Nenhuma atividade criada.",
-    "emptyDescription": "Crie sua primeira atividade para publicar aos alunos.",
+    "title": "Tarefas",
+    "description": "Publique tarefas da disciplina para os alunos, com prazos e feedback com IA.",
+    "newButton": "Nova Tarefa",
+    "emptyTitle": "Nenhuma tarefa criada.",
+    "emptyDescription": "Crie sua primeira tarefa para publicar aos alunos.",
     "badgePublished": "Publicado",
     "badgeDraft": "Rascunho",
     "dueLabel": "Prazo:",
@@ -6287,12 +6367,12 @@
     "switchUnpublishTitle": "Despublicar",
     "rubricIndicator": "Com Rubrica",
     "keywordsLabel": "Palavras-chave",
-    "formCreateTitle": "Nova Atividade",
-    "formEditTitle": "Editar Atividade",
+    "formCreateTitle": "Nova Tarefa",
+    "formEditTitle": "Editar Tarefa",
     "fieldTitle": "Título",
-    "fieldTitlePlaceholder": "Título da atividade",
+    "fieldTitlePlaceholder": "Título da tarefa",
     "fieldInstructions": "Instruções (opcional)",
-    "fieldInstructionsPlaceholder": "Descreva os requisitos da atividade...",
+    "fieldInstructionsPlaceholder": "Descreva os requisitos da tarefa...",
     "fieldDueDate": "Data de Entrega",
     "fieldKeywords": "Palavras-chave (opcional)",
     "fieldKeywordsPlaceholder": "Digite e pressione vírgula, ponto e vírgula, ponto ou Enter para adicionar...",
@@ -6300,7 +6380,7 @@
     "fieldGradingCriteria": "Critérios de Avaliação",
     "fieldGradingCriteriaPlaceholder": "ex.: Avalie a clareza da argumentação, o uso correto dos conceitos e a estrutura...",
     "fieldGradingCriteriaHelp": "A IA usará esses critérios para orientar o feedback e a correção das respostas dos alunos.",
-    "fieldFile": "Arquivo da Atividade (PDF ou DOCX, máx. 30 MB)",
+    "fieldFile": "Arquivo da Tarefa (PDF ou DOCX, máx. 30 MB)",
     "fieldRubric": "Rubrica de Avaliação (opcional, PDF ou DOCX, máx. 30 MB)",
     "fieldRubricHelp": "Critérios de avaliação que a IA usará para dar feedback estruturado.",
     "fieldContextFiles": "Arquivos de Contexto (opcional, PDF ou DOCX, múltiplos permitidos)",
@@ -6308,25 +6388,25 @@
     "contextFilesCount": "{count, plural, one {# arquivo de contexto} other {# arquivos de contexto}}",
     "cancelButton": "Cancelar",
     "saveButton": "Salvar Alterações",
-    "createButton": "Criar Atividade",
-    "deleteTitle": "Excluir Atividade",
-    "deleteDescription": "Isto irá ocultar a atividade dos alunos. Tem certeza?",
+    "createButton": "Criar Tarefa",
+    "deleteTitle": "Excluir Tarefa",
+    "deleteDescription": "Isto irá ocultar a tarefa dos alunos. Tem certeza?",
     "deleteCancel": "Cancelar",
     "deleteConfirm": "Excluir",
-    "toastCreated": "Atividade criada com sucesso",
-    "toastUpdated": "Atividade atualizada",
-    "toastDeleted": "Atividade excluída",
-    "toastPublished": "Atividade publicada",
-    "toastUnpublished": "Atividade despublicada",
-    "toastFileRequired": "Selecione um arquivo para a atividade",
-    "toastSaveError": "Erro ao salvar atividade",
-    "toastDeleteError": "Erro ao excluir atividade",
+    "toastCreated": "Tarefa criada com sucesso",
+    "toastUpdated": "Tarefa atualizada",
+    "toastDeleted": "Tarefa excluída",
+    "toastPublished": "Tarefa publicada",
+    "toastUnpublished": "Tarefa despublicada",
+    "toastFileRequired": "Selecione um arquivo para a tarefa",
+    "toastSaveError": "Erro ao salvar tarefa",
+    "toastDeleteError": "Erro ao excluir tarefa",
     "toastPublishError": "Erro ao alterar publicação",
     "fieldDueDatePlaceholder": "Escolha data e hora",
-    "courseAssignmentsTitle": "Atividades da Disciplina",
-    "courseAssignmentsDescription": "Atividades publicadas desta disciplina. Somente leitura — gerenciadas na página da disciplina.",
-    "courseAssignmentsEmpty": "Nenhuma atividade publicada nesta disciplina.",
-    "manageOnCourse": "Gerenciar atividades na disciplina"
+    "courseAssignmentsTitle": "Tarefas da Disciplina",
+    "courseAssignmentsDescription": "Tarefas publicadas desta disciplina. Somente leitura — gerenciadas na página da disciplina.",
+    "courseAssignmentsEmpty": "Nenhuma tarefa publicada nesta disciplina.",
+    "manageOnCourse": "Gerenciar tarefas na disciplina"
   },
   "lti": {
     "title": "Integrações (LTI)",
@@ -6982,6 +7062,238 @@
         "skipped": "Ignorada"
       },
       "showingLatest": "Mostrando os {count} envios mais recentes de {total}."
+    }
+  },
+  "integrationsHub": {
+    "title": "Integrações",
+    "description": "Leve a Tutoria para onde seus alunos já estão e devolva as notas para o sistema da instituição.",
+    "navLabel": "Seções de integrações",
+    "sections": {
+      "overview": "Visão geral",
+      "moodle": "Moodle",
+      "lti": "LTI 1.3",
+      "keys": "Chaves de acesso",
+      "grades": "Envio de notas"
+    },
+    "cards": {
+      "moodle": {
+        "title": "Moodle (plugins)",
+        "description": "A Central de apoio ao aprendizado dentro do curso no Moodle e a correção assistida dos questionários.",
+        "when": "Use quando a instituição usa Moodle e pode instalar plugins."
+      },
+      "lti": {
+        "title": "LTI 1.3 (qualquer AVA)",
+        "description": "Conecte o AVA da instituição sem plugin: o professor adiciona uma ferramenta externa e escolhe a disciplina.",
+        "when": "Use com Moodle, Canvas, Blackboard ou outro AVA compatível com LTI 1.3."
+      },
+      "keys": {
+        "title": "Link ou incorporação (chaves de acesso)",
+        "description": "Uma chave por módulo para compartilhar o link da Central de apoio ou colar o código em qualquer página.",
+        "when": "Use para começar rápido ou quando não há AVA."
+      },
+      "grades": {
+        "title": "Notas para o sistema acadêmico",
+        "description": "Quando uma nota de prova é liberada, a Tutoria envia um aviso assinado para o sistema da instituição.",
+        "when": "Use quando o sistema acadêmico recebe notas por API."
+      },
+      "erp": {
+        "title": "Sistema de gestão acadêmica",
+        "description": "Sincronização de alunos, turmas e notas com o sistema de gestão da instituição."
+      }
+    },
+    "soon": "Em breve",
+    "whichOne": "Não sabe qual escolher? Com Moodle e acesso de administrador, use os plugins. Sem plugin, use LTI 1.3. Para testar hoje, use uma chave de acesso."
+  },
+  "peopleHub": {
+    "title": "Pessoas",
+    "description": "Alunos e equipe da instituição em um só lugar.",
+    "navLabel": "Seções de pessoas",
+    "sections": {
+      "students": "Alunos",
+      "team": "Equipe"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Bom dia, {name}",
+      "afternoon": "Boa tarde, {name}",
+      "evening": "Boa noite, {name}"
+    },
+    "subtitle": "O que precisa de você hoje, em um só lugar.",
+    "actions": {
+      "newCourse": "Nova disciplina",
+      "assistant": "Meu assistente"
+    },
+    "needsMe": "O que precisa de você",
+    "tiles": {
+      "corrections": "correções",
+      "correctionsNone": "Nada esperando por você",
+      "correctionsHint": "Provas e contestações esperando você",
+      "setup": "para configurar",
+      "setupNone": "Todas as disciplinas prontas",
+      "setupHint": "Disciplinas com passos pendentes",
+      "week": "nos próximos 7 dias",
+      "weekNone": "Nenhum prazo nesta semana",
+      "weekHint": "Entregas, provas e eventos",
+      "unavailable": "Disponível após a atualização da API"
+    },
+    "courses": {
+      "title": "Minhas disciplinas",
+      "titleAdmin": "Disciplinas da instituição",
+      "seeAll": "Ver todas",
+      "emptyTitle": "Nenhuma disciplina ainda",
+      "emptyCanCreate": "Crie a primeira disciplina e siga o passo a passo para deixá-la pronta para os alunos.",
+      "emptyAskManager": "Quando o gestor da instituição te adicionar a uma disciplina, ela aparece aqui.",
+      "students": "{count, plural, one {# aluno} other {# alunos}}",
+      "modules": "{count, plural, one {# módulo} other {# módulos}}",
+      "toReview": "{count, plural, one {# para corrigir} other {# para corrigir}}",
+      "ready": "Pronta para os alunos",
+      "setup": "{done} de {total} passos",
+      "next": "Próximo: {step}",
+      "noDeadline": "Sem prazos nos próximos 14 dias"
+    },
+    "corrections": {
+      "title": "Para corrigir",
+      "open": "Abrir correções",
+      "none": "Nenhuma correção pendente."
+    },
+    "upcoming": {
+      "title": "Próximos 14 dias",
+      "none": "Nenhum prazo nos próximos 14 dias.",
+      "kind": {
+        "assignment": "Entrega de tarefa",
+        "exam_opens": "Prova abre",
+        "exam_closes": "Prova fecha",
+        "event": "Evento"
+      }
+    },
+    "usage": {
+      "title": "Uso nos últimos 30 dias"
+    }
+  },
+  "corrections": {
+    "title": "Correções",
+    "description": "Provas entregues esperando correção e contestações dos alunos, de todas as suas disciplinas.",
+    "refresh": "Atualizar",
+    "filterLabel": "Filtrar por tipo",
+    "filters": {
+      "all": "Tudo",
+      "exam_attempt": "Provas",
+      "appeal": "Contestações"
+    },
+    "allCourses": "Todas as disciplinas",
+    "searchCourse": "Buscar disciplina…",
+    "noCourse": "Nenhuma disciplina encontrada.",
+    "courseFilter": "Filtrar por disciplina",
+    "loadError": "Não foi possível carregar as correções. Tente atualizar.",
+    "emptyTitle": "Tudo em dia",
+    "emptyDescription": "Quando um aluno entregar uma prova com questão dissertativa ou contestar uma nota, aparece aqui.",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "pageOf": "Página {page} de {total}",
+    "popupBlocked": "O navegador bloqueou a janela de correção. Permita pop-ups para este site.",
+    "kind": {
+      "exam_attempt": "Prova para corrigir",
+      "appeal": "Contestação"
+    },
+    "progress": "{done}/{total} conferidas",
+    "openAria": "{action}: {student}, {exam}",
+    "answer": "Responder",
+    "review": "Corrigir"
+  },
+  "courseWorkspace": {
+    "navLabel": "Áreas da disciplina",
+    "activitiesNavLabel": "Tipos de atividade",
+    "peopleNavLabel": "Pessoas da disciplina",
+    "testAsStudent": "Testar como aluno",
+    "groups": {
+      "overview": "Visão geral",
+      "content": "Conteúdo",
+      "activities": "Atividades",
+      "people": "Pessoas",
+      "calendar": "Agenda",
+      "settings": "Configurações"
+    },
+    "locked": {
+      "assignments": {
+        "title": "Tarefas não estão no plano da instituição",
+        "description": "Com tarefas, os alunos entregam trabalhos e recebem devolutiva com apoio da IA. Fale com o gestor da instituição para incluir."
+      },
+      "provas": {
+        "title": "Provas não estão no plano da instituição",
+        "description": "Com Provas, os alunos fazem avaliações oficiais com PIN e sinais de integridade, e você corrige com apoio do assistente. Fale com o gestor da instituição para incluir."
+      }
+    },
+    "settings": {
+      "detailsTitle": "Dados da disciplina",
+      "noDescription": "Sem descrição."
+    },
+    "setup": {
+      "title": "Deixe a disciplina pronta para os alunos",
+      "doneTitle": "Disciplina pronta para os alunos",
+      "doneDescription": "Material, assistente, alunos e acesso configurados. Acompanhe as atividades e as correções por aqui.",
+      "count": "{done} de {total} passos",
+      "doneLabel": "concluído",
+      "steps": {
+        "hasModules": {
+          "title": "Crie o primeiro módulo",
+          "description": "Módulos organizam a disciplina em unidades, como capítulos ou semanas.",
+          "action": "Criar módulo",
+          "short": "criar módulo"
+        },
+        "hasMaterial": {
+          "title": "Envie o material",
+          "description": "PDFs, apresentações ou vídeos do YouTube. O assistente responde a partir deles.",
+          "action": "Enviar material",
+          "short": "enviar material"
+        },
+        "hasAssistantInstructions": {
+          "title": "Revise o assistente",
+          "description": "Diga como ele deve ajudar: tom, nível, o que evitar. Depois teste como aluno.",
+          "action": "Revisar",
+          "short": "revisar o assistente"
+        },
+        "hasStudents": {
+          "title": "Adicione os alunos",
+          "description": "Importe a planilha da turma ou adicione um a um. Sem lista, ninguém consegue entrar.",
+          "action": "Adicionar alunos",
+          "short": "adicionar alunos"
+        },
+        "hasAccess": {
+          "title": "Libere o acesso",
+          "description": "Crie uma chave de acesso ou conecte a disciplina ao AVA da instituição.",
+          "action": "Liberar acesso",
+          "short": "liberar acesso"
+        }
+      }
+    },
+    "stats": {
+      "modules": "Módulos",
+      "students": "Alunos",
+      "professors": "Professores",
+      "reviews": "Para corrigir"
+    },
+    "upcoming": {
+      "title": "Próximos 14 dias",
+      "none": "Nenhum prazo nos próximos 14 dias.",
+      "openCalendar": "Abrir agenda",
+      "kind": {
+        "assignment": "Entrega de tarefa",
+        "exam_opens": "Prova abre",
+        "exam_closes": "Prova fecha",
+        "event": "Evento"
+      }
+    },
+    "shortcuts": {
+      "title": "Atalhos",
+      "testAssistant": "Testar o assistente como aluno",
+      "accessKeys": "Chaves de acesso e incorporação",
+      "useInLms": "Usar no AVA da instituição"
+    },
+    "createNotAllowed": {
+      "title": "Só o gestor cria disciplinas nesta instituição",
+      "description": "Peça ao gestor para criar a disciplina e te adicionar, ou para permitir que professores criem as próprias disciplinas.",
+      "back": "Voltar para disciplinas"
     }
   }
 }

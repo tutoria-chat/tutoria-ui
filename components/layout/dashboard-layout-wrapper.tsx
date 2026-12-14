@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/header';
 import { Sidebar } from '@/components/layout/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { ImpersonationBanner } from '@/components/auth/impersonate-dialog';
 
 export function DashboardLayoutWrapper({
   children,
@@ -73,6 +74,8 @@ export function DashboardLayoutWrapper({
               : "lg:ml-[280px]"
           )}
         >
+          <ImpersonationBanner />
+
           {/* Header */}
           <Header
             onMenuToggle={toggleSidebar}

@@ -37,16 +37,18 @@ interface CourseProvasTabProps {
   courseName?: string;
   modules: Pick<Module, 'id' | 'name'>[];
   onCountChange?: (count: number) => void;
+  /** Opens this exam directly (links from the home page and the corrections inbox). */
+  initialExamId?: number | null;
 }
 
-export function CourseProvasTab({ courseId, courseName, modules, onCountChange }: CourseProvasTabProps) {
+export function CourseProvasTab({ courseId, courseName, modules, onCountChange, initialExamId = null }: CourseProvasTabProps) {
   const t = useTranslations('provas');
   const locale = useLocale();
 
   const [exams, setExams] = useState<ExamListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<'not_contracted' | 'failed' | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(initialExamId);
   const [createOpen, setCreateOpen] = useState(false);
   const [pinsOpen, setPinsOpen] = useState(false);
   const [toDelete, setToDelete] = useState<ExamListItem | null>(null);
