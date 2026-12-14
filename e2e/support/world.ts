@@ -81,6 +81,7 @@ export function createWorld(): World {
       deactivatedAt: null,
       enableEnem: false,
       majors: [],
+      assistantInstructions: 'Explique passo a passo, com exemplos.',
       createdAt: NOW,
       updatedAt: NOW,
       modulesCount: 2,
@@ -108,9 +109,9 @@ export function createWorld(): World {
   ];
 
   const modules = [
-    { id: 31, name: 'Limites', code: 'LIM', description: 'Noção de limite', systemPrompt: 'Explique com exemplos.', semester: 1, year: 2027, courseId: 14, courseName: 'Cálculo I', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'MathLogic', createdAt: NOW, updatedAt: NOW, filesCount: 1, tokensCount: 1 },
-    { id: 32, name: 'Derivadas', code: 'DER', description: 'Regras de derivação', systemPrompt: '', semester: 1, year: 2027, courseId: 14, courseName: 'Cálculo I', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'MathLogic', createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0 },
-    { id: 33, name: 'Variáveis e tipos', code: 'VAR', description: '', systemPrompt: '', semester: 1, year: 2027, courseId: 15, courseName: 'Introdução à Programação', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'Programming', createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0 },
+    { id: 31, name: 'Limites', code: 'LIM', description: 'Noção de limite', systemPrompt: 'Explique com exemplos.', semester: 1, year: 2027, courseId: 14, courseName: 'Cálculo I', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'MathLogic', createdAt: NOW, updatedAt: NOW, filesCount: 1, tokensCount: 1, position: 0 },
+    { id: 32, name: 'Derivadas', code: 'DER', description: 'Regras de derivação', systemPrompt: '', semester: 1, year: 2027, courseId: 14, courseName: 'Cálculo I', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'MathLogic', createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0, position: 1 },
+    { id: 33, name: 'Variáveis e tipos', code: 'VAR', description: '', systemPrompt: '', semester: 1, year: 2027, courseId: 15, courseName: 'Introdução à Programação', universityId: UNIVERSITY_ID, tutorLanguage: 'pt-br', courseType: 'Programming', createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0, position: 0 },
   ];
 
   const enrollment = [{ courseId: 14, courseName: 'Cálculo I', enrolledAt: NOW }];
@@ -319,14 +320,60 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
     canManage: true,
   }));
 
+  // ---- course outline and assistant
+  const assistantFor = (courseId: number) => {
+    const course = world.courses.find((c) => c.id === courseId);
+    if (!course) return notFound('Course');
+    return {
+      courseId,
+      instructions: course.assistantInstructions ?? null,
+      modules: world.modules
+        .filter((m) => m.courseId === courseId)
+        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+        .map((m) => ({ id: m.id, name: m.name, position: m.position ?? 0, instructions: m.systemPrompt || '', usesCourseDefault: !(m.systemPrompt || '').trim(), tutorLanguage: m.tutorLanguage })),
+    };
+  };
+  api.get('/api/courses/:id/assistant', ({ params }) => assistantFor(Number(params[0])));
+  api.put('/api/courses/:id/assistant', ({ params, body }) => {
+    const course = world.courses.find((c) => c.id === Number(params[0]));
+    if (course) course.assistantInstructions = body.instructions || null;
+    return assistantFor(Number(params[0]));
+  });
+  api.put('/api/courses/:id/modules/order', ({ body }) => {
+    (body.moduleIds as number[]).forEach((id, index) => {
+      const mod = world.modules.find((m) => m.id === id);
+      if (mod) mod.position = index;
+    });
+    return { status: 204, text: '' };
+  });
+  api.post('/api/files/:id/reprocess', ({ params }) => {
+    const file = world.files.find((f) => f.id === Number(params[0]));
+    if (!file) return notFound('File');
+    file.processingStatus = 'pending';
+    return file;
+  });
+
   // ---- modules
-  api.get('/api/modules/', ({ query }) =>
-    paginate(query.courseId ? world.modules.filter((m) => m.courseId === Number(query.courseId)) : world.modules, query));
-  api.get('/api/modules', ({ query }) =>
-    paginate(query.courseId ? world.modules.filter((m) => m.courseId === Number(query.courseId)) : world.modules, query));
+  const modulesOf = (query: Record<string, string>) =>
+    (query.courseId ? world.modules.filter((m) => m.courseId === Number(query.courseId)) : world.modules)
+      .slice()
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.name.localeCompare(b.name));
+  api.get('/api/modules/', ({ query }) => paginate(modulesOf(query), query));
+  api.get('/api/modules', ({ query }) => paginate(modulesOf(query), query));
   api.get('/api/modules/:id', ({ params }) => moduleDetail(world, Number(params[0])) ?? notFound('Module'));
+  api.put('/api/modules/:id', ({ params, body }) => {
+    const mod = world.modules.find((m) => m.id === Number(params[0]));
+    if (!mod) return notFound('Module');
+    for (const [k, v] of Object.entries(body)) if (v !== undefined && v !== null) (mod as any)[k] = v;
+    return mod;
+  });
+  api.delete('/api/modules/:id', ({ params }) => {
+    world.modules = world.modules.filter((m) => m.id !== Number(params[0]));
+    return { status: 204, text: '' };
+  });
   api.post('/api/modules/', ({ body }) => {
-    const mod = { id: world.nextId++, universityId: UNIVERSITY_ID, createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0, ...body };
+    const position = world.modules.filter((m) => m.courseId === body.courseId).length;
+    const mod = { id: world.nextId++, universityId: UNIVERSITY_ID, createdAt: NOW, updatedAt: NOW, filesCount: 0, tokensCount: 0, position, ...body };
     world.modules.push(mod);
     return mod;
   });
@@ -427,6 +474,7 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
     const assignment = {
       id: world.nextId++,
       courseId: Number(formField(body, 'CourseId')),
+      moduleId: formField(body, 'ModuleId') ? Number(formField(body, 'ModuleId')) : null,
       title: formField(body, 'Title') ?? '',
       description: formField(body, 'Description'),
       dueDate: formField(body, 'DueDate') ?? NOW,

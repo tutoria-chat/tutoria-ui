@@ -20,6 +20,11 @@ export default function CreateModulePage() {
   const t = useTranslations('modules.create');
   const tCommon = useTranslations('common');
 
+  // With a discipline chosen, modules are created inside it (Conteúdo) in one small step.
+  useEffect(() => {
+    if (courseId) router.replace(`/courses/${courseId}?tab=modules&newModule=1`);
+  }, [courseId, router]);
+
   useEffect(() => {
     if (courseId) {
       setCourseLoading(true);

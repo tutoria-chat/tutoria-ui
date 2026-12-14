@@ -31,9 +31,11 @@ interface ExamSettingsDialogProps {
   /** null = create a new exam. */
   exam: ExamDetail | null;
   onSaved: (exam: ExamDetail) => void;
+  /** New exam placed in this module (from the module's "Adicionar" menu). */
+  defaultModuleId?: number | null;
 }
 
-export function ExamSettingsDialog({ open, onOpenChange, courseId, modules, exam, onSaved }: ExamSettingsDialogProps) {
+export function ExamSettingsDialog({ open, onOpenChange, courseId, modules, exam, onSaved, defaultModuleId = null }: ExamSettingsDialogProps) {
   const t = useTranslations('provas.form');
   const tToasts = useTranslations('provas.toasts');
   const tList = useTranslations('provas.list');
@@ -56,7 +58,7 @@ export function ExamSettingsDialog({ open, onOpenChange, courseId, modules, exam
     if (!open) return;
     setTitle(exam?.title ?? '');
     setInstructions(exam?.instructions ?? '');
-    setModuleValue(exam?.moduleId ? String(exam.moduleId) : ALL_MODULES);
+    setModuleValue(exam?.moduleId ? String(exam.moduleId) : !exam && defaultModuleId ? String(defaultModuleId) : ALL_MODULES);
     setMode(exam?.availabilityMode ?? 'schedule');
     setOpensAt(isoToLocalInput(exam?.opensAt));
     setClosesAt(isoToLocalInput(exam?.closesAt));

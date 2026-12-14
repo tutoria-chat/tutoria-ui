@@ -25,6 +25,7 @@ import type { CourseWithDetails, Module, StaffCourseSetup } from '@/lib/types';
 export type CourseWorkspaceTab =
   | 'overview'
   | 'modules'
+  | 'assistant'
   | 'students'
   | 'professors'
   | 'calendar'
@@ -40,6 +41,9 @@ interface CourseOverviewProps {
   totalStudents: number;
   professorsCount: number;
   showProfessors: boolean;
+  /** The course or one of its modules has assistant instructions (null = unknown, use the module data). */
+  assistantConfigured?: boolean | null;
+  onCreateModule?: () => void;
   onGo: (tab: CourseWorkspaceTab) => void;
 }
 
@@ -48,7 +52,7 @@ interface CourseOverviewProps {
  * course (setup checklist), what is coming, and the numbers that matter. Every step
  * links to the place where it is done.
  */
-export function CourseOverview({ course, modules, totalStudents, professorsCount, showProfessors, onGo }: CourseOverviewProps) {
+export function CourseOverview({ course, modules, totalStudents, professorsCount, showProfessors, assistantConfigured, onCreateModule, onGo }: CourseOverviewProps) {
   const t = useTranslations('courseWorkspace');
   const locale = useLocale();
   const home = useStaffHome();
@@ -58,7 +62,7 @@ export function CourseOverview({ course, modules, totalStudents, professorsCount
   const local: StaffCourseSetup = {
     hasModules: modules.length > 0,
     hasMaterial: modules.some((m) => (m.filesCount ?? 0) > 0),
-    hasAssistantInstructions: modules.some((m) => !!m.systemPrompt?.trim()),
+    hasAssistantInstructions: assistantConfigured ?? modules.some((m) => !!m.systemPrompt?.trim()),
     hasStudents: totalStudents > 0,
     hasAccess: modules.some((m) => (m.tokensCount ?? 0) > 0),
   };
@@ -70,18 +74,15 @@ export function CourseOverview({ course, modules, totalStudents, professorsCount
     hasAccess: local.hasAccess || !!fromHome?.setup.hasAccess,
   };
   const progress = setupProgress(setup);
-  const firstModule = modules[0];
   const upcoming = (home.data?.upcoming ?? []).filter((u) => u.courseId === course.id).slice(0, 5);
   const pending = fromHome?.pendingReviews ?? 0;
 
-  const stepAction: Record<SetupStep, { label: string; href?: string; tab?: CourseWorkspaceTab }> = {
-    hasModules: { label: t('setup.steps.hasModules.action'), href: `/modules/create?courseId=${course.id}` },
-    hasMaterial: firstModule
-      ? { label: t('setup.steps.hasMaterial.action'), href: `/modules/${firstModule.id}` }
-      : { label: t('setup.steps.hasMaterial.action'), tab: 'modules' },
-    hasAssistantInstructions: firstModule
-      ? { label: t('setup.steps.hasAssistantInstructions.action'), href: `/modules/${firstModule.id}/edit` }
-      : { label: t('setup.steps.hasAssistantInstructions.action'), tab: 'modules' },
+  const stepAction: Record<SetupStep, { label: string; href?: string; tab?: CourseWorkspaceTab; onClick?: () => void }> = {
+    hasModules: onCreateModule
+      ? { label: t('setup.steps.hasModules.action'), onClick: onCreateModule }
+      : { label: t('setup.steps.hasModules.action'), href: `/modules/create?courseId=${course.id}` },
+    hasMaterial: { label: t('setup.steps.hasMaterial.action'), tab: 'modules' },
+    hasAssistantInstructions: { label: t('setup.steps.hasAssistantInstructions.action'), tab: 'assistant' },
     hasStudents: { label: t('setup.steps.hasStudents.action'), tab: 'students' },
     hasAccess: { label: t('setup.steps.hasAccess.action'), href: '/integrations' },
   };
@@ -150,7 +151,7 @@ export function CourseOverview({ course, modules, totalStudents, professorsCount
                             <Link href={action.href}>{action.label}</Link>
                           </Button>
                         ) : (
-                          <Button size="sm" variant={isNext ? 'default' : 'outline'} onClick={() => action.tab && onGo(action.tab)}>
+                          <Button size="sm" variant={isNext ? 'default' : 'outline'} onClick={() => (action.onClick ? action.onClick() : action.tab && onGo(action.tab))}>
                             {action.label}
                           </Button>
                         ))}

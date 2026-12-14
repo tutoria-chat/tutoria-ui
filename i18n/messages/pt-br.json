@@ -6406,7 +6406,10 @@
     "courseAssignmentsTitle": "Tarefas da Disciplina",
     "courseAssignmentsDescription": "Tarefas publicadas desta disciplina. Somente leitura — gerenciadas na página da disciplina.",
     "courseAssignmentsEmpty": "Nenhuma tarefa publicada nesta disciplina.",
-    "manageOnCourse": "Gerenciar tarefas na disciplina"
+    "manageOnCourse": "Gerenciar tarefas na disciplina",
+    "fieldModule": "Módulo",
+    "fieldModuleNone": "Nenhum (só na disciplina)",
+    "fieldModuleHelp": "Onde a tarefa aparece no conteúdo da disciplina. Ela continua listada em Atividades."
   },
   "lti": {
     "title": "Integrações (LTI)",
@@ -7212,7 +7215,8 @@
       "activities": "Atividades",
       "people": "Pessoas",
       "calendar": "Agenda",
-      "settings": "Configurações"
+      "settings": "Configurações",
+      "assistant": "Assistente"
     },
     "locked": {
       "assignments": {
@@ -7294,6 +7298,188 @@
       "title": "Só o gestor cria disciplinas nesta instituição",
       "description": "Peça ao gestor para criar a disciplina e te adicionar, ou para permitir que professores criem as próprias disciplinas.",
       "back": "Voltar para disciplinas"
+    },
+    "readiness": {
+      "ready": "Pronta para os alunos",
+      "steps": "{done} de {total} passos"
+    },
+    "bank": {
+      "originModule": "Módulo de origem",
+      "allModules": "Todos os módulos",
+      "generate": "Gerar questões deste módulo com IA",
+      "generateQueued": "Geração iniciada. As questões aparecem aqui em alguns minutos.",
+      "generateError": "Não foi possível iniciar a geração."
+    }
+  },
+  "moduleWorkspace": {
+    "outline": {
+      "summary": "{count, plural, one {# módulo} other {# módulos}}",
+      "listLabel": "Módulos da disciplina",
+      "newModule": "Novo módulo",
+      "emptyTitle": "Nenhum módulo ainda",
+      "emptyHelp": "Módulos organizam a disciplina em unidades. Cada um tem o próprio material e a própria Central de apoio para os alunos.",
+      "expandAll": "Abrir todos",
+      "collapseAll": "Fechar todos",
+      "files": "{count, plural, =0 {Sem material} one {# arquivo} other {# arquivos}}",
+      "exams": "{count, plural, one {# prova} other {# provas}}",
+      "tasks": "{count, plural, one {# tarefa} other {# tarefas}}",
+      "assistantOwn": "Instruções próprias",
+      "assistantCourse": "Instruções da disciplina",
+      "assistantNone": "Sem instruções",
+      "keys": "{count, plural, one {# chave ativa} other {# chaves ativas}}",
+      "noKeys": "Sem acesso",
+      "configure": "Assistente e acesso",
+      "configureFor": "Assistente e acesso de {name}",
+      "moreFor": "Mais ações para {name}",
+      "dragHint": "Arraste para mudar a ordem",
+      "menu": {
+        "assistant": "Assistente",
+        "access": "Acesso dos alunos",
+        "general": "Dados do módulo",
+        "moveUp": "Mover para cima",
+        "moveDown": "Mover para baixo"
+      },
+      "reorderError": "Não foi possível salvar a nova ordem.",
+      "materialTitle": "Material",
+      "materialHelp": "O assistente deste módulo responde a partir destes arquivos e vídeos.",
+      "add": "Adicionar",
+      "addFile": "Arquivo",
+      "addVideo": "Vídeo do YouTube",
+      "addTask": "Tarefa",
+      "addExam": "Prova",
+      "activitiesTitle": "Atividades deste módulo",
+      "taskBadge": "Tarefa",
+      "examBadge": "Prova",
+      "draft": "Rascunho",
+      "hidden": "Oculta"
+    },
+    "material": {
+      "empty": "Nenhum material ainda. Envie PDFs, apresentações ou vídeos do YouTube.",
+      "listLabel": "Material do módulo",
+      "uploaded": "{count, plural, one {# arquivo enviado} other {# arquivos enviados}}",
+      "selected": "{count, plural, =0 {Nenhum arquivo selecionado} one {# arquivo selecionado} other {# arquivos selecionados}}",
+      "uploadHelp": "PDF, Word, PowerPoint ou texto, até 10 MB cada. O assistente passa a usar o material assim que ele fica pronto.",
+      "youtubeHelp": "Vídeos públicos ou não listados, com legendas (automáticas servem). Vídeos privados ou com restrição não funcionam.",
+      "retryQueued": "Processando o arquivo de novo.",
+      "retryError": "Não foi possível processar de novo.",
+      "retryFor": "Processar {name} de novo",
+      "viewFor": "Ver {name}",
+      "deleteFor": "Excluir {name}",
+      "status": {
+        "ready": "Pronto",
+        "processing": "Processando",
+        "pending": "Na fila",
+        "failed": "Falhou",
+        "uploaded": "Enviado"
+      }
+    },
+    "panel": {
+      "loadingTitle": "Módulo",
+      "keysCount": "{count, plural, =0 {sem chave ativa} one {# chave ativa} other {# chaves ativas}}",
+      "tabsLabel": "Seções do módulo",
+      "tabs": {
+        "assistant": "Assistente",
+        "access": "Acesso",
+        "general": "Dados"
+      },
+      "loadError": "Não foi possível carregar o módulo."
+    },
+    "assistant": {
+      "sourceLabel": "Instruções do assistente",
+      "useCourse": "Usar as instruções da disciplina",
+      "useCourseHelp": "Mudou na disciplina, muda aqui também.",
+      "useCourseEmpty": "A disciplina ainda não tem instruções; o assistente usa o comportamento padrão da Tutoria.",
+      "useOwn": "Instruções próprias para este módulo",
+      "useOwnHelp": "Para quando este módulo precisa de um jeito diferente de ajudar.",
+      "courseInstructions": "Instruções da disciplina",
+      "instructionsLabel": "Como o assistente deve ajudar neste módulo",
+      "instructionsPlaceholder": "Ex.: Ajude com perguntas e exemplos, sem dar a resposta final dos exercícios. Use linguagem simples.",
+      "instructionsHelp": "Tom, nível, o que fazer e o que evitar. O assistente sempre responde a partir do material do módulo.",
+      "improve": "Melhorar com IA",
+      "improved": "Instruções melhoradas. Revise antes de salvar. Restam {count} melhorias.",
+      "improveError": "Não foi possível melhorar agora.",
+      "language": "Idioma das respostas",
+      "languages": {
+        "pt-br": "Português (Brasil)",
+        "en": "Inglês",
+        "es": "Espanhol"
+      },
+      "advanced": "Avançado",
+      "subjectType": "Tipo de conteúdo",
+      "subjectTypeHelp": "Define o modelo de IA mais adequado para o conteúdo.",
+      "save": "Salvar",
+      "saved": "Assistente atualizado",
+      "saveError": "Não foi possível salvar o assistente.",
+      "emptyOwn": "Escreva as instruções ou use as da disciplina.",
+      "test": "Testar como aluno",
+      "testNeedsKey": "Crie uma chave em Acesso para testar."
+    },
+    "access": {
+      "intro": "Cada chave abre a Central de apoio ao aprendizado deste módulo. Compartilhe o link, cole o código no AVA ou conecte por LTI.",
+      "createKey": "Criar chave de acesso",
+      "emptyTitle": "Os alunos ainda não têm como entrar",
+      "emptyHelp": "Crie uma chave para gerar o link e o código de incorporação.",
+      "chatOn": "Chat liberado",
+      "chatOff": "Chat bloqueado",
+      "filesOn": "Arquivos liberados",
+      "filesOff": "Arquivos bloqueados",
+      "active": "Ativa",
+      "inactive": "Inativa",
+      "copyLink": "Copiar link para alunos",
+      "copyLinkHelp": "link para enviar aos alunos ou colocar no AVA. Não leva o seu login.",
+      "embed": "Código para incorporar",
+      "embedHelp": "para colar a Central de apoio dentro de uma página do AVA.",
+      "testAsStudent": "Testar como aluno",
+      "testHelp": "abre a experiência completa do aluno em modo teste, com o seu login.",
+      "edit": "Editar",
+      "linkCopied": "Link copiado",
+      "copyError": "Não foi possível copiar.",
+      "created": "Chave criada",
+      "ltiLink": "Usa Moodle ou outro AVA com LTI 1.3? Conecte em Integrações"
+    },
+    "general": {
+      "name": "Nome",
+      "code": "Código",
+      "description": "Descrição",
+      "save": "Salvar",
+      "saved": "Módulo atualizado",
+      "saveError": "Não foi possível salvar o módulo.",
+      "required": "Nome e código são obrigatórios.",
+      "delete": "Excluir módulo",
+      "deleteTitle": "Excluir {name}?",
+      "deleteDescription": "O material e as chaves de acesso deste módulo deixam de funcionar. Tarefas e provas continuam na disciplina.",
+      "deleted": "Módulo excluído",
+      "deleteError": "Não foi possível excluir o módulo."
+    },
+    "create": {
+      "title": "Novo módulo",
+      "description": "Dê um nome ao módulo. Depois é só adicionar o material.",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Unidade 1 – Limites",
+      "code": "Código",
+      "codeHelp": "Identifica o módulo em relatórios e integrações.",
+      "ownInstructions": "Instruções próprias para o assistente",
+      "ownInstructionsHelp": "Sem marcar, o módulo usa as instruções da disciplina.",
+      "instructions": "Instruções",
+      "instructionsPlaceholder": "Como o assistente deve ajudar neste módulo",
+      "submit": "Criar módulo",
+      "created": "Módulo \"{name}\" criado. Agora adicione o material.",
+      "error": "Não foi possível criar o módulo."
+    },
+    "courseAssistant": {
+      "defaultTitle": "Instruções da disciplina",
+      "defaultHelp": "Todos os módulos seguem estas instruções, a menos que tenham as próprias.",
+      "defaultPlaceholder": "Ex.: Você apoia alunos de Cálculo I. Explique passo a passo, com exemplos do cotidiano, e incentive o aluno a tentar antes de dar a resposta.",
+      "save": "Salvar instruções",
+      "saved": "Instruções da disciplina salvas",
+      "saveError": "Não foi possível salvar.",
+      "unavailable": "Disponível após a atualização da API. Enquanto isso, edite as instruções de cada módulo.",
+      "modulesTitle": "Módulos",
+      "modulesHelp": "Veja qual módulo segue a disciplina e qual tem instruções próprias.",
+      "noModules": "Crie um módulo em Conteúdo para começar.",
+      "usesDefault": "Segue a disciplina",
+      "ownInstructions": "Instruções próprias",
+      "editFor": "Editar o assistente de {name}"
     }
   }
 }

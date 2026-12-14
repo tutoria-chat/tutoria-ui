@@ -39,9 +39,12 @@ interface CourseProvasTabProps {
   onCountChange?: (count: number) => void;
   /** Opens this exam directly (links from the home page and the corrections inbox). */
   initialExamId?: number | null;
+  /** Opens the create form placed in this module. */
+  createForModuleId?: number | null;
+  onCreateForModuleHandled?: () => void;
 }
 
-export function CourseProvasTab({ courseId, courseName, modules, onCountChange, initialExamId = null }: CourseProvasTabProps) {
+export function CourseProvasTab({ courseId, courseName, modules, onCountChange, initialExamId = null, createForModuleId = null, onCreateForModuleHandled }: CourseProvasTabProps) {
   const t = useTranslations('provas');
   const locale = useLocale();
 
@@ -50,6 +53,14 @@ export function CourseProvasTab({ courseId, courseName, modules, onCountChange, 
   const [error, setError] = useState<'not_contracted' | 'failed' | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(initialExamId);
   const [createOpen, setCreateOpen] = useState(false);
+  const [createModuleId, setCreateModuleId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!createForModuleId) return;
+    setCreateModuleId(createForModuleId);
+    setCreateOpen(true);
+    onCreateForModuleHandled?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createForModuleId]);
   const [pinsOpen, setPinsOpen] = useState(false);
   const [toDelete, setToDelete] = useState<ExamListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -137,7 +148,7 @@ export function CourseProvasTab({ courseId, courseName, modules, onCountChange, 
                 <KeyRound className="mr-2 h-4 w-4" />
                 {t('pinsButton')}
               </Button>
-              <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Button size="sm" onClick={() => { setCreateModuleId(null); setCreateOpen(true); }}>
                 <Plus className="mr-2 h-4 w-4" />
                 {t('newButton')}
               </Button>
@@ -236,6 +247,7 @@ export function CourseProvasTab({ courseId, courseName, modules, onCountChange, 
         courseId={courseId}
         modules={modules}
         exam={null}
+        defaultModuleId={createModuleId}
         onSaved={(created) => {
           void load();
           setSelectedId(created.id);

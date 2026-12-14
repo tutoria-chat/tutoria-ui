@@ -51,7 +51,7 @@ test.describe('course workspace', () => {
 
     await expect(page.getByText('Deixe a disciplina pronta para os alunos')).toBeVisible();
     await expect(page.getByText('1 de 5 passos').first()).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Enviar material' })).toHaveAttribute('href', '/modules/33');
+    await expect(page.getByRole('button', { name: 'Enviar material' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Adicionar alunos' }).click();
     await expect(page).toHaveURL(/tab=students/);
@@ -60,7 +60,7 @@ test.describe('course workspace', () => {
 
   test('a finished course says it is ready', async ({ page, as }) => {
     await as('professor');
-    await page.goto('/courses/14');
+    await page.goto('/courses/14?tab=overview');
     await expect(page.getByText('Disciplina pronta para os alunos')).toBeVisible();
   });
 
@@ -133,5 +133,81 @@ test.describe('integrations hub', () => {
     await page.goto('/ava?tab=grading');
     await expect(page).toHaveURL(/\/integrations\?section=moodle&tab=grading/);
     await expect(page.getByRole('tab', { name: /Assistente de Correção/ })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+test.describe('module outline and panel', () => {
+  test('a ready course opens on its content', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/courses/14');
+    await expect(page).toHaveURL(/tab=modules/);
+    await expect(page.getByRole('button', { name: 'Pronta para os alunos' })).toBeVisible();
+    const outline = page.locator('ol[aria-label="Módulos da disciplina"]');
+    await expect(outline.locator('li').first()).toContainText('Limites');
+    await expect(page.locator('#module-card-31')).toContainText('Instruções próprias');
+    await expect(page.locator('#module-card-32')).toContainText('Instruções da disciplina');
+    await expect(page.locator('#module-card-32')).toContainText('Sem acesso');
+  });
+
+  test('a module follows the course instructions or gets its own, from the panel', async ({ page, as, api }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=modules&module=32&panel=assistant');
+    const panel = page.getByRole('dialog', { name: 'Derivadas' });
+    await expect(panel.getByRole('radio', { name: /Usar as instruções da disciplina/ })).toBeChecked();
+    await expect(panel.getByText('Explique passo a passo, com exemplos.')).toBeVisible();
+
+    await panel.getByRole('radio', { name: /Instruções próprias para este módulo/ }).check();
+    await panel.getByLabel('Como o assistente deve ajudar neste módulo').fill('Só dicas, nunca a resposta final.');
+    await panel.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect.poll(() => api.callsTo('PUT', '/api/modules/32').length).toBe(1);
+    expect(api.callsTo('PUT', '/api/modules/32')[0].body).toMatchObject({ systemPrompt: 'Só dicas, nunca a resposta final.', tutorLanguage: 'pt-br' });
+
+    await panel.getByRole('radio', { name: /Usar as instruções da disciplina/ }).check();
+    await panel.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect.poll(() => api.callsTo('PUT', '/api/modules/32').length).toBe(2);
+    expect(api.callsTo('PUT', '/api/modules/32')[1].body).toMatchObject({ systemPrompt: '' });
+  });
+
+  test('the course assistant tab edits the default every module follows', async ({ page, as, api }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=assistant');
+    const field = page.getByRole('textbox', { name: 'Instruções da disciplina' });
+    await expect(field).toHaveValue('Explique passo a passo, com exemplos.');
+    await field.fill('Use exemplos de engenharia.');
+    await page.getByRole('button', { name: 'Salvar instruções' }).click();
+    await expect.poll(() => api.callsTo('PUT', '/api/courses/14/assistant').length).toBe(1);
+    expect(api.callsTo('PUT', '/api/courses/14/assistant')[0].body).toEqual({ instructions: 'Use exemplos de engenharia.' });
+    await expect(page.getByText('Segue a disciplina').first()).toBeVisible();
+  });
+
+  test('modules can be reordered', async ({ page, as, api }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=modules');
+    await page.getByRole('button', { name: 'Mais ações para Derivadas' }).click();
+    await page.getByRole('menuitem', { name: 'Mover para cima' }).click();
+    await expect.poll(() => api.callsTo('PUT', '/api/courses/14/modules/order').length).toBe(1);
+    expect(api.callsTo('PUT', '/api/courses/14/modules/order')[0].body).toEqual({ moduleIds: [32, 31] });
+    await expect(page.locator('ol[aria-label="Módulos da disciplina"] > li').first()).toContainText('Derivadas');
+  });
+
+  test('a task added from a module is placed in that module', async ({ page, as, api }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=modules');
+    await page.locator('#module-card-32').getByRole('button', { name: 'Adicionar' }).click();
+    await page.getByRole('menuitem', { name: 'Tarefa' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nova Tarefa' });
+    await expect(dialog.getByLabel('Módulo')).toHaveValue('32');
+    await expect(page).toHaveURL(/tab=assignments/);
+    void api;
+  });
+
+  test('access keys are created and shared from the module panel', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=modules&module=31&panel=access');
+    const panel = page.getByRole('dialog', { name: 'Limites' });
+    await expect(panel.getByText('Turma 2027.1')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Código para incorporar' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Testar como aluno' })).toBeVisible();
+    await expect(panel.getByText(/sessão de aluno/)).toHaveCount(0);
   });
 });

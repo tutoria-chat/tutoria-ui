@@ -28,6 +28,7 @@ import {
   Lock,
   Download,
   BarChart3,
+  Sparkles,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { TitleBadge } from '@/components/students/title-badge';
@@ -38,6 +39,10 @@ import { CourseProvasTab } from '@/components/courses/course-provas-tab';
 import { AddStudentDialog } from '@/components/students/add-student-dialog';
 import { CourseLifecycleCard } from '@/components/courses/course-lifecycle-card';
 import { CourseOverview } from '@/components/courses/course-overview';
+import { CourseAssistantTab } from '@/components/courses/course-assistant-tab';
+import { ModuleOutline } from '@/components/modules/module-outline';
+import { ModulePanel, MODULE_PANEL_TABS, type ModulePanelTab } from '@/components/modules/module-panel';
+import { CreateModuleDialog } from '@/components/modules/create-module-dialog';
 import { SectionNav } from '@/components/layout/section-nav';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,17 +67,18 @@ import { formatDateShort, hasBeenUpdated } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { CourseWithDetails, Module, Professor, Student, StudentImportResult, StudentUpdate, TableColumn, BreadcrumbItem, PaginatedResponse, UniversityLimits, GradingJob } from '@/lib/types';
+import type { Assignment, CourseAssistant, ExamListItem, CourseWithDetails, Module, Professor, Student, StudentImportResult, StudentUpdate, TableColumn, BreadcrumbItem, PaginatedResponse, UniversityLimits, GradingJob } from '@/lib/types';
 import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 
-const COURSE_TABS = ['overview', 'modules', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading', 'provas', 'settings'] as const;
+const COURSE_TABS = ['overview', 'modules', 'assistant', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading', 'provas', 'settings'] as const;
 type CourseTab = (typeof COURSE_TABS)[number];
 
 /** Top-level areas of the course workspace (plan section 11); some hold several tabs. */
 const TAB_GROUPS: { key: string; tabs: CourseTab[] }[] = [
   { key: 'overview', tabs: ['overview'] },
   { key: 'content', tabs: ['modules'] },
+  { key: 'assistant', tabs: ['assistant'] },
   { key: 'activities', tabs: ['assignments', 'provas', 'quiz-bank', 'grading'] },
   { key: 'people', tabs: ['students', 'professors'] },
   { key: 'calendar', tabs: ['calendar'] },
@@ -94,16 +100,38 @@ export default function CourseDetailsPage() {
   const tWorkspace = useTranslations('courseWorkspace');
 
   const [activeTab, setActiveTab] = useState<CourseTab>('overview');
-  const [initialExamId] = useState<number | null>(() =>
+  const [initialExamId, setInitialExamId] = useState<number | null>(() =>
     typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('exam')) || null,
   );
+  // Module side panel: ?module=<id>&panel=assistant|access|general (old /modules/<id> links land here).
+  const [panelModuleId, setPanelModuleId] = useState<number | null>(() =>
+    typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('module')) || null,
+  );
+  const [panelTab, setPanelTab] = useState<ModulePanelTab>(() => {
+    if (typeof window === 'undefined') return 'assistant';
+    const requested = new URLSearchParams(window.location.search).get('panel');
+    return (MODULE_PANEL_TABS as string[]).includes(requested ?? '') ? (requested as ModulePanelTab) : 'assistant';
+  });
+  const [createModuleOpen, setCreateModuleOpen] = useState(false);
+  const [focusModuleId] = useState<number | null>(() =>
+    typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('focus')) || null,
+  );
+  const [taskForModule, setTaskForModule] = useState<number | null>(null);
+  const [examForModule, setExamForModule] = useState<number | null>(null);
+  const explicitTab = useRef(false);
 
   // ?tab= opens a tab directly (the module page links to ?tab=quiz-bank and
   // ?tab=assignments), and the URL follows the tab so reload/back keep it.
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get('tab');
     if (requested && (COURSE_TABS as readonly string[]).includes(requested)) {
+      explicitTab.current = true;
       setActiveTab(requested as CourseTab);
+    }
+    if (new URLSearchParams(window.location.search).get('newModule') === '1') {
+      explicitTab.current = true;
+      setActiveTab('modules');
+      setCreateModuleOpen(true);
     }
   }, []);
   useEffect(() => {
@@ -111,12 +139,60 @@ export default function CourseDetailsPage() {
     if (activeTab === 'overview') url.searchParams.delete('tab');
     else url.searchParams.set('tab', activeTab);
     if (activeTab !== 'provas') url.searchParams.delete('exam');
+    url.searchParams.delete('newModule');
+    if (panelModuleId) {
+      url.searchParams.set('module', String(panelModuleId));
+      url.searchParams.set('panel', panelTab);
+    } else {
+      url.searchParams.delete('module');
+      url.searchParams.delete('panel');
+    }
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
-  }, [activeTab]);
+  }, [activeTab, panelModuleId, panelTab]);
   const tGrading = useTranslations('courses.detail.gradingTab');
 
   // Fetch course basic info
   const { data: course, loading: courseLoading, error: courseError } = useFetch<CourseWithDetails>(`/api/courses/${courseId}`);
+
+  // Outline (Conteúdo): every module in order, with what is placed in it.
+  const [outlineModules, setOutlineModules] = useState<Module[]>([]);
+  const [outlineExams, setOutlineExams] = useState<ExamListItem[]>([]);
+  const [outlineTasks, setOutlineTasks] = useState<Assignment[]>([]);
+  const [courseAssistant, setCourseAssistant] = useState<CourseAssistant | null>(null);
+  const [outlineLoaded, setOutlineLoaded] = useState(false);
+  const loadOutline = useCallback(async () => {
+    const id = parseInt(courseId);
+    const [mods, exams, tasks, assistant] = await Promise.all([
+      apiClient.getModules({ courseId: id, page: 1, size: 200 } as Parameters<typeof apiClient.getModules>[0]).then((r) => r.items || []).catch(() => [] as Module[]),
+      apiClient.getExams(id).catch(() => [] as ExamListItem[]),
+      apiClient.getAssignments(id, { size: 100 }).then((r) => r.items || []).catch(() => [] as Assignment[]),
+      apiClient.getCourseAssistant(id).catch(() => null),
+    ]);
+    setOutlineModules(mods);
+    setOutlineExams(exams);
+    setOutlineTasks(tasks);
+    setCourseAssistant(assistant);
+    setOutlineLoaded(true);
+  }, [courseId]);
+  useEffect(() => { void loadOutline(); }, [loadOutline]);
+  const [studentsLoaded, setStudentsLoaded] = useState(false);
+  // Question bank: filter by the module the questions came from, and generate from one module.
+  const [bankModuleId, setBankModuleId] = useState<number | null>(null);
+  const [bankReloadKey, setBankReloadKey] = useState(0);
+  const [generatingBank, setGeneratingBank] = useState(false);
+  const generateFromModule = async (moduleId: number) => {
+    setGeneratingBank(true);
+    try {
+      await apiClient.generateModuleQuizzes(moduleId, true, 50);
+      toast.success(tWorkspace('bank.generateQueued'));
+      [30000, 60000, 120000].forEach((ms) => setTimeout(() => setBankReloadKey((k) => k + 1), ms));
+    } catch {
+      toast.error(tWorkspace('bank.generateError'));
+    } finally {
+      setGeneratingBank(false);
+    }
+  };
+  const landed = useRef(false);
 
   // Pagination and filtering state for modules
   const [modulePage, setModulePage] = useState(1);
@@ -244,8 +320,22 @@ export default function CourseDetailsPage() {
       setTotalStudents(0);
     } finally {
       setStudentsLoading(false);
+      setStudentsLoaded(true);
     }
   }, [courseId, studentPage, studentLimit, studentSearch]);
+
+  // A course that is ready for students opens on its content; the checklist is for setting up.
+  useEffect(() => {
+    if (landed.current || explicitTab.current || !outlineLoaded || !studentsLoaded) return;
+    landed.current = true;
+    const configured = !!courseAssistant && (!!courseAssistant.instructions?.trim() || courseAssistant.modules.some((m) => !m.usesCourseDefault));
+    const ready = outlineModules.length > 0
+      && outlineModules.some((m) => (m.filesCount ?? 0) > 0)
+      && configured
+      && totalStudents > 0
+      && outlineModules.some((m) => (m.tokensCount ?? 0) > 0);
+    if (ready) setActiveTab((tab) => (tab === 'overview' ? 'modules' : tab));
+  }, [outlineLoaded, studentsLoaded, outlineModules, courseAssistant, totalStudents]);
 
   // Load student count on mount so the stat card isn't stuck at 0
   useEffect(() => {
@@ -849,6 +939,17 @@ export default function CourseDetailsPage() {
     const group = TAB_GROUPS.find((g) => g.key === key);
     if (group) setActiveTab(group.tabs[0]);
   };
+  const ownInstructionsById = courseAssistant ? new Map(courseAssistant.modules.map((m) => [m.id, !m.usesCourseDefault])) : null;
+  const assistantConfigured = !!courseAssistant && (!!courseAssistant.instructions?.trim() || courseAssistant.modules.some((m) => !m.usesCourseDefault));
+  const readiness = [
+    outlineModules.length > 0,
+    outlineModules.some((m) => (m.filesCount ?? 0) > 0),
+    assistantConfigured,
+    totalStudents > 0,
+    outlineModules.some((m) => (m.tokensCount ?? 0) > 0),
+  ];
+  const readyCount = readiness.filter(Boolean).length;
+
   const lockedCard = (feature: 'assignments' | 'provas') => (
     <Card className="border-dashed">
       <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
@@ -867,6 +968,18 @@ export default function CourseDetailsPage() {
         breadcrumbs={breadcrumbs}
         actions={
           <div className="flex items-center gap-2">
+            {outlineLoaded && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className={readyCount === readiness.length
+                  ? 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 px-3 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30'
+                  : 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 px-3 py-1 text-xs font-medium text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/30'}
+              >
+                {readyCount === readiness.length ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                {readyCount === readiness.length ? tWorkspace('readiness.ready') : tWorkspace('readiness.steps', { done: readyCount, total: readiness.length })}
+              </button>
+            )}
             <Button variant="outline" asChild>
               <Link href="/professor-agent">
                 <Eye className="mr-2 h-4 w-4" />
@@ -892,7 +1005,8 @@ export default function CourseDetailsPage() {
         onSelect={goToGroup}
         items={[
           { key: 'overview', label: tWorkspace('groups.overview'), value: 'overview' },
-          { key: 'content', label: tWorkspace('groups.content'), value: 'modules', badge: totalModules || undefined },
+          { key: 'content', label: tWorkspace('groups.content'), value: 'modules', badge: outlineModules.length || totalModules || undefined },
+          { key: 'assistant', label: tWorkspace('groups.assistant'), value: 'assistant' },
           { key: 'activities', label: tWorkspace('groups.activities'), value: 'assignments' },
           { key: 'people', label: tWorkspace('groups.people'), value: 'students', badge: totalStudents || undefined },
           { key: 'calendar', label: tWorkspace('groups.calendar'), value: 'calendar' },
@@ -934,7 +1048,9 @@ export default function CourseDetailsPage() {
         {activeTab === 'overview' && (
           <CourseOverview
             course={course}
-            modules={allModules}
+            modules={outlineModules.length ? outlineModules : allModules}
+            assistantConfigured={assistantConfigured}
+            onCreateModule={() => { setActiveTab('modules'); setCreateModuleOpen(true); }}
             totalStudents={totalStudents}
             professorsCount={professors.length}
             showProfessors={showProfessors}
@@ -987,100 +1103,51 @@ export default function CourseDetailsPage() {
         )}
 
         {activeTab === 'modules' && (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>{t('modulesTab.title')}</CardTitle>
-                  <CardDescription>
-                    {t('modulesTab.description')}
-                  </CardDescription>
-                </div>
-                {canAddModule() && (
-                  <Button asChild>
-                    <Link href={`/modules/create?courseId=${courseId}`}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      {t('addModule')}
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Filters */}
-              <div className="flex flex-wrap gap-4">
-                <div className="flex-1 min-w-[200px]">
-                  <input
-                    type="text"
-                    aria-label={t('modulesTab.search')}
-                    placeholder={t('modulesTab.search')}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    autoComplete="off"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  />
-                </div>
-                <select
-                  aria-label={t('modulesTab.allSemesters')}
-                  value={semesterFilter}
-                  onChange={(e) => setSemesterFilter(e.target.value)}
-                  autoComplete="off"
-                  className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="all">{t('modulesTab.allSemesters')}</option>
-                  {availableSemesters.map(sem => (
-                    <option key={sem} value={sem}>{t('modulesTab.semester', { num: sem || 0 })}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label={t('modulesTab.allYears')}
-                  value={yearFilter}
-                  onChange={(e) => setYearFilter(e.target.value)}
-                  autoComplete="off"
-                  className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="all">{t('modulesTab.allYears')}</option>
-                  {availableYears.map(year => (
-                    <option key={year} value={year}>{year}</option>
-                  ))}
-                </select>
-              </div>
+          <ModuleOutline
+            courseId={parseInt(courseId)}
+            modules={outlineModules}
+            exams={outlineExams}
+            assignments={outlineTasks}
+            courseDefault={courseAssistant?.instructions ?? null}
+            ownInstructionsById={ownInstructionsById}
+            canEdit={canAddModule()}
+            hasExams={hasExams}
+            hasAssignments={hasAssignments}
+            onOpenPanel={(moduleId, tab) => { setPanelTab(tab); setPanelModuleId(moduleId); }}
+            onCreateModule={() => setCreateModuleOpen(true)}
+            onAddTask={(moduleId) => { setTaskForModule(moduleId); setActiveTab('assignments'); }}
+            onAddExam={(moduleId) => { setExamForModule(moduleId); setActiveTab('provas'); }}
+            onOpenExam={(examId) => { setInitialExamId(examId); setActiveTab('provas'); }}
+            onOpenTasks={() => setActiveTab('assignments')}
+            onChanged={() => { void loadOutline(); refetchModules(); }}
+            focusModuleId={focusModuleId}
+          />
+        )}
 
-              <DataTable
-                data={modules || []}
-                columns={moduleColumns}
-                loading={modulesLoading}
-                pagination={{
-                  page: modulePage,
-                  limit: moduleLimit,
-                  total: totalModules,
-                  onPageChange: setModulePage,
-                  onLimitChange: setModuleLimit
-                }}
-                sorting={{
-                  column: moduleSortColumn,
-                  direction: moduleSortDirection,
-                  onSortChange: handleModuleSortChange
-                }}
-                emptyMessage={searchTerm || semesterFilter !== 'all' || yearFilter !== 'all'
-                  ? t('modulesTab.noModules')
-                  : t('modulesTab.noModulesInitial')}
-                onRowClick={(module) => {
-                  if (!overLimitModuleIds.has(module.id)) {
-                    router.push(`/modules/${module.id}`);
-                  }
-                }}
-                rowClassName={(module) =>
-                  overLimitModuleIds.has(module.id) ? 'opacity-50 bg-muted/30 cursor-not-allowed' : undefined
-                }
-              />
-            </CardContent>
-          </Card>
+        {activeTab === 'assistant' && (
+          <CourseAssistantTab
+            courseId={parseInt(courseId)}
+            modules={outlineModules}
+            canEdit={canAddModule()}
+            onEditModule={(moduleId) => { setPanelTab('assistant'); setPanelModuleId(moduleId); }}
+            onDefaultChanged={() => void loadOutline()}
+          />
         )}
 
         {/* Students Tab */}
         {activeTab === 'students' && (
           <>
+            {totalStudents === 0 && !studentsLoading && (
+              <Card className="border-amber-500/50 bg-amber-50 py-0 dark:bg-amber-950/20">
+                <CardContent className="flex items-start gap-3 px-5 py-3">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <div>
+                    <p className="text-sm font-medium">{t('rosterRequired.title')}</p>
+                    <p className="text-sm text-muted-foreground">{t('rosterRequired.description')}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
             <AddStudentDialog
               open={isAddStudentOpen}
               onOpenChange={setIsAddStudentOpen}
@@ -1212,17 +1279,24 @@ export default function CourseDetailsPage() {
           <CourseAssignmentsTab
             courseId={parseInt(courseId)}
             onCountChange={setAssignmentsCount}
+            modules={outlineModules}
+            createForModuleId={taskForModule}
+            onCreateForModuleHandled={() => setTaskForModule(null)}
+            onChanged={() => void loadOutline()}
           />
         )}
 
         {/* Provas Tab — graded exams (module switch: university.hasExams) */}
         {activeTab === 'provas' && course.university?.hasExams && (
           <CourseProvasTab
+            key={initialExamId ?? 'list'}
             courseId={parseInt(courseId)}
             courseName={course.name}
-            modules={allModules}
-            onCountChange={setExamsCount}
+            modules={outlineModules.length ? outlineModules : allModules}
+            onCountChange={(n) => { setExamsCount(n); void loadOutline(); }}
             initialExamId={initialExamId}
+            createForModuleId={examForModule}
+            onCreateForModuleHandled={() => setExamForModule(null)}
           />
         )}
 
@@ -1230,8 +1304,32 @@ export default function CourseDetailsPage() {
         {activeTab === 'quiz-bank' && (
           <CourseQuizBankTab
             courseId={parseInt(courseId)}
+            moduleId={bankModuleId ?? undefined}
+            reloadKey={bankReloadKey}
             canGenerateWithAI={user?.role === 'super_admin' || !!limits?.hasAIQuizzes}
-            onCountChange={setQuizBankCount}
+            onCountChange={(n) => { if (!bankModuleId) setQuizBankCount(n); }}
+            actions={
+              outlineModules.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="bank-module" className="text-sm text-muted-foreground">{tWorkspace('bank.originModule')}</label>
+                  <select
+                    id="bank-module"
+                    value={bankModuleId ?? ''}
+                    onChange={(e) => setBankModuleId(e.target.value ? Number(e.target.value) : null)}
+                    className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="">{tWorkspace('bank.allModules')}</option>
+                    {outlineModules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                  {(user?.role === 'super_admin' || !!limits?.hasAIQuizzes) && bankModuleId && (
+                    <Button size="sm" variant="outline" disabled={generatingBank} onClick={() => generateFromModule(bankModuleId)}>
+                      {generatingBank ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                      {tWorkspace('bank.generate')}
+                    </Button>
+                  )}
+                </div>
+              ) : undefined
+            }
           />
         )}
 
@@ -1672,6 +1770,23 @@ export default function CourseDetailsPage() {
       </Dialog>
 
       {dialog}
+      <ModulePanel
+        moduleId={panelModuleId}
+        tab={panelTab}
+        onTabChange={setPanelTab}
+        onClose={() => setPanelModuleId(null)}
+        courseDefault={courseAssistant?.instructions ?? null}
+        onChanged={() => { void loadOutline(); refetchModules(); }}
+        canEdit={canAddModule()}
+      />
+      <CreateModuleDialog
+        open={createModuleOpen}
+        onOpenChange={setCreateModuleOpen}
+        courseId={parseInt(courseId)}
+        courseCode={course.code}
+        modulesCount={outlineModules.length}
+        onCreated={() => { void loadOutline(); refetchModules(); setActiveTab('modules'); }}
+      />
     </div>
   );
 }

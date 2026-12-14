@@ -5459,7 +5459,10 @@
     "courseAssignmentsTitle": "Course Tasks",
     "courseAssignmentsDescription": "Published tasks for this course. Read-only — managed on the course page.",
     "courseAssignmentsEmpty": "No published tasks in this course.",
-    "manageOnCourse": "Manage tasks on the course"
+    "manageOnCourse": "Manage tasks on the course",
+    "fieldModule": "Module",
+    "fieldModuleNone": "None (course only)",
+    "fieldModuleHelp": "Where the task shows in the course content. It is still listed under Activities."
   },
   "lti": {
     "title": "Integrations (LTI)",
@@ -6265,7 +6268,8 @@
       "activities": "Activities",
       "people": "People",
       "calendar": "Calendar",
-      "settings": "Settings"
+      "settings": "Settings",
+      "assistant": "Assistant"
     },
     "locked": {
       "assignments": {
@@ -6347,6 +6351,188 @@
       "title": "Only the manager creates courses at this institution",
       "description": "Ask the manager to create the course and add you, or to let professors create their own courses.",
       "back": "Back to courses"
+    },
+    "readiness": {
+      "ready": "Ready for students",
+      "steps": "{done} of {total} steps"
+    },
+    "bank": {
+      "originModule": "Source module",
+      "allModules": "All modules",
+      "generate": "Generate questions from this module with AI",
+      "generateQueued": "Generation started. Questions show up here in a few minutes.",
+      "generateError": "Could not start the generation."
+    }
+  },
+  "moduleWorkspace": {
+    "outline": {
+      "summary": "{count, plural, one {# module} other {# modules}}",
+      "listLabel": "Course modules",
+      "newModule": "New module",
+      "emptyTitle": "No modules yet",
+      "emptyHelp": "Modules split the course into units. Each has its own material and its own support centre for students.",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "files": "{count, plural, =0 {No material} one {# file} other {# files}}",
+      "exams": "{count, plural, one {# exam} other {# exams}}",
+      "tasks": "{count, plural, one {# task} other {# tasks}}",
+      "assistantOwn": "Own instructions",
+      "assistantCourse": "Course instructions",
+      "assistantNone": "No instructions",
+      "keys": "{count, plural, one {# active key} other {# active keys}}",
+      "noKeys": "No access",
+      "configure": "Assistant and access",
+      "configureFor": "Assistant and access for {name}",
+      "moreFor": "More actions for {name}",
+      "dragHint": "Drag to reorder",
+      "menu": {
+        "assistant": "Assistant",
+        "access": "Student access",
+        "general": "Module details",
+        "moveUp": "Move up",
+        "moveDown": "Move down"
+      },
+      "reorderError": "Could not save the new order.",
+      "materialTitle": "Material",
+      "materialHelp": "This module's assistant answers from these files and videos.",
+      "add": "Add",
+      "addFile": "File",
+      "addVideo": "YouTube video",
+      "addTask": "Task",
+      "addExam": "Exam",
+      "activitiesTitle": "Activities in this module",
+      "taskBadge": "Task",
+      "examBadge": "Exam",
+      "draft": "Draft",
+      "hidden": "Hidden"
+    },
+    "material": {
+      "empty": "No material yet. Upload PDFs, slides or YouTube videos.",
+      "listLabel": "Module material",
+      "uploaded": "{count, plural, one {# file uploaded} other {# files uploaded}}",
+      "selected": "{count, plural, =0 {No file selected} one {# file selected} other {# files selected}}",
+      "uploadHelp": "PDF, Word, PowerPoint or text, up to 10 MB each. The assistant uses it as soon as it is ready.",
+      "youtubeHelp": "Public or unlisted videos with captions (automatic captions work). Private or restricted videos do not.",
+      "retryQueued": "Processing the file again.",
+      "retryError": "Could not process it again.",
+      "retryFor": "Process {name} again",
+      "viewFor": "View {name}",
+      "deleteFor": "Delete {name}",
+      "status": {
+        "ready": "Ready",
+        "processing": "Processing",
+        "pending": "Queued",
+        "failed": "Failed",
+        "uploaded": "Uploaded"
+      }
+    },
+    "panel": {
+      "loadingTitle": "Module",
+      "keysCount": "{count, plural, =0 {no active key} one {# active key} other {# active keys}}",
+      "tabsLabel": "Module sections",
+      "tabs": {
+        "assistant": "Assistant",
+        "access": "Access",
+        "general": "Details"
+      },
+      "loadError": "Could not load the module."
+    },
+    "assistant": {
+      "sourceLabel": "Assistant instructions",
+      "useCourse": "Use the course instructions",
+      "useCourseHelp": "When they change in the course, they change here too.",
+      "useCourseEmpty": "The course has no instructions yet; the assistant uses Tutoria's default behaviour.",
+      "useOwn": "Own instructions for this module",
+      "useOwnHelp": "For when this module needs a different way of helping.",
+      "courseInstructions": "Course instructions",
+      "instructionsLabel": "How the assistant should help in this module",
+      "instructionsPlaceholder": "E.g. Help with questions and examples, without giving the final answer to exercises. Use simple language.",
+      "instructionsHelp": "Tone, level, what to do and what to avoid. The assistant always answers from the module's material.",
+      "improve": "Improve with AI",
+      "improved": "Instructions improved. Review before saving. {count} improvements left.",
+      "improveError": "Could not improve them now.",
+      "language": "Answer language",
+      "languages": {
+        "pt-br": "Portuguese (Brazil)",
+        "en": "English",
+        "es": "Spanish"
+      },
+      "advanced": "Advanced",
+      "subjectType": "Content type",
+      "subjectTypeHelp": "Picks the AI model best suited to the content.",
+      "save": "Save",
+      "saved": "Assistant updated",
+      "saveError": "Could not save the assistant.",
+      "emptyOwn": "Write the instructions or use the course's.",
+      "test": "Test as a student",
+      "testNeedsKey": "Create a key under Access to test."
+    },
+    "access": {
+      "intro": "Each key opens this module's learning support centre. Share the link, paste the code into the LMS or connect through LTI.",
+      "createKey": "Create access key",
+      "emptyTitle": "Students have no way in yet",
+      "emptyHelp": "Create a key to get the link and the embed code.",
+      "chatOn": "Chat allowed",
+      "chatOff": "Chat blocked",
+      "filesOn": "Files allowed",
+      "filesOff": "Files blocked",
+      "active": "Active",
+      "inactive": "Inactive",
+      "copyLink": "Copy student link",
+      "copyLinkHelp": "a link to send to students or put in the LMS. It does not carry your sign-in.",
+      "embed": "Embed code",
+      "embedHelp": "to paste the support centre inside an LMS page.",
+      "testAsStudent": "Test as a student",
+      "testHelp": "opens the full student experience in test mode, with your sign-in.",
+      "edit": "Edit",
+      "linkCopied": "Link copied",
+      "copyError": "Could not copy.",
+      "created": "Key created",
+      "ltiLink": "Using Moodle or another LMS with LTI 1.3? Connect it in Integrations"
+    },
+    "general": {
+      "name": "Name",
+      "code": "Code",
+      "description": "Description",
+      "save": "Save",
+      "saved": "Module updated",
+      "saveError": "Could not save the module.",
+      "required": "Name and code are required.",
+      "delete": "Delete module",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "This module's material and access keys stop working. Tasks and exams stay in the course.",
+      "deleted": "Module deleted",
+      "deleteError": "Could not delete the module."
+    },
+    "create": {
+      "title": "New module",
+      "description": "Name the module. Then just add the material.",
+      "name": "Name",
+      "namePlaceholder": "E.g. Unit 1 – Limits",
+      "code": "Code",
+      "codeHelp": "Identifies the module in reports and integrations.",
+      "ownInstructions": "Own instructions for the assistant",
+      "ownInstructionsHelp": "Unchecked, the module uses the course instructions.",
+      "instructions": "Instructions",
+      "instructionsPlaceholder": "How the assistant should help in this module",
+      "submit": "Create module",
+      "created": "Module \"{name}\" created. Now add the material.",
+      "error": "Could not create the module."
+    },
+    "courseAssistant": {
+      "defaultTitle": "Course instructions",
+      "defaultHelp": "Every module follows these instructions unless it has its own.",
+      "defaultPlaceholder": "E.g. You support Calculus I students. Explain step by step with everyday examples and encourage them to try before giving the answer.",
+      "save": "Save instructions",
+      "saved": "Course instructions saved",
+      "saveError": "Could not save.",
+      "unavailable": "Available after the API update. Meanwhile, edit each module's instructions.",
+      "modulesTitle": "Modules",
+      "modulesHelp": "See which module follows the course and which has its own instructions.",
+      "noModules": "Create a module under Content to start.",
+      "usesDefault": "Follows the course",
+      "ownInstructions": "Own instructions",
+      "editFor": "Edit the assistant for {name}"
     }
   }
 }

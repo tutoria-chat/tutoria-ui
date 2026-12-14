@@ -40,12 +40,19 @@ test.describe('setting up a discipline', () => {
     }
   });
 
-  test('the module page shows the material and the access key', async ({ page, as }) => {
+  test('an old module link opens the module inside its discipline, with its material and access', async ({ page, as }) => {
     await as('professor');
     await page.goto('/modules/31');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Limites');
-    await expect(page.getByText('limites.pdf').first()).toBeVisible();
-    await expect(page.getByText('Turma 2027.1').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/courses\/14\?.*focus=31/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Cálculo I');
+    const card = page.locator('#module-card-31');
+    await expect(card.getByText('limites.pdf')).toBeVisible();
+
+    await card.getByRole('button', { name: /Assistente e acesso/ }).click();
+    const panel = page.getByRole('dialog', { name: 'Limites' });
+    await panel.getByRole('button', { name: 'Acesso' }).click();
+    await expect(panel.getByText('Turma 2027.1')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Copiar link para alunos' })).toBeVisible();
   });
 
   test('a professor creates an access key for a module', async ({ page, as, api }) => {

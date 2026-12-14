@@ -43,7 +43,7 @@ import { Switch } from '@/components/ui/switch';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { apiClient } from '@/lib/api';
 import { formatDateTimeShort } from '@/lib/utils';
-import type { Assignment } from '@/lib/types';
+import type { Assignment, Module } from '@/lib/types';
 
 interface CourseAssignmentsTabProps {
   courseId: number;
@@ -55,13 +55,25 @@ interface CourseAssignmentsTabProps {
    * include assignments — callers use it to hide the tab entirely.
    */
   onFeatureAvailabilityChange?: (enabled: boolean | null) => void;
+  /** The course's modules, to place a task in one of them. */
+  modules?: Module[];
+  /** Opens the create form placed in this module (from the module's "Adicionar" menu). */
+  createForModuleId?: number | null;
+  onCreateForModuleHandled?: () => void;
+  onChanged?: () => void;
 }
+
+const NO_MODULE = 'none';
 
 export function CourseAssignmentsTab({
   courseId,
   readOnly = false,
   onCountChange,
   onFeatureAvailabilityChange,
+  modules = [],
+  createForModuleId = null,
+  onCreateForModuleHandled,
+  onChanged,
 }: CourseAssignmentsTabProps) {
   const t = useTranslations('assignments');
   const tCommon = useTranslations('common');
@@ -81,6 +93,7 @@ export function CourseAssignmentsTab({
   const [file, setFile] = useState<globalThis.File | null>(null);
   const [rubricFile, setRubricFile] = useState<globalThis.File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [moduleId, setModuleId] = useState<string>(NO_MODULE);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [toDelete, setToDelete] = useState<number | null>(null);
 
@@ -112,8 +125,18 @@ export function CourseAssignmentsTab({
 
   useEffect(() => { load(); }, [load]);
 
-  const openCreate = () => {
+  // "Adicionar → Tarefa" on a module card lands here with the form open and the module chosen.
+  useEffect(() => {
+    if (createForModuleId && !readOnly) {
+      openCreate(createForModuleId);
+      onCreateForModuleHandled?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createForModuleId]);
+
+  const openCreate = (placeInModule?: number | null) => {
     setEditing(null);
+    setModuleId(placeInModule ? String(placeInModule) : NO_MODULE);
     setTitle('');
     setDescription('');
     setGradingCriteria('');
@@ -128,6 +151,7 @@ export function CourseAssignmentsTab({
 
   const openEdit = (a: Assignment) => {
     setEditing(a);
+    setModuleId(a.moduleId ? String(a.moduleId) : NO_MODULE);
     setTitle(a.title);
     setDescription(a.description || '');
     setGradingCriteria(a.gradingCriteria || '');
@@ -165,6 +189,7 @@ export function CourseAssignmentsTab({
     try {
       if (editing) {
         await apiClient.updateAssignment(editing.id, {
+          ...(modules.length ? { moduleId: moduleId === NO_MODULE ? null : Number(moduleId) } : {}),
           title,
           description: description || undefined,
           dueDate,
@@ -176,6 +201,7 @@ export function CourseAssignmentsTab({
         if (!file) { toast.error(t('toastFileRequired')); return; }
         await apiClient.createAssignment({
           courseId,
+          moduleId: moduleId === NO_MODULE ? null : Number(moduleId),
           title,
           description: description || undefined,
           dueDate,
@@ -189,6 +215,7 @@ export function CourseAssignmentsTab({
       }
       setFormOpen(false);
       load();
+      onChanged?.();
     } catch (err) {
       console.error('Failed to save assignment:', err);
       toast.error(t('toastSaveError'));
@@ -233,7 +260,7 @@ export function CourseAssignmentsTab({
             </CardDescription>
           </div>
           {!readOnly && (
-            <Button size="sm" onClick={openCreate}>
+            <Button size="sm" onClick={() => openCreate()}>
               <Plus className="mr-2 h-4 w-4" />
               {t('newButton')}
             </Button>
@@ -266,6 +293,7 @@ export function CourseAssignmentsTab({
                     <div className="space-y-1.5 flex-1 min-w-0 mr-4">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium truncate">{a.title}</span>
+                        {a.moduleName && <Badge variant="outline" className="text-xs shrink-0">{a.moduleName}</Badge>}
                         {a.isPublished ? (
                           <Badge variant={readOnly ? 'outline' : 'default'} className="text-xs shrink-0">
                             {t('badgePublished')}
@@ -348,6 +376,23 @@ export function CourseAssignmentsTab({
                 placeholder={t('fieldTitlePlaceholder')}
               />
             </div>
+
+            {/* Module (placement in the course outline) */}
+            {modules.length > 0 && (
+              <div>
+                <label htmlFor="assignment-module" className="block text-sm font-medium mb-1">{t('fieldModule')}</label>
+                <select
+                  id="assignment-module"
+                  value={moduleId}
+                  onChange={(e) => setModuleId(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value={NO_MODULE}>{t('fieldModuleNone')}</option>
+                  {modules.map((m) => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
+                </select>
+                <p className="mt-1 text-xs text-muted-foreground">{t('fieldModuleHelp')}</p>
+              </div>
+            )}
 
             {/* Instructions */}
             <div>

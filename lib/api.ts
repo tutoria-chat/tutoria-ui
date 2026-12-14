@@ -1,5 +1,6 @@
 import { PAGINATION } from './constants';
 import type {
+  CourseAssistant,
   MfaStatus,
   MfaSetup,
   ImpersonationStart,
@@ -927,9 +928,9 @@ class TutoriaAPIClient {
   // `publishedOnly` is what read-only consumers (the module page) ask for.
   async getAssignments(
     courseId: number,
-    { page = 1, size = 20, publishedOnly = false }: { page?: number; size?: number; publishedOnly?: boolean } = {},
+    { page = 1, size = 20, publishedOnly = false, moduleId }: { page?: number; size?: number; publishedOnly?: boolean; moduleId?: number } = {},
   ): Promise<PaginatedResponse<Assignment>> {
-    return this.get('/api/assignments', { courseId, page, size, publishedOnly });
+    return this.get('/api/assignments', { courseId, page, size, publishedOnly, ...(moduleId ? { moduleId } : {}) });
   }
 
   async getAssignment(id: number): Promise<Assignment> {
@@ -939,6 +940,7 @@ class TutoriaAPIClient {
   async createAssignment(data: AssignmentCreate): Promise<Assignment> {
     const formData = new FormData();
     formData.append('CourseId', data.courseId.toString());
+    if (data.moduleId) formData.append('ModuleId', data.moduleId.toString());
     formData.append('Title', data.title);
     if (data.description) formData.append('Description', data.description);
     formData.append('DueDate', data.dueDate);
@@ -1111,6 +1113,27 @@ class TutoriaAPIClient {
 
   async stopImpersonation(): Promise<void> {
     return this.post('/api/auth/impersonate/stop', {});
+  }
+
+  // --- Course outline and assistant ---------------------------------------------
+
+  /** Saves the order of the course's modules (every module of the course, in order). */
+  async reorderModules(courseId: number, moduleIds: number[]): Promise<void> {
+    return this.put(`/api/courses/${courseId}/modules/order`, { moduleIds });
+  }
+
+  async getCourseAssistant(courseId: number): Promise<CourseAssistant> {
+    return this.get(`/api/courses/${courseId}/assistant`);
+  }
+
+  /** Course-wide default instructions; modules without their own use it. Empty clears it. */
+  async updateCourseAssistant(courseId: number, instructions: string | null): Promise<CourseAssistant> {
+    return this.put(`/api/courses/${courseId}/assistant`, { instructions });
+  }
+
+  /** Re-runs text extraction (or transcription) for one file. */
+  async reprocessFile(fileId: number): Promise<File> {
+    return this.post(`/api/files/${fileId}/reprocess`, {});
   }
 
   /** Institution setting: professors may create their own disciplines. */

@@ -10,41 +10,34 @@ import { formField } from './support/mock-api';
 const PDF = { name: 'derivadas.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 e2e') };
 
 test.describe('modules and material', () => {
-  test('a professor creates a module through the four-step form', async ({ page, as, api }) => {
+  test('a professor creates a module from the discipline in one step', async ({ page, as, api }) => {
     await as('professor');
     await page.goto('/modules/create?courseId=14');
+    await expect(page).toHaveURL(/\/courses\/14/);
 
-    await page.getByRole('textbox', { name: /Nome do Módulo/ }).fill('Integrais');
-    await page.getByRole('textbox', { name: /Código do Módulo/ }).fill('INT');
-    await page.getByRole('spinbutton', { name: /Ano/ }).fill('2027');
-    await page.getByRole('spinbutton', { name: /Semestre/ }).fill('1');
-    await page.getByRole('textbox', { name: 'Descrição' }).fill('Integral definida e indefinida');
-    await page.getByRole('button', { name: 'Próximo' }).click();
-
-    await page.getByRole('button', { name: 'Selecionar Tipo' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /Matemática e Lógica/ }).click();
-    await page.getByRole('button', { name: 'Próximo' }).click();
-    await page.getByRole('button', { name: 'Próximo' }).click();
-    await page.getByRole('button', { name: 'Criar Módulo' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Novo módulo' });
+    await dialog.getByLabel('Nome').fill('Integrais');
+    await expect(dialog.getByLabel('Código')).toHaveValue('CALC1-M3');
+    await dialog.getByRole('button', { name: 'Criar módulo' }).click();
 
     await expect.poll(() => api.callsTo('POST', /^\/api\/modules\/?$/).length).toBe(1);
-    const sent = api.callsTo('POST', /^\/api\/modules\/?$/)[0].body as Record<string, unknown>;
-    expect(sent).toMatchObject({
+    expect(api.callsTo('POST', /^\/api\/modules\/?$/)[0].body).toMatchObject({
       name: 'Integrais',
-      code: 'INT',
+      code: 'CALC1-M3',
       courseId: 14,
-      year: 2027,
-      semester: 1,
-      description: 'Integral definida e indefinida',
-      courseType: 'MathLogic',
+      systemPrompt: '',
+      tutorLanguage: 'pt-br',
     });
-    await expect(page).toHaveURL(/\/modules\/\d+$/);
+    await expect(page.locator('ol[aria-label="Módulos da disciplina"]').getByRole('button', { name: /^Integrais/ })).toBeVisible();
   });
 
-  test('a professor uploads a file to a module', async ({ page, as, api }) => {
+  test('a professor uploads a file to a module without leaving the discipline', async ({ page, as, api }) => {
     await as('professor');
-    await page.goto('/modules/32');
-    await page.getByRole('button', { name: 'Enviar Arquivo' }).click();
+    await page.goto('/courses/14?tab=modules');
+    const card = page.locator('#module-card-32');
+    await expect(card.getByRole('button', { name: /^Derivadas/ })).toHaveAttribute('aria-expanded', 'true');
+    await card.getByRole('button', { name: 'Adicionar' }).click();
+    await page.getByRole('menuitem', { name: 'Arquivo' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Enviar Arquivo' });
     await dialog.locator('input[type=file]').setInputFiles(PDF);
@@ -55,7 +48,7 @@ test.describe('modules and material', () => {
     expect(formField(body, 'ModuleId')).toBe('32');
     expect(formField(body, 'Name')).toBe('derivadas.pdf');
     expect(String(body)).toContain('filename="derivadas.pdf"');
-    await expect(page.getByText('derivadas.pdf').first()).toBeVisible();
+    await expect(card.getByText('derivadas.pdf')).toBeVisible();
   });
 });
 

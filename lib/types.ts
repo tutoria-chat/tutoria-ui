@@ -547,6 +547,8 @@ export interface Module {
   updatedAt: string;
   filesCount?: number;
   tokensCount?: number;
+  /** Order of the module in the course outline (0 first). */
+  position?: number;
 }
 
 export interface ModuleCreate {
@@ -1894,6 +1896,8 @@ export interface Assignment {
   id: number;
   courseId: number;
   courseName?: string;
+  moduleId?: number | null;
+  moduleName?: string | null;
   title: string;
   description?: string;
   dueDate: string;
@@ -1915,6 +1919,8 @@ export interface Assignment {
 
 export interface AssignmentCreate {
   courseId: number;
+  /** Module the task is placed in (placement only; the course owns the task). */
+  moduleId?: number | null;
   title: string;
   description?: string;
   dueDate: string;
@@ -1926,6 +1932,8 @@ export interface AssignmentCreate {
 }
 
 export interface AssignmentUpdate {
+  /** null clears the placement. */
+  moduleId?: number | null;
   title: string;
   description?: string;
   dueDate: string;
@@ -2550,4 +2558,22 @@ export interface ImpersonationStart {
   accessToken: string;
   expiresAt: string;
   user?: unknown;
+}
+
+// --- Course assistant (course-wide default + module override) ----------------
+
+export interface CourseAssistantModule {
+  id: number;
+  name: string;
+  position: number;
+  instructions: string;
+  /** The module has no instructions of its own and uses the course default. */
+  usesCourseDefault: boolean;
+  tutorLanguage: string;
+}
+
+export interface CourseAssistant {
+  courseId: number;
+  instructions: string | null;
+  modules: CourseAssistantModule[];
 }
