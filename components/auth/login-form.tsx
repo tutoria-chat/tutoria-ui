@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,10 +18,13 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const t = useTranslations('auth.login');
+  const tMfa = useTranslations('auth.mfa');
   const tCommon = useTranslations('common');
 
-  const { login } = useAuth();
+  const { login, verifyMfa } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,9 +34,12 @@ export function LoginForm() {
 
     try {
       const result = await login(email, password);
-      
+
       if (result.success) {
         router.push('/dashboard');
+      } else if (result.mfaRequired && result.mfaToken) {
+        setMfaToken(result.mfaToken);
+        setCode('');
       } else {
         setError(result.error || t('loginFailed'));
       }
@@ -43,6 +49,73 @@ export function LoginForm() {
       setIsLoading(false);
     }
   };
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaToken) return;
+    setError('');
+    setIsLoading(true);
+    try {
+      const result = await verifyMfa(mfaToken, code.trim());
+      if (result.success) router.push('/dashboard');
+      else setError(result.error || tMfa('invalidCode'));
+    } catch {
+      setError(t('unexpectedError'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (mfaToken) {
+    return (
+      <Card className="w-full max-w-md">
+        <CardHeader className="space-y-4">
+          <div className="flex justify-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <ShieldCheck aria-hidden="true" className="h-6 w-6" />
+            </span>
+          </div>
+          <CardTitle className="text-center text-2xl font-bold">{tMfa('title')}</CardTitle>
+          <CardDescription className="text-center text-base">{tMfa('description')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleMfaSubmit} className="space-y-4">
+            <FormField>
+              <FormItem>
+                <FormLabel htmlFor="mfa-code">{tMfa('codeLabel')}</FormLabel>
+                <Input
+                  id="mfa-code"
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="123 456"
+                  maxLength={20}
+                  required
+                  disabled={isLoading}
+                  className="text-center text-lg tracking-[0.3em]"
+                />
+                <p className="text-xs text-muted-foreground">{tMfa('backupHint')}</p>
+              </FormItem>
+            </FormField>
+            {error && <FormMessage>{error}</FormMessage>}
+            <Button type="submit" className="w-full" disabled={isLoading || code.trim().length < 6}>
+              {isLoading ? t('submitting') : tMfa('submit')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full"
+              onClick={() => { setMfaToken(null); setError(''); setPassword(''); }}
+            >
+              {tMfa('back')}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full max-w-md">

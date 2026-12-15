@@ -61,7 +61,6 @@ export default function PlansPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: t('breadcrumb'), href: '/admin' },
     { label: t('title'), isCurrentPage: true },
   ];
 

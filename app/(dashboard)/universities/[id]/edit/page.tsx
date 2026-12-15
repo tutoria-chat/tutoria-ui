@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/layout/page-header';
 import { SuperAdminOnly } from '@/components/auth/role-guard';
@@ -16,7 +16,9 @@ import { apiClient } from '@/lib/api';
 import { GradingModeCard } from '@/components/universities/GradingModeCard';
 import { GradingLimitsCard } from '@/components/universities/GradingLimitsCard';
 import { formatCNPJ, formatBrazilianPhone, formatCEP, fetchViaCEP } from '@/lib/utils';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Building2, ClipboardCheck, Layers, Loader2 } from 'lucide-react';
+import { TierPicker } from '@/components/universities/tier-picker';
+import { SectionNav } from '@/components/layout/section-nav';
 import type { University, UniversityUpdate, BreadcrumbItem } from '@/lib/types';
 
 export default function EditUniversityPage() {
@@ -26,6 +28,11 @@ export default function EditUniversityPage() {
   const tCommon = useTranslations('common');
   const tTiers = useTranslations('universities.subscription');
   const universityId = Number(params.id);
+  const searchParams = useSearchParams();
+  const SECTIONS = ['details', 'plan', 'grading'] as const;
+  type EditSection = (typeof SECTIONS)[number];
+  const requestedSection = searchParams.get('section');
+  const section: EditSection = (SECTIONS as readonly string[]).includes(requestedSection ?? '') ? (requestedSection as EditSection) : 'details';
 
   const [university, setUniversity] = useState<University | null>(null);
   const [formData, setFormData] = useState<UniversityUpdate>({
@@ -184,6 +191,7 @@ export default function EditUniversityPage() {
     e.preventDefault();
 
     if (!validateForm()) {
+      if (section !== 'details') router.replace(`/universities/${universityId}/edit?section=details`);
       return;
     }
 
@@ -250,487 +258,184 @@ export default function EditUniversityPage() {
     );
   }
 
+  const field = (id: string, label: string, input: React.ReactNode, help?: string, error?: string, className?: string) => (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">{label}</label>
+      {input}
+      {help && <p className="mt-1 text-xs text-muted-foreground">{help}</p>}
+      {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
+    </div>
+  );
+  const toggle = (id: string, label: string, help: string, checked: boolean, onChange: (v: boolean) => void, extra?: React.ReactNode) => (
+    <div className="flex flex-col gap-3 rounded-lg border bg-background p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <label htmlFor={id} className="text-sm font-medium">{label}</label>
+          <p className="text-sm text-muted-foreground">{help}</p>
+        </div>
+        <Switch id={id} checked={checked} onCheckedChange={onChange} />
+      </div>
+      {extra}
+    </div>
+  );
+
   return (
     <SuperAdminOnly>
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
-          title={t('editTitle')}
+          title={university?.name ? t('editTitleFor', { name: university.name }) : t('editTitle')}
           description={t('editDescription')}
           breadcrumbs={breadcrumbs}
-          actions={
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t('back')}
-            </Button>
-          }
+          actions={section !== 'grading' ? (
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/universities/${universityId}`}>{t('cancel')}</Link>
+              </Button>
+              <Button type="submit" form="university-form" size="sm" disabled={isLoading}>
+                {isLoading && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading ? t('updating') : t('save')}
+              </Button>
+            </div>
+          ) : undefined}
         />
 
-        <div className="flex justify-center">
-          <Card className="max-w-4xl w-full">
-            <CardHeader>
-              <CardTitle>{t('universityInfo')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium mb-1">
-                  {t('nameLabel')}
-                </label>
-                <Input
-                  id="name"
-                  type="text"
-                  value={formData.name || ''}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder={t('namePlaceholder')}
-                  className={errors.name ? 'border-destructive' : ''}
-                  maxLength={255}
-                />
-                {errors.name && (
-                  <p className="text-sm text-destructive mt-1">{errors.name}</p>
-                )}
-              </div>
+        <SectionNav
+          label={t('sections.label')}
+          active={section}
+          items={[
+            { key: 'details', label: t('sections.details'), icon: Building2 },
+            { key: 'plan', label: t('sections.plan'), icon: Layers },
+            { key: 'grading', label: t('sections.grading'), icon: ClipboardCheck },
+          ]}
+        />
 
-              <div>
-                <label htmlFor="code" className="block text-sm font-medium mb-1">
-                  {t('codeLabel')}
-                </label>
-                <Input
-                  id="code"
-                  type="text"
-                  value={formData.code || ''}
-                  onChange={(e) => handleChange('code', e.target.value)}
-                  placeholder={t('codePlaceholder')}
-                  className={errors.code ? 'border-destructive' : ''}
-                  maxLength={50}
-                  required
-                />
-                {errors.code && (
-                  <p className="text-sm text-destructive mt-1">{errors.code}</p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="description" className="block text-sm font-medium mb-1">
-                  {t('descriptionLabel')}
-                </label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => handleChange('description', e.target.value)}
-                  placeholder={t('descriptionPlaceholder')}
-                  rows={4}
-                />
-              </div>
-
-              {/* Subscription Tier Section */}
-              <div className="pt-6 border-t">
-                <h3 className="text-lg font-medium mb-4">{tTiers('title')}</h3>
-                <div>
-                  <label htmlFor="subscriptionTier" className="block text-sm font-medium mb-1">
-                    {tTiers('tierLabel')}
-                  </label>
-                  <Select
-                    value={formData.subscriptionTier?.toString() || '3'}
-                    onValueChange={(value) => handleChange('subscriptionTier', parseInt(value))}
-                  >
-                    <SelectTrigger id="subscriptionTier" className="w-full">
-                      <SelectValue placeholder={tTiers('selectPlaceholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">
-                        <div className="flex flex-col">
-                          <span className="font-medium">{tTiers('tierStarter')}</span>
-                          <span className="text-sm text-muted-foreground">{tTiers('tierStarterDesc')}</span>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="2">
-                        <div className="flex flex-col">
-                          <span className="font-medium">{tTiers('tierProfessional')}</span>
-                          <span className="text-sm text-muted-foreground">{tTiers('tierProfessionalDesc')}</span>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="3">
-                        <div className="flex flex-col">
-                          <span className="font-medium">{tTiers('tierBusiness')}</span>
-                          <span className="text-sm text-muted-foreground">{tTiers('tierBusinessDesc')}</span>
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-sm text-muted-foreground mt-2">{tTiers('tierHelpText')}</p>
-                </div>
-
-                {/* Enterprise Configuration */}
-                <div className="mt-6 p-4 border rounded-lg bg-muted/30">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <label htmlFor="isEnterprise" className="text-sm font-medium">
-                        {tTiers('isEnterpriseLabel')}
-                      </label>
-                      <p className="text-xs text-muted-foreground">
-                        {tTiers('isEnterpriseHelp')}
-                      </p>
-                    </div>
-                    <Switch
-                      id="isEnterprise"
-                      checked={isEnterprise}
-                      onCheckedChange={setIsEnterprise}
-                    />
+        {/* One form for Dados and Plano: switching section keeps what was typed; Salvar sends both. */}
+        <form id="university-form" onSubmit={handleSubmit} hidden={section === 'grading'} className="space-y-4">
+          {section === 'details' && (
+            <div className="space-y-4">
+              <Card className="py-0">
+                <CardContent className="space-y-4 p-5">
+                  <h2 className="text-base font-semibold">{t('universityInfo')}</h2>
+                  <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
+                    {field('name', t('nameLabel'), (
+                      <Input id="name" value={formData.name || ''} onChange={(e) => handleChange('name', e.target.value)} placeholder={t('namePlaceholder')} className={errors.name ? 'border-destructive' : ''} maxLength={255} />
+                    ), undefined, errors.name)}
+                    {field('code', t('codeLabel'), (
+                      <Input id="code" value={formData.code || ''} onChange={(e) => handleChange('code', e.target.value)} placeholder={t('codePlaceholder')} className={errors.code ? 'border-destructive' : ''} maxLength={50} required />
+                    ), undefined, errors.code)}
+                    {field('taxId', t('taxIdLabel'), (
+                      <Input id="taxId" value={formData.taxId || ''} onChange={(e) => handleChange('taxId', formatCNPJ(e.target.value))} placeholder={t('taxIdPlaceholder')} maxLength={18} />
+                    ))}
+                    {field('website', t('websiteLabel'), (
+                      <Input id="website" type="url" value={formData.website || ''} onChange={(e) => handleChange('website', e.target.value)} placeholder={t('websitePlaceholder')} maxLength={255} />
+                    ))}
+                    {field('description', t('descriptionLabel'), (
+                      <Textarea id="description" value={formData.description} onChange={(e) => handleChange('description', e.target.value)} placeholder={t('descriptionPlaceholder')} rows={3} />
+                    ), undefined, undefined, 'col-span-full')}
                   </div>
-                  {/* Assignments — available on all plans, not just enterprise */}
-                  <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
-                    <div>
-                      <label htmlFor="hasAssignments" className="text-sm font-medium">
-                        {tTiers('hasAssignmentsLabel')}
-                      </label>
-                      <p className="text-xs text-muted-foreground">
-                        {tTiers('hasAssignmentsHelp')}
-                      </p>
-                    </div>
-                    <Switch
-                      id="hasAssignments"
-                      checked={hasAssignments}
-                      onCheckedChange={setHasAssignments}
-                    />
+                </CardContent>
+              </Card>
+
+              <Card className="py-0">
+                <CardContent className="space-y-4 p-5">
+                  <h2 className="text-base font-semibold">{t('contactInfo')}</h2>
+                  <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
+                    {field('contactPerson', t('contactPersonLabel'), (
+                      <Input id="contactPerson" value={formData.contactPerson || ''} onChange={(e) => handleChange('contactPerson', e.target.value)} placeholder={t('contactPersonPlaceholder')} maxLength={200} />
+                    ))}
+                    {field('contactEmail', t('contactEmailLabel'), (
+                      <Input id="contactEmail" type="email" value={formData.contactEmail || ''} onChange={(e) => handleChange('contactEmail', e.target.value)} placeholder={t('contactEmailPlaceholder')} maxLength={255} />
+                    ))}
+                    {field('contactPhone', t('contactPhoneLabel'), (
+                      <Input id="contactPhone" type="tel" value={formData.contactPhone || ''} onChange={(e) => handleChange('contactPhone', formatBrazilianPhone(e.target.value))} placeholder={t('contactPhonePlaceholder')} maxLength={15} />
+                    ))}
                   </div>
-                  {/* Tutor (widget) — off for a grading-only customer (Moodle correction + integrity) */}
-                  <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
-                    <div>
-                      <label htmlFor="hasTutorChat" className="text-sm font-medium">
-                        {tTiers('hasTutorChatLabel')}
-                      </label>
-                      <p className="text-xs text-muted-foreground">
-                        {tTiers('hasTutorChatHelp')}
-                      </p>
-                    </div>
-                    <Switch
-                      id="hasTutorChat"
-                      checked={hasTutorChat}
-                      onCheckedChange={setHasTutorChat}
-                    />
-                  </div>
-                  {hasTutorChat && (
-                    <div className="flex items-center justify-between gap-4 p-3 border rounded-md bg-background mt-3">
-                      <div>
-                        <label htmlFor="dailyChatMessageLimit" className="text-sm font-medium">
-                          {tTiers('dailyChatMessageLimitLabel')}
-                        </label>
-                        <p className="text-xs text-muted-foreground">
-                          {tTiers('dailyChatMessageLimitHelp')}
-                        </p>
+                  <h3 className="pt-2 text-sm font-semibold text-muted-foreground">{t('addressTitle')}</h3>
+                  <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
+                    {field('postalCode', t('cepLabel'), (
+                      <div className="relative">
+                        <Input id="postalCode" value={addressFields.postalCode} onChange={(e) => handleCEPChange(e.target.value)} placeholder={t('cepPlaceholder')} maxLength={20} aria-describedby="postalCode-help" />
+                        {isFetchingCEP && <Loader2 aria-hidden="true" className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
                       </div>
-                      <Input
-                        id="dailyChatMessageLimit"
-                        type="number"
-                        min={1}
-                        max={1000}
-                        className="w-24"
-                        value={dailyChatMessageLimit}
-                        onChange={(e) => setDailyChatMessageLimit(e.target.value)}
-                      />
-                    </div>
-                  )}
-                  {/* Provas — graded exams module (contracted separately) */}
-                  <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
-                    <div>
-                      <label htmlFor="hasExams" className="text-sm font-medium">
-                        {tTiers('hasExamsLabel')}
-                      </label>
-                      <p className="text-xs text-muted-foreground">
-                        {tTiers('hasExamsHelp')}
-                      </p>
-                    </div>
-                    <Switch
-                      id="hasExams"
-                      checked={hasExams}
-                      onCheckedChange={setHasExams}
-                    />
+                    ))}
+                    {field('street', t('streetLabel'), (
+                      <Input id="street" value={addressFields.street} onChange={(e) => handleAddressFieldChange('street', e.target.value)} placeholder={t('streetPlaceholder')} maxLength={200} />
+                    ))}
+                    {field('streetNumber', t('streetNumberLabel'), (
+                      <Input id="streetNumber" value={addressFields.streetNumber} onChange={(e) => handleAddressFieldChange('streetNumber', e.target.value)} placeholder={t('streetNumberPlaceholder')} maxLength={20} />
+                    ))}
+                    {field('complement', t('complementLabel'), (
+                      <Input id="complement" value={addressFields.complement} onChange={(e) => handleAddressFieldChange('complement', e.target.value)} placeholder={t('complementPlaceholder')} maxLength={100} />
+                    ))}
+                    {field('neighborhood', t('neighborhoodLabel'), (
+                      <Input id="neighborhood" value={addressFields.neighborhood} onChange={(e) => handleAddressFieldChange('neighborhood', e.target.value)} placeholder={t('neighborhoodPlaceholder')} maxLength={100} />
+                    ))}
+                    {field('city', t('cityLabel'), (
+                      <Input id="city" value={addressFields.city} onChange={(e) => handleAddressFieldChange('city', e.target.value)} placeholder={t('cityPlaceholder')} maxLength={100} />
+                    ))}
+                    {field('state', t('stateLabel'), (
+                      <Input id="state" value={addressFields.state} onChange={(e) => handleAddressFieldChange('state', e.target.value)} placeholder={t('statePlaceholder')} maxLength={2} />
+                    ))}
                   </div>
-                  {/* AI Quizzes — university-level override of the plan feature */}
-                  <div className="flex items-center justify-between p-3 border rounded-md bg-background mt-3">
-                    <div>
-                      <label htmlFor="hasAIQuizzes" className="text-sm font-medium">
-                        {tTiers('hasAIQuizzesLabel')}
-                      </label>
-                      <p className="text-xs text-muted-foreground">
-                        {tTiers('hasAIQuizzesHelp')}
-                      </p>
-                    </div>
-                    <Switch
-                      id="hasAIQuizzes"
-                      checked={hasAIQuizzes}
-                      onCheckedChange={setHasAIQuizzes}
-                    />
-                  </div>
+                  <p id="postalCode-help" className="text-xs text-muted-foreground">{t('cepHelpText')}</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
-                  {isEnterprise && (
-                    <div className="space-y-4 mt-4">
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                          <label htmlFor="maxCourses" className="block text-sm font-medium mb-1">
-                            {tTiers('maxCoursesLabel')}
-                          </label>
-                          <Input
-                            id="maxCourses"
-                            type="number"
-                            min={0}
-                            value={maxCourses}
-                            onChange={(e) => setMaxCourses(parseInt(e.target.value) || 0)}
-                            placeholder={tTiers('maxCoursesPlaceholder')}
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">{tTiers('maxCoursesHelp')}</p>
-                        </div>
-                        <div>
-                          <label htmlFor="maxModules" className="block text-sm font-medium mb-1">
-                            {tTiers('maxModulesLabel')}
-                          </label>
-                          <Input
-                            id="maxModules"
-                            type="number"
-                            min={0}
-                            value={maxModules}
-                            onChange={(e) => setMaxModules(parseInt(e.target.value) || 0)}
-                            placeholder={tTiers('maxModulesPlaceholder')}
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">{tTiers('maxModulesHelp')}</p>
-                        </div>
-                        <div>
-                          <label htmlFor="maxStudents" className="block text-sm font-medium mb-1">
-                            {tTiers('maxStudentsLabel')}
-                          </label>
-                          <Input
-                            id="maxStudents"
-                            type="number"
-                            min={0}
-                            value={maxStudents}
-                            onChange={(e) => setMaxStudents(parseInt(e.target.value) || 0)}
-                            placeholder={tTiers('maxStudentsPlaceholder')}
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">{tTiers('maxStudentsHelp')}</p>
-                        </div>
+          {section === 'plan' && (
+            <div className="space-y-4">
+              <Card className="py-0">
+                <CardContent className="space-y-4 p-5">
+                  <div>
+                    <h2 className="text-base font-semibold">{tTiers('title')}</h2>
+                    <p className="text-sm text-muted-foreground">{tTiers('tierHelpText')}</p>
+                  </div>
+                  <TierPicker value={formData.subscriptionTier ?? 3} onChange={(tier) => handleChange('subscriptionTier', tier)} />
+                  {toggle('isEnterprise', tTiers('isEnterpriseLabel'), tTiers('isEnterpriseHelp'), isEnterprise, setIsEnterprise, isEnterprise ? (
+                    <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))] border-t pt-3">
+                      {field('maxCourses', tTiers('maxCoursesLabel'), (
+                        <Input id="maxCourses" type="number" min={0} value={maxCourses} onChange={(e) => setMaxCourses(parseInt(e.target.value) || 0)} placeholder={tTiers('maxCoursesPlaceholder')} />
+                      ), tTiers('maxCoursesHelp'))}
+                      {field('maxModules', tTiers('maxModulesLabel'), (
+                        <Input id="maxModules" type="number" min={0} value={maxModules} onChange={(e) => setMaxModules(parseInt(e.target.value) || 0)} placeholder={tTiers('maxModulesPlaceholder')} />
+                      ), tTiers('maxModulesHelp'))}
+                      {field('maxStudents', tTiers('maxStudentsLabel'), (
+                        <Input id="maxStudents" type="number" min={0} value={maxStudents} onChange={(e) => setMaxStudents(parseInt(e.target.value) || 0)} placeholder={tTiers('maxStudentsPlaceholder')} />
+                      ), tTiers('maxStudentsHelp'))}
+                    </div>
+                  ) : undefined)}
+                </CardContent>
+              </Card>
+
+              <Card className="py-0">
+                <CardContent className="space-y-4 p-5">
+                  <h2 className="text-base font-semibold">{t('featuresTitle')}</h2>
+                  <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]">
+                    {toggle('hasTutorChat', tTiers('hasTutorChatLabel'), tTiers('hasTutorChatHelp'), hasTutorChat, setHasTutorChat, hasTutorChat ? (
+                      <div className="flex items-center justify-between gap-3 border-t pt-3">
+                        <label htmlFor="dailyChatMessageLimit" className="text-sm text-muted-foreground">{tTiers('dailyChatMessageLimitLabel')}</label>
+                        <Input id="dailyChatMessageLimit" type="number" min={1} max={1000} className="w-24" value={dailyChatMessageLimit} onChange={(e) => setDailyChatMessageLimit(e.target.value)} />
                       </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Contact Information Section */}
-              <div className="pt-6 border-t">
-                <h3 className="text-lg font-medium mb-4">{t('contactInfo')}</h3>
-
-                <div className="space-y-4">
-                  {/* Postal Code / CEP Lookup */}
-                  <div>
-                    <label htmlFor="postalCode" className="block text-sm font-medium mb-1">
-                      {t('cepLabel')}
-                    </label>
-                    <div className="relative">
-                      <Input
-                        id="postalCode"
-                        type="text"
-                        value={addressFields.postalCode}
-                        onChange={(e) => handleCEPChange(e.target.value)}
-                        placeholder={t('cepPlaceholder')}
-                        maxLength={20}
-                      />
-                      {isFetchingCEP && (
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {t('cepHelpText')}
-                    </p>
+                    ) : undefined)}
+                    {toggle('hasAssignments', tTiers('hasAssignmentsLabel'), tTiers('hasAssignmentsHelp'), hasAssignments, setHasAssignments)}
+                    {toggle('hasExams', tTiers('hasExamsLabel'), tTiers('hasExamsHelp'), hasExams, setHasExams)}
+                    {toggle('hasAIQuizzes', tTiers('hasAIQuizzesLabel'), tTiers('hasAIQuizzesHelp'), hasAIQuizzes, setHasAIQuizzes)}
                   </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
-                  {/* Street and Number */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="md:col-span-2">
-                      <label htmlFor="street" className="block text-sm font-medium mb-1">
-                        {t('streetLabel')}
-                      </label>
-                      <Input
-                        id="street"
-                        type="text"
-                        value={addressFields.street}
-                        onChange={(e) => handleAddressFieldChange('street', e.target.value)}
-                        placeholder={t('streetPlaceholder')}
-                        maxLength={200}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="streetNumber" className="block text-sm font-medium mb-1">
-                        {t('streetNumberLabel')}
-                      </label>
-                      <Input
-                        id="streetNumber"
-                        type="text"
-                        value={addressFields.streetNumber}
-                        onChange={(e) => handleAddressFieldChange('streetNumber', e.target.value)}
-                        placeholder={t('streetNumberPlaceholder')}
-                        maxLength={20}
-                      />
-                    </div>
-                  </div>
+          {errors.submit && <p className="text-sm text-destructive">{errors.submit}</p>}
+        </form>
 
-                  {/* Complement */}
-                  <div>
-                    <label htmlFor="complement" className="block text-sm font-medium mb-1">
-                      {t('complementLabel')}
-                    </label>
-                    <Input
-                      id="complement"
-                      type="text"
-                      value={addressFields.complement}
-                      onChange={(e) => handleAddressFieldChange('complement', e.target.value)}
-                      placeholder={t('complementPlaceholder')}
-                      maxLength={100}
-                    />
-                  </div>
-
-                  {/* Neighborhood, City, State */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label htmlFor="neighborhood" className="block text-sm font-medium mb-1">
-                        {t('neighborhoodLabel')}
-                      </label>
-                      <Input
-                        id="neighborhood"
-                        type="text"
-                        value={addressFields.neighborhood}
-                        onChange={(e) => handleAddressFieldChange('neighborhood', e.target.value)}
-                        placeholder={t('neighborhoodPlaceholder')}
-                        maxLength={100}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="city" className="block text-sm font-medium mb-1">
-                        {t('cityLabel')}
-                      </label>
-                      <Input
-                        id="city"
-                        type="text"
-                        value={addressFields.city}
-                        onChange={(e) => handleAddressFieldChange('city', e.target.value)}
-                        placeholder={t('cityPlaceholder')}
-                        maxLength={100}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="state" className="block text-sm font-medium mb-1">
-                        {t('stateLabel')}
-                      </label>
-                      <Input
-                        id="state"
-                        type="text"
-                        value={addressFields.state}
-                        onChange={(e) => handleAddressFieldChange('state', e.target.value)}
-                        placeholder={t('statePlaceholder')}
-                        maxLength={2}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="taxId" className="block text-sm font-medium mb-1">
-                      {t('taxIdLabel')}
-                    </label>
-                    <Input
-                      id="taxId"
-                      type="text"
-                      value={formData.taxId || ''}
-                      onChange={(e) => handleChange('taxId', formatCNPJ(e.target.value))}
-                      placeholder={t('taxIdPlaceholder')}
-                      maxLength={18}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="contactEmail" className="block text-sm font-medium mb-1">
-                      {t('contactEmailLabel')}
-                    </label>
-                    <Input
-                      id="contactEmail"
-                      type="email"
-                      value={formData.contactEmail || ''}
-                      onChange={(e) => handleChange('contactEmail', e.target.value)}
-                      placeholder={t('contactEmailPlaceholder')}
-                      maxLength={255}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="contactPhone" className="block text-sm font-medium mb-1">
-                      {t('contactPhoneLabel')}
-                    </label>
-                    <Input
-                      id="contactPhone"
-                      type="tel"
-                      value={formData.contactPhone || ''}
-                      onChange={(e) => handleChange('contactPhone', formatBrazilianPhone(e.target.value))}
-                      placeholder={t('contactPhonePlaceholder')}
-                      maxLength={15}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="contactPerson" className="block text-sm font-medium mb-1">
-                      {t('contactPersonLabel')}
-                    </label>
-                    <Input
-                      id="contactPerson"
-                      type="text"
-                      value={formData.contactPerson || ''}
-                      onChange={(e) => handleChange('contactPerson', e.target.value)}
-                      placeholder={t('contactPersonPlaceholder')}
-                      maxLength={200}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="website" className="block text-sm font-medium mb-1">
-                      {t('websiteLabel')}
-                    </label>
-                    <Input
-                      id="website"
-                      type="url"
-                      value={formData.website || ''}
-                      onChange={(e) => handleChange('website', e.target.value)}
-                      placeholder={t('websitePlaceholder')}
-                      maxLength={255}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {errors.submit && (
-                <p className="text-sm text-destructive">{errors.submit}</p>
-              )}
-
-              <div className="flex gap-3 pt-4">
-                <Button type="submit" disabled={isLoading}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {isLoading ? t('updating') : t('update')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.back()}
-                  disabled={isLoading}
-                >
-                  {t('cancel')}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-        <GradingModeCard universityId={Number(universityId)} />
-        <GradingLimitsCard universityId={Number(universityId)} />
-        </div>
+        {section === 'grading' && (
+          <div className="space-y-4">
+            <GradingModeCard universityId={universityId} />
+            <GradingLimitsCard universityId={universityId} />
+          </div>
+        )}
       </div>
     </SuperAdminOnly>
   );

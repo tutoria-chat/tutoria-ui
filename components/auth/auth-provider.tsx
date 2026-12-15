@@ -20,11 +20,81 @@ interface JWTPayload {
   iat: number;
 }
 
+export interface LoginResult {
+  success: boolean;
+  error?: string;
+  /** The password was right and the account has MFA: ask for the authenticator code. */
+  mfaRequired?: boolean;
+  mfaToken?: string;
+}
+
+/** Saved while "Entrar como" is active, to come back to the real session. */
+const IMPERSONATION_ORIGIN_KEY = 'tutoria_impersonation_origin';
+
+interface ImpersonationOrigin {
+  token: string;
+  refreshToken: string | null;
+  user: User;
+}
+
+function readImpersonationOrigin(): ImpersonationOrigin | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(IMPERSONATION_ORIGIN_KEY);
+    return raw ? (JSON.parse(raw) as ImpersonationOrigin) : null;
+  } catch {
+    return null;
+  }
+}
+
+function restoreImpersonationOrigin(origin: ImpersonationOrigin) {
+  localStorage.setItem('tutoria_token', origin.token);
+  if (origin.refreshToken) localStorage.setItem('tutoria_refresh_token', origin.refreshToken);
+  else localStorage.removeItem('tutoria_refresh_token');
+  localStorage.setItem('tutoria_user', JSON.stringify(origin.user));
+  localStorage.removeItem(IMPERSONATION_ORIGIN_KEY);
+  apiClient.setToken(origin.token);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- /me payload is loosely typed across API versions
+function toUser(userData: any): User {
+  return {
+    id: userData.userId,
+    username: userData.username,
+    email: userData.email,
+    firstName: userData.firstName,
+    lastName: userData.lastName,
+    userType: userData.userType,
+    role: userData.userType,
+    isActive: userData.isActive !== undefined ? userData.isActive : true,
+    universityId: userData.universityId,
+    universities: userData.universities || [],
+    isAdmin: userData.isAdmin || false,
+    governmentId: userData.governmentId,
+    externalId: userData.externalId,
+    birthdate: userData.birthdate,
+    assignedCourses: userData.professorCourseIds || userData.studentCourseIds || [],
+    permissions: userData.permissions || [],
+    extraPermissions: userData.extraPermissions || [],
+    createdAt: userData.createdAt || new Date().toISOString(),
+    updatedAt: userData.updatedAt || new Date().toISOString(),
+    lastLoginAt: userData.lastLoginAt,
+    themePreference: userData.themePreference,
+    languagePreference: userData.languagePreference,
+    impersonator: userData.impersonator ?? null,
+  };
+}
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  /** Second step of sign-in for accounts with MFA. */
+  verifyMfa: (mfaToken: string, code: string) => Promise<LoginResult>;
+  /** "Entrar como": see the dashboard as another staff member (audited, 60 minutes, no refresh). */
+  startImpersonation: (userId: number, reason: string) => Promise<void>;
+  stopImpersonation: () => Promise<void>;
   logout: () => Promise<void>;
   hasPermission: (action: Permission['action'], resource: Permission['resource'], context?: PermissionContext) => boolean;
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
@@ -127,6 +197,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
                 setUser(parsedUser);
               }
+            } else if (readImpersonationOrigin()) {
+              // The "Entrar como" session ended (no refresh): back to the real account.
+              const origin = readImpersonationOrigin()!;
+              restoreImpersonationOrigin(origin);
+              setUser(origin.user);
             } else {
               // Token expired, clear auth
               localStorage.removeItem('tutoria_user');
@@ -150,58 +225,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initializeAuth();
   }, []);
 
-  const login = async (username: string, password: string) => {
+  /** Stores a new session and loads the full user from /me. */
+  const completeSignIn = async (accessToken: string, refreshToken?: string | null): Promise<User> => {
+    apiClient.setToken(accessToken);
+    const user = toUser(await apiClient.getCurrentUser());
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('tutoria_user', JSON.stringify(user));
+      localStorage.setItem('tutoria_token', accessToken);
+      if (refreshToken) localStorage.setItem('tutoria_refresh_token', refreshToken);
+      else localStorage.removeItem('tutoria_refresh_token');
+      // Notify the language provider of the user update
+      window.dispatchEvent(new CustomEvent('tutoria_user_updated'));
+    }
+    setUser(user);
+    return user;
+  };
+
+  const login = async (username: string, password: string): Promise<LoginResult> => {
     setIsLoading(true);
     try {
       // Make API call directly since we need to send 'username' not 'email'
       const response = await apiClient.login({ username, password });
+      const mfa = response as unknown as { mfaRequired?: boolean; mfaToken?: string };
+      if (mfa.mfaRequired && mfa.mfaToken) {
+        return { success: false, mfaRequired: true, mfaToken: mfa.mfaToken };
+      }
 
       if (response.accessToken) {
-        // Set token first so the /me endpoint can use it
-        apiClient.setToken(response.accessToken);
-
-        // Fetch full user data from /me endpoint
-        const userData = await apiClient.getCurrentUser();
-
-        const user: User = {
-          id: userData.userId,
-          username: userData.username,
-          email: userData.email,
-          firstName: userData.firstName,
-          lastName: userData.lastName,
-          userType: userData.userType,
-          role: userData.userType,
-          isActive: userData.isActive !== undefined ? userData.isActive : true,
-          universityId: userData.universityId,
-          universities: userData.universities || [],
-          isAdmin: userData.isAdmin || false,
-          governmentId: userData.governmentId,
-          externalId: userData.externalId,
-          birthdate: userData.birthdate,
-          assignedCourses: userData.professorCourseIds || userData.studentCourseIds || [],
-          permissions: userData.permissions || [],
-          extraPermissions: userData.extraPermissions || [],
-          createdAt: userData.createdAt || new Date().toISOString(),
-          updatedAt: userData.updatedAt || new Date().toISOString(),
-          lastLoginAt: userData.lastLoginAt,
-          themePreference: userData.themePreference,
-          languagePreference: userData.languagePreference,
-        };
-
-        // Store in localStorage for persistence
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('tutoria_user', JSON.stringify(user));
-          localStorage.setItem('tutoria_token', response.accessToken);
-          if (response.refreshToken) {
-            localStorage.setItem('tutoria_refresh_token', response.refreshToken);
-          }
-
-          // Dispatch custom event to notify language provider of user update
-          window.dispatchEvent(new CustomEvent('tutoria_user_updated'));
-        }
-
-        setUser(user);
-        return { success: true, user };
+        await completeSignIn(response.accessToken, response.refreshToken);
+        return { success: true };
       }
 
       return {
@@ -219,6 +271,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const verifyMfa = async (mfaToken: string, code: string): Promise<LoginResult> => {
+    try {
+      const response = await apiClient.verifyMfaLogin(mfaToken, code);
+      if (!response.accessToken) return { success: false };
+      await completeSignIn(response.accessToken, response.refreshToken);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : undefined };
+    }
+  };
+
+  const startImpersonation = async (userId: number, reason: string) => {
+    if (typeof window === 'undefined' || !user) return;
+    const token = localStorage.getItem('tutoria_token');
+    if (!token) return;
+    const response = await apiClient.startImpersonation(userId, reason);
+    // Keep the real session only if we are not already inside one.
+    if (!readImpersonationOrigin()) {
+      const origin: ImpersonationOrigin = { token, refreshToken: localStorage.getItem('tutoria_refresh_token'), user };
+      localStorage.setItem(IMPERSONATION_ORIGIN_KEY, JSON.stringify(origin));
+    }
+    try {
+      await completeSignIn(response.accessToken, null);
+    } catch (error) {
+      const origin = readImpersonationOrigin();
+      if (origin) { restoreImpersonationOrigin(origin); setUser(origin.user); }
+      throw error;
+    }
+    window.location.href = '/dashboard';
+  };
+
+  const stopImpersonation = async () => {
+    const origin = readImpersonationOrigin();
+    try {
+      await apiClient.stopImpersonation();
+    } catch {
+      // The audit "ended" entry is best effort; the session still goes back.
+    }
+    if (origin) {
+      restoreImpersonationOrigin(origin);
+      setUser(origin.user);
+      window.location.href = '/people?section=team';
+    } else {
+      await logout();
+    }
+  };
+
   const logout = async () => {
     setIsLoading(true);
     try {
@@ -228,6 +327,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('tutoria_user');
         localStorage.removeItem('tutoria_token');
         localStorage.removeItem('tutoria_refresh_token');
+        localStorage.removeItem(IMPERSONATION_ORIGIN_KEY);
       }
       setUser(null);
 
@@ -294,6 +394,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated: !!user,
     isLoading,
     login,
+    verifyMfa,
+    startImpersonation,
+    stopImpersonation,
     logout,
     hasPermission,
     changePassword,

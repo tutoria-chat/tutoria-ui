@@ -30,7 +30,7 @@ export default function EditProfessorPage() {
   const tPwValidation = useTranslations('common.passwordValidation');
 
   // Get return URL from query params or default based on user role
-  const returnUrl = searchParams.get('returnUrl') || (user?.role === 'super_admin' ? '/professors' : user?.universityId ? `/universities/${user.universityId}` : '/dashboard');
+  const returnUrl = searchParams.get('returnUrl') || (user?.role === 'super_admin' ? '/people?section=team' : user?.universityId ? `/universities/${user.universityId}` : '/dashboard');
 
   const [professor, setProfessor] = useState<Professor | null>(null);
   const [formData, setFormData] = useState<ProfessorUpdate & { username?: string; universityId?: number }>({
@@ -117,7 +117,7 @@ export default function EditProfessorPage() {
   }, [newPassword]);
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: tCommon('breadcrumbs.professors'), href: '/professors' },
+    { label: tCommon('breadcrumbs.professors'), href: '/people?section=team' },
     { label: professor ? `${professor.firstName} ${professor.lastName}` : tCommon('loading'), href: `/professors/${professorId}` },
     { label: t('breadcrumb'), isCurrentPage: true }
   ];

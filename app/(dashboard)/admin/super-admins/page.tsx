@@ -41,7 +41,6 @@ export default function SuperAdminsPage() {
   });
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: t('breadcrumb'), href: '/admin' },
     { label: t('title'), isCurrentPage: true }
   ];
 

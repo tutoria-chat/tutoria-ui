@@ -18,6 +18,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Start production server**: `npm start`
 - **Lint code**: `npm run lint`
 
+## End-to-end tests (Playwright)
+
+- `npm run test:e2e` builds into `.next-e2e` and runs the suite on port 3100 against a fully mocked API. It needs no backend and no credentials, and does not touch a dev server on :3000. Run it before every push. `npm run test:e2e:dev` uses `next dev` and is faster while writing tests.
+- Tests live in `e2e/`. `e2e/support/test.ts` gives each test `as(role)` (signs in as manager, professor, super_admin, tutor or platform_coordinator with the real seeded permissions), `api` (the mock, records every call) and `world` (a small fictional institution in memory, `e2e/support/world.ts`).
+- A test fails when the page throws or calls an endpoint that has no mock handler. When a page starts calling a new endpoint, add the handler to `world.ts`; do not add to the tolerated list in `test.ts` without a reason.
+- Assert what the dashboard sends to the API (`api.callsTo(...)`), not only what it shows. Those request contracts are what must survive UI redesigns.
+- When navigation or labels change on purpose, change the expectations in the same commit.
+
+## Staff information architecture (Phase 0 redesign)
+
+Navigation follows the person's job, not the feature list (plan: `tutoria-guides/planos/ava/TUTORIA_AVA_ENGINEERING_PLAN.md` section 11).
+- Sidebar (`components/layout/sidebar.tsx`, `buildNavSections`): Início · Ensino (Disciplinas with the user's courses listed under it, Correções with a pending count, Alunos for non-admins, Meu assistente) · Instituição (Pessoas, Integrações, Relatórios, Instituição, Assinatura, Auditoria) · Recursos · Plataforma (super admins). Change the sidebar tests in `e2e/navigation.spec.ts` in the same commit.
+- `/dashboard` is "what needs me today" for staff (`GET api/staff/home`, cached by `lib/hooks/use-staff-home.ts` and shared with the sidebar and the course overview; falls back to the course list when the endpoint is missing). Super admins keep `components/dashboard/classic-home.tsx`. Never show AI cost outside super-admin views.
+- Course workspace `/courses/[id]`: areas Visão geral (setup checklist, `components/courses/course-overview.tsx`) · Conteúdo · Atividades (Tarefas, Provas, Banco de Questões, Correção assistida) · Pessoas · Agenda · Configurações. `?tab=` keeps the leaf tab names (`modules`, `students`, `assignments`, `provas`, …) so old links work; `&exam=<id>` opens one exam. Features outside the plan show a locked card, never disappear.
+- Hubs: `/integrations?section=overview|moodle|lti|keys|grades` and `/people?section=students|team` render the former pages from `components/integrations/*` and `components/people/*` inside `EmbeddedPage` (their PageHeader becomes an h2). `/tokens`, `/ava` (keeps `?tab=grading`, the Moodle plugin links to it) and `/professors` redirect there.
+- Modules live inside their discipline. Conteúdo (`components/modules/module-outline.tsx`) is the outline: one card per module (order = `Module.position`, drag or "Mover"), expanded body = material (`module-material.tsx`: upload, YouTube, per-file status with retry) + tasks/exams placed in it + "Adicionar". The module side panel (`module-panel.tsx`, URL `?module=<id>&panel=assistant|access|general`) holds the assistant (`assistant-editor.tsx`: course instructions or its own, language, content type under Avançado), access keys (copy student link, embed, test as student; no session-token warnings) and basic data. `/modules/{id}` → `?tab=modules&focus=<id>`, `/modules/{id}/edit` → panel, `/modules/create?courseId=` → create dialog. The course tab Assistente edits the course-wide default (`api/courses/{id}/assistant`); an empty module prompt means "use the course's". A ready course opens on Conteúdo.
+- Layout by width (`lib/hooks/use-media-query.ts`): the module panel is a slide-over below 1400px, docks beside the outline from `SPLIT_VIEW_QUERY` (1400px), and from `WIDE_VIEW_QUERY` (2200px) gets a live test of the module's assistant beside it (`module-test-pane.tsx`: staff widget in test mode in an iframe, restarts on save, closing is remembered in localStorage `tutoria_module_test_pane`). Root font is 100%: wide screens get more columns, not bigger text. `/universities/[id]` uses `?section=courses|professors|institution`.
+- Page access: `lib/route-access.ts` is the one table of who may open each dashboard page; `RouteAccessGuard` (in the layout) shows a "not available for your role" card instead of a blank page. When you add a page or a sidebar entry, add its rule; `e2e/navigation.spec.ts` fails if a sidebar link is refused by the table. `/admin`, `/admin/system-stats` (sample data) and `/modules` (modules live in their discipline) are retired redirects. Super admin pages with sub-areas use `?section=` (`/models`, `/universities/[id]/edit`).
+- `/corrections` is the single inbox (`GET api/staff/corrections`); items open the Provas review window.
+- Identity: login handles `{ mfaRequired, mfaToken }` and posts the code to the app route `/api/auth/mfa/verify`; account settings → Segurança turns MFA on (QR via `qrcode`). "Entrar como" (`ImpersonateButton` in Pessoas → Equipe) keeps the real session in localStorage `tutoria_impersonation_origin` and shows `ImpersonationBanner` until "Voltar para minha conta".
+- Naming: "Alunos" (never "Estudantes") and "Tarefas" for assignments in pt-BR; keep the three locales in step.
+- `e2e/accessibility.spec.ts` runs axe (WCAG 2.2 AA tags) on the main pages and fails on serious/critical issues.
+
 ## Architecture Overview
 
 This is a Next.js 15 application with App Router using TypeScript and Tailwind CSS. The project follows modern React patterns with shadcn/ui components.

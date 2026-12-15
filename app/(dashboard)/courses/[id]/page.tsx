@@ -28,6 +28,7 @@ import {
   Lock,
   Download,
   BarChart3,
+  Sparkles,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { TitleBadge } from '@/components/students/title-badge';
@@ -37,6 +38,12 @@ import { CourseQuizBankTab } from '@/components/courses/course-quiz-bank-tab';
 import { CourseProvasTab } from '@/components/courses/course-provas-tab';
 import { AddStudentDialog } from '@/components/students/add-student-dialog';
 import { CourseLifecycleCard } from '@/components/courses/course-lifecycle-card';
+import { CourseOverview } from '@/components/courses/course-overview';
+import { CourseAssistantTab } from '@/components/courses/course-assistant-tab';
+import { ModuleOutline } from '@/components/modules/module-outline';
+import { ModulePanel, MODULE_PANEL_TABS, type ModulePanelTab } from '@/components/modules/module-panel';
+import { CreateModuleDialog } from '@/components/modules/create-module-dialog';
+import { SectionNav } from '@/components/layout/section-nav';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -56,16 +63,28 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { useFetch } from '@/lib/hooks';
 import { apiClient, ApiError } from '@/lib/api';
 import { ACCEPTED_IMPORT_ACCEPT, isAcceptedImportFile, translateImportError } from '@/lib/student-import-errors';
-import { formatDateShort, hasBeenUpdated } from '@/lib/utils';
+import { cn, formatDateShort, hasBeenUpdated } from '@/lib/utils';
+import { useMediaQuery, SPLIT_VIEW_QUERY, WIDE_VIEW_QUERY } from '@/lib/hooks/use-media-query';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { CourseWithDetails, Module, Professor, Student, StudentImportResult, StudentUpdate, TableColumn, BreadcrumbItem, PaginatedResponse, UniversityLimits, GradingJob } from '@/lib/types';
+import type { Assignment, CourseAssistant, ExamListItem, CourseWithDetails, Module, Professor, Student, StudentImportResult, StudentUpdate, TableColumn, BreadcrumbItem, PaginatedResponse, UniversityLimits, GradingJob } from '@/lib/types';
 import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 
-const COURSE_TABS = ['modules', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading', 'provas'] as const;
+const COURSE_TABS = ['overview', 'modules', 'assistant', 'professors', 'students', 'calendar', 'assignments', 'quiz-bank', 'grading', 'provas', 'settings'] as const;
 type CourseTab = (typeof COURSE_TABS)[number];
+
+/** Top-level areas of the course workspace (plan section 11); some hold several tabs. */
+const TAB_GROUPS: { key: string; tabs: CourseTab[] }[] = [
+  { key: 'overview', tabs: ['overview'] },
+  { key: 'content', tabs: ['modules'] },
+  { key: 'assistant', tabs: ['assistant'] },
+  { key: 'activities', tabs: ['assignments', 'provas', 'quiz-bank', 'grading'] },
+  { key: 'people', tabs: ['students', 'professors'] },
+  { key: 'calendar', tabs: ['calendar'] },
+  { key: 'settings', tabs: ['settings'] },
+];
 
 export default function CourseDetailsPage() {
   const params = useParams();
@@ -79,27 +98,105 @@ export default function CourseDetailsPage() {
   const tImport = useTranslations('students.import');
   const tAddStudent = useTranslations('students.add');
   const tProfTab = useTranslations('courses.detail.professorsTab');
+  const tWorkspace = useTranslations('courseWorkspace');
 
-  const [activeTab, setActiveTab] = useState<CourseTab>('modules');
+  const [activeTab, setActiveTab] = useState<CourseTab>('overview');
+  const [initialExamId, setInitialExamId] = useState<number | null>(() =>
+    typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('exam')) || null,
+  );
+  // Module side panel: ?module=<id>&panel=assistant|access|general (old /modules/<id> links land here).
+  const [panelModuleId, setPanelModuleId] = useState<number | null>(() =>
+    typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('module')) || null,
+  );
+  const isSplitView = useMediaQuery(SPLIT_VIEW_QUERY);
+  const isWideView = useMediaQuery(WIDE_VIEW_QUERY);
+  const [panelTab, setPanelTab] = useState<ModulePanelTab>(() => {
+    if (typeof window === 'undefined') return 'assistant';
+    const requested = new URLSearchParams(window.location.search).get('panel');
+    return (MODULE_PANEL_TABS as string[]).includes(requested ?? '') ? (requested as ModulePanelTab) : 'assistant';
+  });
+  const [createModuleOpen, setCreateModuleOpen] = useState(false);
+  const [assistantReloadKey, setAssistantReloadKey] = useState(0);
+  const [focusModuleId] = useState<number | null>(() =>
+    typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('focus')) || null,
+  );
+  const [taskForModule, setTaskForModule] = useState<number | null>(null);
+  const [examForModule, setExamForModule] = useState<number | null>(null);
+  const explicitTab = useRef(false);
 
   // ?tab= opens a tab directly (the module page links to ?tab=quiz-bank and
   // ?tab=assignments), and the URL follows the tab so reload/back keep it.
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get('tab');
     if (requested && (COURSE_TABS as readonly string[]).includes(requested)) {
+      explicitTab.current = true;
       setActiveTab(requested as CourseTab);
+    }
+    if (new URLSearchParams(window.location.search).get('newModule') === '1') {
+      explicitTab.current = true;
+      setActiveTab('modules');
+      setCreateModuleOpen(true);
     }
   }, []);
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (activeTab === 'modules') url.searchParams.delete('tab');
+    if (activeTab === 'overview') url.searchParams.delete('tab');
     else url.searchParams.set('tab', activeTab);
+    if (activeTab !== 'provas') url.searchParams.delete('exam');
+    url.searchParams.delete('newModule');
+    if (panelModuleId) {
+      url.searchParams.set('module', String(panelModuleId));
+      url.searchParams.set('panel', panelTab);
+    } else {
+      url.searchParams.delete('module');
+      url.searchParams.delete('panel');
+    }
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
-  }, [activeTab]);
+  }, [activeTab, panelModuleId, panelTab]);
   const tGrading = useTranslations('courses.detail.gradingTab');
 
   // Fetch course basic info
   const { data: course, loading: courseLoading, error: courseError } = useFetch<CourseWithDetails>(`/api/courses/${courseId}`);
+
+  // Outline (Conteúdo): every module in order, with what is placed in it.
+  const [outlineModules, setOutlineModules] = useState<Module[]>([]);
+  const [outlineExams, setOutlineExams] = useState<ExamListItem[]>([]);
+  const [outlineTasks, setOutlineTasks] = useState<Assignment[]>([]);
+  const [courseAssistant, setCourseAssistant] = useState<CourseAssistant | null>(null);
+  const [outlineLoaded, setOutlineLoaded] = useState(false);
+  const loadOutline = useCallback(async () => {
+    const id = parseInt(courseId);
+    const [mods, exams, tasks, assistant] = await Promise.all([
+      apiClient.getModules({ courseId: id, page: 1, size: 200 } as Parameters<typeof apiClient.getModules>[0]).then((r) => r.items || []).catch(() => [] as Module[]),
+      apiClient.getExams(id).catch(() => [] as ExamListItem[]),
+      apiClient.getAssignments(id, { size: 100 }).then((r) => r.items || []).catch(() => [] as Assignment[]),
+      apiClient.getCourseAssistant(id).catch(() => null),
+    ]);
+    setOutlineModules(mods);
+    setOutlineExams(exams);
+    setOutlineTasks(tasks);
+    setCourseAssistant(assistant);
+    setOutlineLoaded(true);
+  }, [courseId]);
+  useEffect(() => { void loadOutline(); }, [loadOutline]);
+  const [studentsLoaded, setStudentsLoaded] = useState(false);
+  // Question bank: filter by the module the questions came from, and generate from one module.
+  const [bankModuleId, setBankModuleId] = useState<number | null>(null);
+  const [bankReloadKey, setBankReloadKey] = useState(0);
+  const [generatingBank, setGeneratingBank] = useState(false);
+  const generateFromModule = async (moduleId: number) => {
+    setGeneratingBank(true);
+    try {
+      await apiClient.generateModuleQuizzes(moduleId, true, 50);
+      toast.success(tWorkspace('bank.generateQueued'));
+      [30000, 60000, 120000].forEach((ms) => setTimeout(() => setBankReloadKey((k) => k + 1), ms));
+    } catch {
+      toast.error(tWorkspace('bank.generateError'));
+    } finally {
+      setGeneratingBank(false);
+    }
+  };
+  const landed = useRef(false);
 
   // Pagination and filtering state for modules
   const [modulePage, setModulePage] = useState(1);
@@ -227,8 +324,22 @@ export default function CourseDetailsPage() {
       setTotalStudents(0);
     } finally {
       setStudentsLoading(false);
+      setStudentsLoaded(true);
     }
   }, [courseId, studentPage, studentLimit, studentSearch]);
+
+  // A course that is ready for students opens on its content; the checklist is for setting up.
+  useEffect(() => {
+    if (landed.current || explicitTab.current || !outlineLoaded || !studentsLoaded) return;
+    landed.current = true;
+    const configured = !!courseAssistant && (!!courseAssistant.instructions?.trim() || courseAssistant.modules.some((m) => !m.usesCourseDefault));
+    const ready = outlineModules.length > 0
+      && outlineModules.some((m) => (m.filesCount ?? 0) > 0)
+      && configured
+      && totalStudents > 0
+      && outlineModules.some((m) => (m.tokensCount ?? 0) > 0);
+    if (ready) setActiveTab((tab) => (tab === 'overview' ? 'modules' : tab));
+  }, [outlineLoaded, studentsLoaded, outlineModules, courseAssistant, totalStudents]);
 
   // Load student count on mount so the stat card isn't stuck at 0
   useEffect(() => {
@@ -299,7 +410,7 @@ export default function CourseDetailsPage() {
     return <div className="flex items-center justify-center h-64">{tCommon('error')}</div>;
   }
 
-  const breadcrumbs: BreadcrumbItem[] = course.universityId ? [
+  const breadcrumbs: BreadcrumbItem[] = course.universityId && user?.role === 'super_admin' ? [
     { label: t('breadcrumbUniversities'), href: user?.role === 'super_admin' ? '/universities' : `/universities/${course.universityId}` },
     { label: course.universityName || 'Instituição de Ensino', href: `/universities/${course.universityId}` },
     { label: course.name, isCurrentPage: true }
@@ -636,6 +747,8 @@ export default function CourseDetailsPage() {
                     e.stopPropagation();
                     handleDeleteModule(module.id);
                   }}
+                  aria-label={tCommon('buttons.delete')}
+                  title={tCommon('buttons.delete')}
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
@@ -650,8 +763,8 @@ export default function CourseDetailsPage() {
               size="sm"
               asChild
             >
-              <Link href={`/modules/${module.id}`}>
-                <Eye className="h-4 w-4" />
+              <Link href={`/modules/${module.id}`} aria-label={tCommon('buttons.view')} title={tCommon('buttons.view')}>
+                <Eye aria-hidden="true" className="h-4 w-4" />
               </Link>
             </Button>
 
@@ -662,8 +775,8 @@ export default function CourseDetailsPage() {
                   size="sm"
                   asChild
                 >
-                  <Link href={`/modules/${module.id}/edit`}>
-                    <Edit className="h-4 w-4" />
+                  <Link href={`/modules/${module.id}/edit`} aria-label={tCommon('buttons.edit')} title={tCommon('buttons.edit')}>
+                    <Edit aria-hidden="true" className="h-4 w-4" />
                   </Link>
                 </Button>
 
@@ -674,6 +787,8 @@ export default function CourseDetailsPage() {
                     e.stopPropagation();
                     handleDeleteModule(module.id);
                   }}
+                  aria-label={tCommon('buttons.delete')}
+                  title={tCommon('buttons.delete')}
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
@@ -820,25 +935,66 @@ export default function CourseDetailsPage() {
     }] : []),
   ];
 
+  const hasAssignments = !!course.university?.hasAssignments || user?.role === 'super_admin';
+  const hasExams = !!course.university?.hasExams;
+  const showProfessors = !!user && (user.role === 'super_admin' || user.role === 'manager' || user.role === 'platform_coordinator' || user.role === 'tutor' || (user.role === 'professor' && (user.permissions?.includes('staff:create') ?? false)));
+  const activeGroup = TAB_GROUPS.find((g) => g.tabs.includes(activeTab))?.key ?? 'overview';
+  const goToGroup = (key: string) => {
+    const group = TAB_GROUPS.find((g) => g.key === key);
+    if (group) setActiveTab(group.tabs[0]);
+  };
+  const ownInstructionsById = courseAssistant ? new Map(courseAssistant.modules.map((m) => [m.id, !m.usesCourseDefault])) : null;
+  const assistantConfigured = !!courseAssistant && (!!courseAssistant.instructions?.trim() || courseAssistant.modules.some((m) => !m.usesCourseDefault));
+  // List + detail side by side on wide screens when the outline is showing; slide-over otherwise.
+  const panelDocked = isSplitView && activeTab === 'modules';
+
+  const readiness = [
+    outlineModules.length > 0,
+    outlineModules.some((m) => (m.filesCount ?? 0) > 0),
+    assistantConfigured,
+    totalStudents > 0,
+    outlineModules.some((m) => (m.tokensCount ?? 0) > 0),
+  ];
+  const readyCount = readiness.filter(Boolean).length;
+
+  const lockedCard = (feature: 'assignments' | 'provas') => (
+    <Card className="border-dashed">
+      <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
+        <Lock className="h-6 w-6 text-muted-foreground" />
+        <p className="font-medium">{tWorkspace(`locked.${feature}.title`)}</p>
+        <p className="max-w-md text-sm text-muted-foreground">{tWorkspace(`locked.${feature}.description`)}</p>
+      </CardContent>
+    </Card>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={course.name}
-        description={`${course.universityName || t('courseInfo')} • ${t('updated', { date: formatDateShort(course.createdAt) })}`}
+        description={[course.code, course.universityName].filter(Boolean).join(' · ')}
         breadcrumbs={breadcrumbs}
         actions={
-          <div className="flex items-center space-x-2">
-            {course.universityId && (
-              <Button variant="outline" asChild>
-                <Link href={`/universities/${course.universityId}`}>
-                  <Building2 className="mr-2 h-4 w-4" />
-                  {t('viewUniversity')}
-                </Link>
-              </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {outlineLoaded && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className={readyCount === readiness.length
+                  ? 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 px-3 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30'
+                  : 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 px-3 py-1 text-xs font-medium text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/30'}
+              >
+                {readyCount === readiness.length ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                {readyCount === readiness.length ? tWorkspace('readiness.ready') : tWorkspace('readiness.steps', { done: readyCount, total: readiness.length })}
+              </button>
             )}
-
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/professor-agent">
+                <Eye className="mr-2 h-4 w-4" />
+                {tWorkspace('testAsStudent')}
+              </Link>
+            </Button>
             <AdminProfessorOnly>
-              <Button asChild>
+              <Button variant="outline" size="sm" asChild>
                 <Link href={`/courses/${courseId}/edit`}>
                   <Edit className="mr-2 h-4 w-4" />
                   {t('editCourse')}
@@ -849,219 +1005,101 @@ export default function CourseDetailsPage() {
         }
       />
 
-      {/* Roster required: without imported students nobody can verify a matricula,
-          so the student widget is unusable for this course */}
-      {totalStudents === 0 && (
-        <Card className="border-amber-500/50 bg-amber-50 dark:bg-amber-950/20">
-          <CardContent className="py-3 px-5">
-            <div className="flex items-center justify-between gap-4 flex-wrap">
-              <div className="flex items-center gap-3">
-                <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <div>
-                  <p className="text-sm font-medium">{t('rosterRequired.title')}</p>
-                  <p className="text-sm text-muted-foreground">{t('rosterRequired.description')}</p>
-                </div>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => setActiveTab('students')}>
-                <Upload className="mr-2 h-4 w-4" />
-                {t('rosterRequired.action')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      <SectionNav
+        label={tWorkspace('navLabel')}
+        param="tab"
+        active={activeGroup}
+        onSelect={goToGroup}
+        items={[
+          { key: 'overview', label: tWorkspace('groups.overview'), value: 'overview' },
+          { key: 'content', label: tWorkspace('groups.content'), value: 'modules', badge: outlineModules.length || totalModules || undefined },
+          { key: 'assistant', label: tWorkspace('groups.assistant'), value: 'assistant' },
+          { key: 'activities', label: tWorkspace('groups.activities'), value: 'assignments' },
+          { key: 'people', label: tWorkspace('groups.people'), value: 'students', badge: totalStudents || undefined },
+          { key: 'calendar', label: tWorkspace('groups.calendar'), value: 'calendar' },
+          { key: 'settings', label: tWorkspace('groups.settings'), value: 'settings' },
+        ]}
+      />
+
+      {activeGroup === 'activities' && (
+        <SectionNav
+          variant="pills"
+          label={tWorkspace('activitiesNavLabel')}
+          param="tab"
+          active={activeTab}
+          onSelect={(key) => setActiveTab(key as CourseTab)}
+          items={[
+            { key: 'assignments', label: t('tabs.assignments'), badge: assignmentsCount || undefined, locked: !hasAssignments },
+            { key: 'provas', label: t('tabs.provas'), badge: examsCount || undefined, locked: !hasExams },
+            { key: 'quiz-bank', label: t('tabs.quizBank'), badge: quizBankCount || undefined },
+            { key: 'grading', label: t('tabs.grading'), locked: !hasAssignments },
+          ]}
+        />
       )}
-
-      {/* Course Overview */}
-      <div className="space-y-3">
-        {/* Stat cards — compact horizontal row */}
-        <div className="flex gap-4">
-          <Card className="flex-1 cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => setActiveTab('modules')}>
-            <CardContent className="py-4 px-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-2xl font-bold">{totalModules}</p>
-                  <p className="text-sm text-muted-foreground">{t('modules')}</p>
-                </div>
-                <BookOpen className="h-6 w-6 text-blue-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="flex-1 cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => setActiveTab('students')}>
-            <CardContent className="py-4 px-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-2xl font-bold">{totalStudents}</p>
-                  <p className="text-sm text-muted-foreground">{t('enrolledStudents')}</p>
-                </div>
-                <GraduationCap className="h-6 w-6 text-green-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <AdminOnly>
-            <Card className="flex-1 cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => setActiveTab('professors')}>
-              <CardContent className="py-4 px-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-2xl font-bold">{professors.length}</p>
-                    <p className="text-sm text-muted-foreground">{t('professors')}</p>
-                  </div>
-                  <Users className="h-6 w-6 text-purple-500" />
-                </div>
-              </CardContent>
-            </Card>
-          </AdminOnly>
-        </div>
-
-        {/* Course info — compact single strip */}
-        <Card>
-          <CardContent className="py-3 px-5">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
-              {course.description && (
-                <span className="text-muted-foreground line-clamp-1">{course.description}</span>
-              )}
-              {course.universityName && (
-                <div className="flex items-center gap-1.5">
-                  <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>{course.universityName}</span>
-                </div>
-              )}
-              {hasBeenUpdated(course.createdAt, course.updatedAt) && (
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>{t('updated', { date: formatDateShort(course.updatedAt) })}</span>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Duration timer, auto-removal and "not in use" */}
-        <CourseLifecycleCard courseId={Number(courseId)} refreshKey={totalStudents} />
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-border">
-        <nav className="-mb-px flex space-x-8">
-          <button
-            onClick={() => setActiveTab('modules')}
-            className={`py-2 px-1 border-b-2 font-medium text-sm ${
-              activeTab === 'modules'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-            }`}
-          >
-            {t('tabs.modules')}
-            <Badge variant="secondary" className="ml-2">
-              {modules?.length || 0}
-            </Badge>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('students')}
-            className={`py-2 px-1 border-b-2 font-medium text-sm ${
-              activeTab === 'students'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-            }`}
-          >
-            {t('tabs.students')}
-            <Badge variant="secondary" className="ml-2">
-              {totalStudents}
-            </Badge>
-          </button>
-
-          <AdminOnly>
-            <button
-              onClick={() => setActiveTab('professors')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'professors'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-              }`}
-            >
-              {t('tabs.professors')}
-              <Badge variant="secondary" className="ml-2">
-                {professors?.length || 0}
-              </Badge>
-            </button>
-          </AdminOnly>
-
-          <button
-            onClick={() => setActiveTab('calendar')}
-            className={`py-2 px-1 border-b-2 font-medium text-sm ${
-              activeTab === 'calendar'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-            }`}
-          >
-            {t('tabs.calendar')}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('quiz-bank')}
-            className={`py-2 px-1 border-b-2 font-medium text-sm ${
-              activeTab === 'quiz-bank'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-            }`}
-          >
-            {t('tabs.quizBank')}
-            {quizBankCount > 0 && (
-              <Badge variant="secondary" className="ml-2">{quizBankCount}</Badge>
-            )}
-          </button>
-
-          {course.university?.hasAssignments && (
-            <>
-              <button
-                onClick={() => setActiveTab('assignments')}
-                className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'assignments'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-                }`}
-              >
-                {t('tabs.assignments')}
-                {assignmentsCount > 0 && (
-                  <Badge variant="secondary" className="ml-2">{assignmentsCount}</Badge>
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveTab('grading')}
-                className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'grading'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-                }`}
-              >
-                {t('tabs.grading')}
-              </button>
-            </>
-          )}
-
-          {course.university?.hasExams && (
-            <button
-              onClick={() => setActiveTab('provas')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'provas'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-              }`}
-            >
-              {t('tabs.provas')}
-              {examsCount > 0 && (
-                <Badge variant="secondary" className="ml-2">{examsCount}</Badge>
-              )}
-            </button>
-          )}
-        </nav>
-      </div>
+      {activeGroup === 'people' && (
+        <SectionNav
+          variant="pills"
+          label={tWorkspace('peopleNavLabel')}
+          param="tab"
+          active={activeTab}
+          onSelect={(key) => setActiveTab(key as CourseTab)}
+          items={[
+            { key: 'students', label: t('tabs.students'), badge: totalStudents || undefined },
+            ...(showProfessors ? [{ key: 'professors', label: t('tabs.professors'), badge: professors.length || undefined }] : []),
+          ]}
+        />
+      )}
 
       {/* Tab Content */}
       <div className="space-y-4">
+        {activeTab === 'overview' && (
+          <CourseOverview
+            course={course}
+            modules={outlineModules.length ? outlineModules : allModules}
+            assistantConfigured={assistantConfigured}
+            onCreateModule={() => { setActiveTab('modules'); setCreateModuleOpen(true); }}
+            totalStudents={totalStudents}
+            professorsCount={professors.length}
+            showProfessors={showProfessors}
+            onGo={(tab) => setActiveTab(tab)}
+          />
+        )}
+
+        {activeTab === 'settings' && (
+          <div className="space-y-6">
+            <CourseLifecycleCard courseId={Number(courseId)} refreshKey={totalStudents} />
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{tWorkspace('settings.detailsTitle')}</CardTitle>
+                <CardDescription>{course.description || tWorkspace('settings.noDescription')}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center gap-3">
+                <AdminProfessorOnly>
+                  <Button variant="outline" asChild>
+                    <Link href={`/courses/${courseId}/edit`}>
+                      <Edit className="mr-2 h-4 w-4" />
+                      {t('editCourse')}
+                    </Link>
+                  </Button>
+                </AdminProfessorOnly>
+                {course.universityId && (
+                  <Button variant="ghost" asChild>
+                    <Link href={`/universities/${course.universityId}`}>
+                      <Building2 className="mr-2 h-4 w-4" />
+                      {t('viewUniversity')}
+                    </Link>
+                  </Button>
+                )}
+                {hasBeenUpdated(course.createdAt, course.updatedAt) && (
+                  <span className="text-sm text-muted-foreground">{t('updated', { date: formatDateShort(course.updatedAt) })}</span>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {(activeTab === 'assignments' || activeTab === 'grading') && !hasAssignments && lockedCard('assignments')}
+        {activeTab === 'provas' && !hasExams && lockedCard('provas')}
         {activeTab === 'calendar' && (
           <CourseCalendarTab
             courseId={Number(courseId)}
@@ -1072,97 +1110,69 @@ export default function CourseDetailsPage() {
         )}
 
         {activeTab === 'modules' && (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>{t('modulesTab.title')}</CardTitle>
-                  <CardDescription>
-                    {t('modulesTab.description')}
-                  </CardDescription>
-                </div>
-                {canAddModule() && (
-                  <Button asChild>
-                    <Link href={`/modules/create?courseId=${courseId}`}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      {t('addModule')}
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Filters */}
-              <div className="flex flex-wrap gap-4">
-                <div className="flex-1 min-w-[200px]">
-                  <input
-                    type="text"
-                    placeholder={t('modulesTab.search')}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    autoComplete="off"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  />
-                </div>
-                <select
-                  value={semesterFilter}
-                  onChange={(e) => setSemesterFilter(e.target.value)}
-                  autoComplete="off"
-                  className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="all">{t('modulesTab.allSemesters')}</option>
-                  {availableSemesters.map(sem => (
-                    <option key={sem} value={sem}>{t('modulesTab.semester', { num: sem || 0 })}</option>
-                  ))}
-                </select>
-                <select
-                  value={yearFilter}
-                  onChange={(e) => setYearFilter(e.target.value)}
-                  autoComplete="off"
-                  className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="all">{t('modulesTab.allYears')}</option>
-                  {availableYears.map(year => (
-                    <option key={year} value={year}>{year}</option>
-                  ))}
-                </select>
-              </div>
+          <div className={cn('grid items-start gap-4', panelDocked && panelModuleId !== null && (isWideView ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_minmax(26rem,38rem)]'))}>
+          <ModuleOutline
+            courseId={parseInt(courseId)}
+            modules={outlineModules}
+            exams={outlineExams}
+            assignments={outlineTasks}
+            courseDefault={courseAssistant?.instructions ?? null}
+            ownInstructionsById={ownInstructionsById}
+            canEdit={canAddModule()}
+            hasExams={hasExams}
+            hasAssignments={hasAssignments}
+            onOpenPanel={(moduleId, tab) => { setPanelTab(tab); setPanelModuleId(moduleId); }}
+            onCreateModule={() => setCreateModuleOpen(true)}
+            onAddTask={(moduleId) => { setTaskForModule(moduleId); setActiveTab('assignments'); }}
+            onAddExam={(moduleId) => { setExamForModule(moduleId); setActiveTab('provas'); }}
+            onOpenExam={(examId) => { setInitialExamId(examId); setActiveTab('provas'); }}
+            onOpenTasks={() => setActiveTab('assignments')}
+            onChanged={() => { void loadOutline(); refetchModules(); }}
+            focusModuleId={focusModuleId}
+            selectedModuleId={panelDocked ? panelModuleId : null}
+            columns={panelDocked && panelModuleId === null ? 2 : 1}
+          />
+          {panelDocked && (
+            <ModulePanel
+              docked
+              withTestPane={isWideView}
+              moduleId={panelModuleId}
+              tab={panelTab}
+              onTabChange={setPanelTab}
+              onClose={() => setPanelModuleId(null)}
+              courseDefault={courseAssistant?.instructions ?? null}
+              onChanged={() => { void loadOutline(); refetchModules(); setAssistantReloadKey((k) => k + 1); }}
+              canEdit={canAddModule()}
+            />
+          )}
+          </div>
+        )}
 
-              <DataTable
-                data={modules || []}
-                columns={moduleColumns}
-                loading={modulesLoading}
-                pagination={{
-                  page: modulePage,
-                  limit: moduleLimit,
-                  total: totalModules,
-                  onPageChange: setModulePage,
-                  onLimitChange: setModuleLimit
-                }}
-                sorting={{
-                  column: moduleSortColumn,
-                  direction: moduleSortDirection,
-                  onSortChange: handleModuleSortChange
-                }}
-                emptyMessage={searchTerm || semesterFilter !== 'all' || yearFilter !== 'all'
-                  ? t('modulesTab.noModules')
-                  : t('modulesTab.noModulesInitial')}
-                onRowClick={(module) => {
-                  if (!overLimitModuleIds.has(module.id)) {
-                    router.push(`/modules/${module.id}`);
-                  }
-                }}
-                rowClassName={(module) =>
-                  overLimitModuleIds.has(module.id) ? 'opacity-50 bg-muted/30 cursor-not-allowed' : undefined
-                }
-              />
-            </CardContent>
-          </Card>
+        {activeTab === 'assistant' && (
+          <CourseAssistantTab
+            courseId={parseInt(courseId)}
+            modules={outlineModules}
+            canEdit={canAddModule()}
+            onEditModule={(moduleId) => { setPanelTab('assistant'); setPanelModuleId(moduleId); }}
+            onDefaultChanged={() => void loadOutline()}
+            reloadKey={assistantReloadKey}
+          />
         )}
 
         {/* Students Tab */}
         {activeTab === 'students' && (
           <>
+            {totalStudents === 0 && !studentsLoading && (
+              <Card className="border-amber-500/50 bg-amber-50 py-0 dark:bg-amber-950/20">
+                <CardContent className="flex items-start gap-3 px-5 py-3">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <div>
+                    <p className="text-sm font-medium">{t('rosterRequired.title')}</p>
+                    <p className="text-sm text-muted-foreground">{t('rosterRequired.description')}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
             <AddStudentDialog
               open={isAddStudentOpen}
               onOpenChange={setIsAddStudentOpen}
@@ -1265,7 +1275,7 @@ export default function CourseDetailsPage() {
 
         {/* Professors Tab - Admin only */}
         <AdminOnly>
-          {activeTab === 'professors' && (
+          {activeTab === 'professors' && showProfessors && (
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -1290,20 +1300,28 @@ export default function CourseDetailsPage() {
           )}
         </AdminOnly>
         {/* Assignments Tab — assignments belong to the course */}
-        {activeTab === 'assignments' && (
+        {activeTab === 'assignments' && hasAssignments && (
           <CourseAssignmentsTab
             courseId={parseInt(courseId)}
             onCountChange={setAssignmentsCount}
+            modules={outlineModules}
+            createForModuleId={taskForModule}
+            onCreateForModuleHandled={() => setTaskForModule(null)}
+            onChanged={() => void loadOutline()}
           />
         )}
 
         {/* Provas Tab — graded exams (module switch: university.hasExams) */}
         {activeTab === 'provas' && course.university?.hasExams && (
           <CourseProvasTab
+            key={initialExamId ?? 'list'}
             courseId={parseInt(courseId)}
             courseName={course.name}
-            modules={allModules}
-            onCountChange={setExamsCount}
+            modules={outlineModules.length ? outlineModules : allModules}
+            onCountChange={(n) => { setExamsCount(n); void loadOutline(); }}
+            initialExamId={initialExamId}
+            createForModuleId={examForModule}
+            onCreateForModuleHandled={() => setExamForModule(null)}
           />
         )}
 
@@ -1311,13 +1329,37 @@ export default function CourseDetailsPage() {
         {activeTab === 'quiz-bank' && (
           <CourseQuizBankTab
             courseId={parseInt(courseId)}
+            moduleId={bankModuleId ?? undefined}
+            reloadKey={bankReloadKey}
             canGenerateWithAI={user?.role === 'super_admin' || !!limits?.hasAIQuizzes}
-            onCountChange={setQuizBankCount}
+            onCountChange={(n) => { if (!bankModuleId) setQuizBankCount(n); }}
+            actions={
+              outlineModules.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="bank-module" className="text-sm text-muted-foreground">{tWorkspace('bank.originModule')}</label>
+                  <select
+                    id="bank-module"
+                    value={bankModuleId ?? ''}
+                    onChange={(e) => setBankModuleId(e.target.value ? Number(e.target.value) : null)}
+                    className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="">{tWorkspace('bank.allModules')}</option>
+                    {outlineModules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                  {(user?.role === 'super_admin' || !!limits?.hasAIQuizzes) && bankModuleId && (
+                    <Button size="sm" variant="outline" disabled={generatingBank} onClick={() => generateFromModule(bankModuleId)}>
+                      {generatingBank ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                      {tWorkspace('bank.generate')}
+                    </Button>
+                  )}
+                </div>
+              ) : undefined
+            }
           />
         )}
 
         {/* Grading Tab */}
-        {activeTab === 'grading' && (
+        {activeTab === 'grading' && hasAssignments && (
           <div className="space-y-4">
             {/* Compliance notice (CNE Guidelines): the AI does not grade. */}
             <Card className="border-blue-500/40 bg-blue-50 dark:bg-blue-950/20">
@@ -1753,6 +1795,23 @@ export default function CourseDetailsPage() {
       </Dialog>
 
       {dialog}
+      <ModulePanel
+        moduleId={panelDocked ? null : panelModuleId}
+        tab={panelTab}
+        onTabChange={setPanelTab}
+        onClose={() => setPanelModuleId(null)}
+        courseDefault={courseAssistant?.instructions ?? null}
+        onChanged={() => { void loadOutline(); refetchModules(); setAssistantReloadKey((k) => k + 1); }}
+        canEdit={canAddModule()}
+      />
+      <CreateModuleDialog
+        open={createModuleOpen}
+        onOpenChange={setCreateModuleOpen}
+        courseId={parseInt(courseId)}
+        courseCode={course.code}
+        modulesCount={outlineModules.length}
+        onCreated={() => { void loadOutline(); refetchModules(); setActiveTab('modules'); }}
+      />
     </div>
   );
 }

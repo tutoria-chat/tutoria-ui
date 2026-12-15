@@ -134,53 +134,21 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-size: 1.0625rem; /* 17px */
+    font-size: 1rem;
   }
 
-  /* Increase base font sizes globally */
+  /*
+   * Root stays at the browser default (respects the person's font setting). Density comes from
+   * the components (compact rows, collapsed details) and wide screens get more columns from
+   * auto-fill grids and side-by-side panels, not from bigger text.
+   */
   html {
-    font-size: 17px; /* Increased from 16px to 17px for better readability */
+    font-size: 100%;
   }
 
-  /* Button text sizes */
-  button {
-    font-size: 1rem; /* Now 17px base */
-  }
-
-  /* Input and form elements - larger for better readability */
-  input, textarea, select {
-    font-size: 1rem; /* Now 17px base */
-  }
-
-  /* Table text - slightly larger */
-  table {
-    font-size: 1rem; /* Increased from 0.9375rem to 1rem */
-  }
-
-  /* Card titles and headings - more prominent */
-  h1 {
-    font-size: 1.875rem; /* ~32px */
-  }
-
-  h2 {
-    font-size: 1.5rem; /* ~25.5px */
-  }
-
-  h3 {
-    font-size: 1.25rem; /* ~21px */
-  }
-
-  h4, h5, h6 {
-    font-size: 1.125rem; /* ~19px */
-  }
-
-  /* Paragraphs and general text */
-  p {
-    font-size: 1rem; /* 17px */
-  }
-
-  /* Labels - slightly smaller but still readable */
-  label {
-    font-size: 0.9375rem; /* ~16px */
-  }
+  /* Unstyled headings get a calm scale; components set their own sizes. */
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.25rem; }
+  h3 { font-size: 1.0625rem; }
+  h4, h5, h6 { font-size: 1rem; }
 }

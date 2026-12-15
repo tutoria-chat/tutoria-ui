@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TierPicker } from '@/components/universities/tier-picker';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/layout/page-header';
 import { SuperAdminOnly } from '@/components/auth/role-guard';
@@ -180,13 +180,13 @@ export default function CreateUniversityPage() {
           }
         />
 
-        <div className="flex justify-center">
-          <Card className="max-w-4xl w-full">
+        <div>
+          <Card className="max-w-7xl w-full">
             <CardHeader>
               <CardTitle>{t('universityInfo')}</CardTitle>
             </CardHeader>
             <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="grid items-start gap-x-8 gap-y-4 lg:grid-cols-2 lg:[&>*:has(textarea)]:col-span-2 lg:[&>*:last-child]:col-span-2 lg:[&>p]:col-span-2">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium mb-1">
                   {t('nameLabel')}
@@ -240,39 +240,9 @@ export default function CreateUniversityPage() {
               {/* Subscription Tier Section */}
               <div className="pt-6 border-t">
                 <h3 className="text-lg font-medium mb-4">{tTiers('title')}</h3>
-                <div>
-                  <label htmlFor="subscriptionTier" className="block text-sm font-medium mb-1">
-                    {tTiers('tierLabel')}
-                  </label>
-                  <Select
-                    value={formData.subscriptionTier?.toString() || '3'}
-                    onValueChange={(value) => handleChange('subscriptionTier', parseInt(value))}
-                  >
-                    <SelectTrigger id="subscriptionTier" className="w-full">
-                      <SelectValue placeholder={tTiers('selectPlaceholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">
-                        <div className="flex flex-col">
-                          <span className="font-medium">{tTiers('tierStarter')}</span>
-                          <span className="text-sm text-muted-foreground">{tTiers('tierStarterDesc')}</span>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="2">
-                        <div className="flex flex-col">
-                          <span className="font-medium">{tTiers('tierProfessional')}</span>
-                          <span className="text-sm text-muted-foreground">{tTiers('tierProfessionalDesc')}</span>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="3">
-                        <div className="flex flex-col">
-                          <span className="font-medium">{tTiers('tierBusiness')}</span>
-                          <span className="text-sm text-muted-foreground">{tTiers('tierBusinessDesc')}</span>
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-sm text-muted-foreground mt-2">{tTiers('tierHelpText')}</p>
+                <div className="space-y-2">
+                  <TierPicker value={formData.subscriptionTier ?? 3} onChange={(tier) => handleChange('subscriptionTier', tier)} />
+                  <p className="text-sm text-muted-foreground">{tTiers('tierHelpText')}</p>
                 </div>
 
                 {/* Enterprise Configuration */}

@@ -40,7 +40,7 @@ export default function CreateProfessorPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: tCommon('breadcrumbs.professors'), href: '/professors' },
+    { label: tCommon('breadcrumbs.professors'), href: '/people?section=team' },
     { label: t('createProfessor'), isCurrentPage: true }
   ];
 
@@ -265,7 +265,7 @@ export default function CreateProfessorPage() {
               {t('backToUniversity')}
             </Button>
           )}
-          <Button onClick={() => router.push('/professors')} variant="outline">
+          <Button onClick={() => router.push('/people?section=team')} variant="outline">
             {t('backToList')}
           </Button>
           <Button onClick={resetForm} variant="outline">
@@ -361,7 +361,7 @@ export default function CreateProfessorPage() {
         </Card>
 
         <div className="flex space-x-4 mt-6">
-          <Button type="button" variant="outline" onClick={() => router.push('/professors')} disabled={loading}>
+          <Button type="button" variant="outline" onClick={() => router.push('/people?section=team')} disabled={loading}>
             {t('cancel')}
           </Button>
           <Button type="submit" disabled={loading || loadingUniversities || loadingCourses}>

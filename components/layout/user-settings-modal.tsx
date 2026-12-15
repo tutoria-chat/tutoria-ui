@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -10,12 +11,13 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { useAuth } from '@/components/auth/auth-provider';
 import { apiClient } from '@/lib/api';
 import { toast } from 'sonner';
-import { Settings, Sun, Globe, User, Lock, ExternalLink } from 'lucide-react';
+import { Settings, Sun, Globe, User, Lock, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Separator } from '@/components/ui/separator';
 import { useTranslations } from 'next-intl';
 import { useLanguage } from '@/components/providers/language-provider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MfaSettings } from '@/components/auth/mfa-settings';
 import type { Locale } from '@/i18n/config';
 
 interface UserSettingsModalProps {
@@ -43,7 +45,13 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
   const canEditMatricula = !!user && user.role !== 'student';
 
   // Preferences state
+  const { theme: appliedTheme, setTheme } = useTheme();
   const [themePreference, setThemePreference] = useState(user?.themePreference || 'system');
+  // The modal stays mounted: show what is applied right now each time it opens.
+  useEffect(() => {
+    if (open) setThemePreference(appliedTheme || user?.themePreference || 'system');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const [languagePreference, setLanguagePreference] = useState(user?.languagePreference || 'pt-br');
 
   const handleProfileUpdate = async () => {
@@ -104,24 +112,9 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
 
       // Update localStorage
       if (typeof window !== 'undefined') {
-        localStorage.setItem('theme', themePreference);
         localStorage.setItem('language', languagePreference);
-
-        // Apply theme immediately
-        const root = document.documentElement;
-        if (themePreference === 'dark') {
-          root.classList.add('dark');
-        } else if (themePreference === 'light') {
-          root.classList.remove('dark');
-        } else {
-          // System theme
-          const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (systemDark) {
-            root.classList.add('dark');
-          } else {
-            root.classList.remove('dark');
-          }
-        }
+        // next-themes applies it now and remembers it on this browser.
+        setTheme(themePreference);
 
         // Update user in localStorage
         const storedUser = localStorage.getItem('tutoria_user');
@@ -175,7 +168,7 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
         </DialogHeader>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="profile" className="flex items-center gap-2">
               <User className="h-4 w-4" />
               {t('profileSection')}
@@ -183,6 +176,10 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
             <TabsTrigger value="preferences" className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
               {t('preferencesSection')}
+            </TabsTrigger>
+            <TabsTrigger value="security" className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4" />
+              {t('securitySection')}
             </TabsTrigger>
           </TabsList>
 
@@ -380,6 +377,14 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
                 {loading ? t('saving') : t('save')}
               </Button>
             </div>
+          </TabsContent>
+
+          <TabsContent value="security" className="mt-4 space-y-4">
+            <div className="space-y-1">
+              <h3 className="font-semibold">{t('securityTitle')}</h3>
+              <p className="text-sm text-muted-foreground">{t('securityDescription')}</p>
+            </div>
+            <MfaSettings />
           </TabsContent>
         </Tabs>
       </DialogContent>

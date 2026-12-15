@@ -45,6 +45,57 @@
       "instructionFirstAccess": "Si es su primer acceso, use el enlace de configuración de contraseña que recibió",
       "noAccount": "¿Tu institución aún no usa Tutoria?",
       "signUp": "Habla con nosotros"
+    },
+    "mfa": {
+      "title": "Verificación en dos pasos",
+      "description": "Ingrese el código de 6 dígitos de su aplicación autenticadora.",
+      "codeLabel": "Código",
+      "backupHint": "¿Sin el celular? Use uno de los códigos de respaldo que guardó.",
+      "submit": "Ingresar",
+      "back": "Volver",
+      "invalidCode": "Código inválido. Revise la hora del celular e intente de nuevo."
+    },
+    "mfaSettings": {
+      "loadError": "No se pudo cargar el estado de la verificación en dos pasos.",
+      "unavailable": "La verificación en dos pasos aún no está disponible en este entorno.",
+      "notDuringImpersonation": "No se puede cambiar la seguridad de la cuenta durante \"Entrar como\".",
+      "error": "No se pudo iniciar la configuración.",
+      "wrongCode": "Código inválido. Pruebe el siguiente código de la aplicación.",
+      "disabled": "Verificación en dos pasos desactivada.",
+      "codeLabel": "Código de la aplicación",
+      "scanStep1": "Abra Google Authenticator, Microsoft Authenticator u otra aplicación autenticadora.",
+      "scanStep2": "Escanee el código QR (o escriba la clave manualmente).",
+      "scanStep3": "Ingrese abajo el código de 6 dígitos que aparece.",
+      "qrAlt": "Código QR para la aplicación autenticadora",
+      "manualKey": "Clave para escribir en la aplicación",
+      "copyKey": "Copiar clave",
+      "copied": "Copiado",
+      "confirm": "Activar",
+      "cancel": "Cancelar",
+      "enabled": "Verificación en dos pasos activada.",
+      "backupCodesHelp": "Guarde estos códigos de respaldo en un lugar seguro. Cada uno permite ingresar una vez si pierde el celular. No se muestran de nuevo.",
+      "copyCodes": "Copiar códigos",
+      "savedCodes": "Ya los guardé",
+      "disableHelp": "Para desactivarla, ingrese un código de la aplicación o un código de respaldo.",
+      "disable": "Desactivar",
+      "statusOn": "Activada",
+      "statusOff": "Desactivada",
+      "backupLeft": "{count, plural, one {# código de respaldo restante} other {# códigos de respaldo restantes}}",
+      "pitch": "Protege la cuenta aunque alguien descubra su contraseña. Recomendado para gestores y profesores.",
+      "enable": "Activar verificación en dos pasos"
+    },
+    "impersonation": {
+      "action": "Entrar como",
+      "actionFor": "Entrar como {name}",
+      "title": "Entrar como {name}",
+      "description": "Verá Tutoria exactamente como la ve esta persona, por hasta 60 minutos. Todo lo que haga queda registrado a su nombre en la auditoría. La contraseña y la seguridad de la cuenta no se pueden cambiar.",
+      "reasonLabel": "Motivo",
+      "reasonPlaceholder": "Ej.: ayudar a configurar la asignatura de Cálculo",
+      "cancel": "Cancelar",
+      "confirm": "Entrar como",
+      "error": "No se pudo entrar como esta persona.",
+      "banner": "Está viendo Tutoria como {name}. Las acciones quedan registradas a nombre de {impersonator}.",
+      "stop": "Volver a mi cuenta"
     }
   },
   "dashboard": {
@@ -215,7 +266,7 @@
         "professors": "Profesores",
         "students": "Estudiantes",
         "calendar": "Calendario",
-        "assignments": "Actividades",
+        "assignments": "Tareas",
         "grading": "Corrección asistida",
         "quizBank": "Banco de Preguntas",
         "provas": "Exámenes"
@@ -984,7 +1035,9 @@
       },
       "tabs": {
         "courses": "Cursos",
-        "professors": "Profesores"
+        "professors": "Profesores",
+        "label": "Secciones de la institución",
+        "institution": "Institución"
       },
       "info": {
         "title": "Información de la Institución Educativa",
@@ -1001,9 +1054,9 @@
       "courseColumns": {
         "name": "Curso",
         "modules": "Módulos",
-        "modulesCount": "{count} módulos",
+        "modulesCount": "{count, plural, =0 {0 módulos} one {# módulo} other {# módulos}}",
         "professors": "Profesores",
-        "professorsCount": "{count} profesores",
+        "professorsCount": "{count, plural, =0 {0 profesores} one {# profesor} other {# profesores}}",
         "createdAt": "Creado el",
         "actions": "Acciones"
       },
@@ -1021,7 +1074,18 @@
         "description": "Cursos ofrecidos por esta institución educativa",
         "newCourse": "Nuevo curso",
         "searchPlaceholder": "Buscar cursos...",
-        "emptyMessage": "Aún no hay cursos registrados."
+        "emptyMessage": "Aún no hay cursos registrados.",
+        "showing": "{from}–{to} de {total}",
+        "noResults": "No se encontraron asignaturas.",
+        "noModules": "Sin módulos",
+        "studentsCount": "{count, plural, =0 {0 alumnos} one {# alumno} other {# alumnos}}",
+        "inactive": "Inactiva",
+        "actionsFor": "Acciones de {name}",
+        "viewLabel": "Vista",
+        "view": {
+          "grid": "Tarjetas",
+          "list": "Lista"
+        }
       },
       "professorsTab": {
         "title": "Profesores",
@@ -1101,7 +1165,17 @@
       "updateError": "Error al actualizar la institución educativa. Por favor, intenta de nuevo.",
       "loadError": "Error al cargar los datos de la institución educativa.",
       "loadErrorTitle": "Error",
-      "loadErrorDescription": "No se pudieron cargar los datos de la institución educativa"
+      "loadErrorDescription": "No se pudieron cargar los datos de la institución educativa",
+      "editTitleFor": "Editar {name}",
+      "save": "Guardar cambios",
+      "featuresTitle": "Funciones contratadas",
+      "sections": {
+        "label": "Secciones de la edición",
+        "details": "Datos",
+        "plan": "Plan y funciones",
+        "grading": "Corrección con IA"
+      },
+      "addressTitle": "Dirección"
     },
     "subscription": {
       "title": "Plan de Suscripción",
@@ -1260,6 +1334,13 @@
       "deleteDescription": "Los reanálisis extra dejan de valer para esta prueba. Úselo solo para corregir un registro equivocado.",
       "deleted": "Extras quitados",
       "deleteError": "No se pudo quitar"
+    },
+    "courseCreation": {
+      "label": "Los profesores pueden crear asignaturas",
+      "help": "Activado, cada profesor crea sus propias asignaturas y queda asignado a ellas. Desactivado, solo los gestores las crean.",
+      "enabled": "Los profesores ahora pueden crear asignaturas",
+      "disabled": "Ahora solo los gestores crean asignaturas",
+      "error": "No se pudo guardar la configuración"
     }
   },
   "professors": {
@@ -2212,23 +2293,23 @@
   },
   "sidebar": {
     "dashboard": "Panel",
-    "tutorials": "Tutoriales y Guías",
+    "tutorials": "Tutoriales",
     "userGuide": "Guía del Usuario",
-    "universities": "Instituciones Educativas",
+    "universities": "Instituciones",
     "myUniversity": "Mi institución educativa",
     "moduleTokens": "Claves de Acceso",
-    "students": "Estudiantes",
+    "students": "Alumnos",
     "enemBank": "Banco ENEM",
     "professors": "Profesores",
     "users": "Usuarios",
     "administration": "Administración",
     "analytics": "Analíticas",
-    "auditLogs": "Registros de Auditoría",
+    "auditLogs": "Auditoría",
     "systemOverview": "Vista general del sistema",
-    "superAdmins": "Super administradores",
+    "superAdmins": "Superadministradores",
     "globalSearch": "Búsqueda global",
     "aiModels": "Modelos de IA",
-    "semesters": "Semestres",
+    "semesters": "Semestres (gamificación)",
     "plans": "Planes",
     "permissions": "Permisos",
     "subscriptions": "Suscripciones",
@@ -2241,7 +2322,26 @@
     "expand": "Expandir menú",
     "integrations": "Integraciones",
     "avaConfig": "Configuración del AVA",
-    "myAgent": "Mi agente"
+    "myAgent": "Mi asistente",
+    "home": "Inicio",
+    "courses": "Asignaturas",
+    "myCourses": "Mis asignaturas",
+    "corrections": "Correcciones",
+    "people": "Personas",
+    "reports": "Informes",
+    "institutionSettings": "Institución",
+    "help": "Ayuda",
+    "sections": {
+      "teaching": "Enseñanza",
+      "institution": "Institución",
+      "platform": "Plataforma",
+      "resources": "Recursos"
+    },
+    "pendingCount": "{count, plural, one {# pendiente} other {# pendientes}}",
+    "hideCourses": "Ocultar mis asignaturas",
+    "showCourses": "Mostrar mis asignaturas",
+    "myCoursesList": "Mis asignaturas",
+    "seeAllCourses": "Ver todas ({count})"
   },
   "header": {
     "profile": "Perfil",
@@ -2347,7 +2447,10 @@
     "profileUpdateError": "Error al actualizar el perfil",
     "languageChangeInfo": "La página se recargará para aplicar el nuevo idioma",
     "saveError": "Error al guardar la configuración",
-    "externalIdHint": "Añade tu matrícula para entrar en el widget del estudiante y probarlo (tu actividad no cuenta en las estadísticas). Debe ser única en la institución."
+    "externalIdHint": "Añade tu matrícula para entrar en el widget del estudiante y probarlo (tu actividad no cuenta en las estadísticas). Debe ser única en la institución.",
+    "securitySection": "Seguridad",
+    "securityTitle": "Verificación en dos pasos",
+    "securityDescription": "Además de la contraseña, el ingreso pide un código de la aplicación autenticadora de su celular."
   },
   "dateRangePicker": {
     "placeholder": "Selecciona un rango de fechas",
@@ -2540,7 +2643,12 @@
     "copy": "Copiar",
     "copied": "¡Copiado!",
     "copyError": "No se pudo copiar.",
-    "copyLabel": "Copiar {label}"
+    "copyLabel": "Copiar {label}",
+    "routeAccess": {
+      "title": "Esta página no está disponible para su perfil",
+      "body": "Si la necesita, pida acceso al gestor de su institución.",
+      "home": "Volver al inicio"
+    }
   },
   "errors": {
     "pageNotFound": "Página no encontrada",
@@ -4692,9 +4800,15 @@
         "body": "Un plugin que aparece dentro de los cuestionarios de Moodle (pestaña Resultados). Organiza las respuestas de desarrollo y prepara un borrador de retroalimentación para cada una. La nota es siempre del profesor: la IA nunca sugiere ni aplica una nota, según las Directrices del CNE."
       },
       "guide": {
-        "button": "Guía completa con imágenes (PDF, en portugués)",
-        "note": "Paso a paso desde cero: instalar, generar la clave, probar, corregir y verificar. Útil para enviar al administrador de Moodle y a los profesores.",
-        "open": "Abrir PDF"
+        "open": "Abrir PDF",
+        "install": {
+          "title": "Guía de instalación (PDF)",
+          "note": "Para el administrador de Moodle: descargar los plugins, generar la clave, instalar, pegar los datos y hacer la primera prueba."
+        },
+        "usage": {
+          "title": "Guía de uso para profesores (PDF)",
+          "note": "Para quien corrige: analizar con IA, revisar página por página, publicar las notas y ver la integridad de la prueba."
+        }
       },
       "status": {
         "enabled": "Corrección con IA habilitada para {name}.",
@@ -4840,7 +4954,7 @@
       "moodleStepsTitle": "En Moodle",
       "step1": "En el curso, activa el modo de edición.",
       "step2": "Agrega un bloque de Texto (HTML) o edita un recurso de tipo Página.",
-      "step3": "En la barra del editor, haz clic en el botón de código fuente (</>) — o abre Herramientas → Código fuente.",
+      "step3": "En la barra del editor, haz clic en el botón de código fuente ('</>') — o abre Herramientas → Código fuente.",
       "step4": "Pega el código de abajo y guarda.",
       "codeLabel": "Código para pegar",
       "copy": "Copiar código",
@@ -4994,8 +5108,8 @@
     "tabs": {
       "aiModels": "Modelos de IA",
       "apiKeys": "Claves de API",
-      "courseTypeConfig": "Config. Tipo de Curso",
-      "universityOverrides": "Sobrecargas por Institución Educativa"
+      "courseTypeConfig": "Por tipo de asignatura",
+      "universityOverrides": "Por institución"
     },
     "aiModels": {
       "columns": {
@@ -5046,7 +5160,26 @@
       "formattingTooltip": "Este modelo post-procesa las respuestas en Markdown y LaTeX limpio",
       "topicClassification": "Clasificación de Temas",
       "topicClassificationTooltip": "Este modelo clasifica las preguntas de los estudiantes en temas académicos para análisis",
-      "emptyMessage": "No se encontraron modelos de IA."
+      "emptyMessage": "No se encontraron modelos de IA.",
+      "summary": {
+        "active": "Modelos activos",
+        "none": "Ningún modelo activo"
+      },
+      "filters": {
+        "status": "Filtrar por estado",
+        "active": "Activos",
+        "inactive": "Inactivos",
+        "deprecated": "Obsoletos",
+        "all": "Todos",
+        "provider": "Filtrar por proveedor",
+        "allProviders": "Todos los proveedores"
+      },
+      "groupSummary": "{count, plural, one {# modelo} other {# modelos}} · {active, plural, =0 {ninguno activo} one {# activo} other {# activos}}",
+      "perMillionIn": "entrada/1M",
+      "perMillionOut": "salida/1M",
+      "actionsFor": "Acciones de {name}",
+      "activateFor": "Activar {name}",
+      "deactivateFor": "Desactivar {name}"
     },
     "apiKeys": {
       "columns": {
@@ -5133,7 +5266,8 @@
       "searchUniversity": "Buscar instituciones educativas...",
       "selectUniversityPrompt": "Seleccione una institución educativa para ver sus sobrecargas de modelo por tipo de curso.",
       "emptyMessage": "No hay sobrecargas configuradas para esta institución educativa."
-    }
+    },
+    "sectionsLabel": "Secciones de modelos de IA"
   },
   "adminSubscriptions": {
     "title": "Todas las Suscripciones",
@@ -5564,11 +5698,11 @@
     "matriculaHint": "Ingresa tu matrícula si vas a probar el widget del estudiante. También puedes añadirla luego en tu perfil."
   },
   "assignments": {
-    "title": "Actividades",
-    "description": "Publica actividades del curso para los estudiantes, con plazos y retroalimentación con IA.",
-    "newButton": "Nueva Actividad",
-    "emptyTitle": "Aún no hay actividades.",
-    "emptyDescription": "Crea tu primera actividad para publicar a los estudiantes.",
+    "title": "Tareas",
+    "description": "Publica tareas del curso para los estudiantes, con plazos y retroalimentación con IA.",
+    "newButton": "Nueva Tarea",
+    "emptyTitle": "Aún no hay tareas.",
+    "emptyDescription": "Crea tu primera tarea para publicar a los estudiantes.",
     "badgePublished": "Publicado",
     "badgeDraft": "Borrador",
     "dueLabel": "Fecha límite:",
@@ -5577,12 +5711,12 @@
     "switchUnpublishTitle": "Despublicar",
     "rubricIndicator": "Con Rúbrica",
     "keywordsLabel": "Palabras clave",
-    "formCreateTitle": "Nueva Actividad",
-    "formEditTitle": "Editar Actividad",
+    "formCreateTitle": "Nueva Tarea",
+    "formEditTitle": "Editar Tarea",
     "fieldTitle": "Título",
-    "fieldTitlePlaceholder": "Título de la actividad",
+    "fieldTitlePlaceholder": "Título de la tarea",
     "fieldInstructions": "Instrucciones (opcional)",
-    "fieldInstructionsPlaceholder": "Describe los requisitos de la actividad...",
+    "fieldInstructionsPlaceholder": "Describe los requisitos de la tarea...",
     "fieldDueDate": "Fecha de Entrega",
     "fieldKeywords": "Palabras clave (opcional)",
     "fieldKeywordsPlaceholder": "Escribe y presiona coma, punto y coma, punto o Enter para agregar...",
@@ -5590,7 +5724,7 @@
     "fieldGradingCriteria": "Criterios de Evaluación",
     "fieldGradingCriteriaPlaceholder": "p.ej. Evalúa la claridad de la argumentación, el uso correcto de conceptos y la estructura...",
     "fieldGradingCriteriaHelp": "La IA utilizará estos criterios para orientar la retroalimentación y la corrección de las respuestas.",
-    "fieldFile": "Archivo de Actividad (PDF o DOCX, máx. 30 MB)",
+    "fieldFile": "Archivo de Tarea (PDF o DOCX, máx. 30 MB)",
     "fieldRubric": "Rúbrica de Evaluación (opcional, PDF o DOCX, máx. 30 MB)",
     "fieldRubricHelp": "Criterios de evaluación que la IA usará para dar retroalimentación estructurada.",
     "fieldContextFiles": "Archivos de Contexto (opcional, PDF o DOCX, múltiples permitidos)",
@@ -5598,25 +5732,28 @@
     "contextFilesCount": "{count, plural, one {# archivo de contexto} other {# archivos de contexto}}",
     "cancelButton": "Cancelar",
     "saveButton": "Guardar Cambios",
-    "createButton": "Crear Actividad",
-    "deleteTitle": "Eliminar Actividad",
-    "deleteDescription": "Esto ocultará la actividad a los estudiantes. ¿Estás seguro?",
+    "createButton": "Crear Tarea",
+    "deleteTitle": "Eliminar Tarea",
+    "deleteDescription": "Esto ocultará la tarea a los estudiantes. ¿Estás seguro?",
     "deleteCancel": "Cancelar",
     "deleteConfirm": "Eliminar",
-    "toastCreated": "Actividad creada exitosamente",
-    "toastUpdated": "Actividad actualizada",
-    "toastDeleted": "Actividad eliminada",
-    "toastPublished": "Actividad publicada",
-    "toastUnpublished": "Actividad despublicada",
-    "toastFileRequired": "Selecciona un archivo para la actividad",
-    "toastSaveError": "Error al guardar la actividad",
-    "toastDeleteError": "Error al eliminar la actividad",
+    "toastCreated": "Tarea creada exitosamente",
+    "toastUpdated": "Tarea actualizada",
+    "toastDeleted": "Tarea eliminada",
+    "toastPublished": "Tarea publicada",
+    "toastUnpublished": "Tarea despublicada",
+    "toastFileRequired": "Selecciona un archivo para la tarea",
+    "toastSaveError": "Error al guardar la tarea",
+    "toastDeleteError": "Error al eliminar la tarea",
     "toastPublishError": "Error al cambiar estado de publicación",
     "fieldDueDatePlaceholder": "Selecciona fecha y hora",
-    "courseAssignmentsTitle": "Actividades del Curso",
-    "courseAssignmentsDescription": "Actividades publicadas de este curso. Solo lectura — se gestionan en la página del curso.",
-    "courseAssignmentsEmpty": "No hay actividades publicadas en este curso.",
-    "manageOnCourse": "Gestionar actividades en el curso"
+    "courseAssignmentsTitle": "Tareas del Curso",
+    "courseAssignmentsDescription": "Tareas publicadas de este curso. Solo lectura — se gestionan en la página del curso.",
+    "courseAssignmentsEmpty": "No hay tareas publicadas en este curso.",
+    "manageOnCourse": "Gestionar tareas en el curso",
+    "fieldModule": "Módulo",
+    "fieldModuleNone": "Ninguno (solo en la asignatura)",
+    "fieldModuleHelp": "Dónde aparece la tarea en el contenido de la asignatura. Sigue listada en Actividades."
   },
   "lti": {
     "title": "Integraciones (LTI)",
@@ -6272,6 +6409,438 @@
         "skipped": "Ignorada"
       },
       "showingLatest": "Mostrando los {count} envíos más recientes de {total}."
+    }
+  },
+  "integrationsHub": {
+    "title": "Integraciones",
+    "description": "Lleve Tutoria a donde sus alumnos ya están y devuelva las notas al sistema de la institución.",
+    "navLabel": "Secciones de integraciones",
+    "sections": {
+      "overview": "Resumen",
+      "moodle": "Moodle",
+      "lti": "LTI 1.3",
+      "keys": "Claves de acceso",
+      "grades": "Envío de notas"
+    },
+    "cards": {
+      "moodle": {
+        "title": "Moodle (plugins)",
+        "description": "El centro de apoyo al aprendizaje dentro del curso en Moodle y la corrección asistida de los cuestionarios.",
+        "when": "Úselo cuando la institución usa Moodle y puede instalar plugins."
+      },
+      "lti": {
+        "title": "LTI 1.3 (cualquier LMS)",
+        "description": "Conecte el LMS de la institución sin plugin: el profesor agrega una herramienta externa y elige la asignatura.",
+        "when": "Úselo con Moodle, Canvas, Blackboard u otro LMS compatible con LTI 1.3."
+      },
+      "keys": {
+        "title": "Enlace o inserción (claves de acceso)",
+        "description": "Una clave por módulo para compartir el enlace del centro de apoyo o pegar el código en cualquier página.",
+        "when": "Úselo para empezar rápido o cuando no hay LMS."
+      },
+      "grades": {
+        "title": "Notas al sistema académico",
+        "description": "Cuando se libera una nota de examen, Tutoria envía un aviso firmado al sistema de la institución.",
+        "when": "Úselo cuando el sistema académico recibe notas por API."
+      },
+      "erp": {
+        "title": "Sistema de gestión académica",
+        "description": "Sincronización de alumnos, grupos y notas con el sistema de gestión de la institución."
+      }
+    },
+    "soon": "Próximamente",
+    "whichOne": "¿No sabe cuál elegir? Con Moodle y acceso de administrador, use los plugins. Sin plugin, use LTI 1.3. Para probar hoy, use una clave de acceso."
+  },
+  "peopleHub": {
+    "title": "Personas",
+    "description": "Alumnos y equipo de la institución en un solo lugar.",
+    "navLabel": "Secciones de personas",
+    "sections": {
+      "students": "Alumnos",
+      "team": "Equipo"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Buenos días, {name}",
+      "afternoon": "Buenas tardes, {name}",
+      "evening": "Buenas noches, {name}"
+    },
+    "subtitle": "Lo que necesita de usted hoy, en un solo lugar.",
+    "actions": {
+      "newCourse": "Nueva asignatura",
+      "assistant": "Mi asistente"
+    },
+    "needsMe": "Lo que necesita de usted",
+    "tiles": {
+      "corrections": "correcciones",
+      "correctionsNone": "Nada esperando por usted",
+      "correctionsHint": "Exámenes y reclamos esperando",
+      "setup": "por configurar",
+      "setupNone": "Todas las asignaturas listas",
+      "setupHint": "Asignaturas con pasos pendientes",
+      "week": "en los próximos 7 días",
+      "weekNone": "Sin plazos esta semana",
+      "weekHint": "Entregas, exámenes y eventos",
+      "unavailable": "Disponible tras la actualización de la API"
+    },
+    "courses": {
+      "title": "Mis asignaturas",
+      "titleAdmin": "Asignaturas de la institución",
+      "seeAll": "Ver todas",
+      "emptyTitle": "Aún no hay asignaturas",
+      "emptyCanCreate": "Cree la primera asignatura y siga los pasos para dejarla lista para los alumnos.",
+      "emptyAskManager": "Cuando el gestor de la institución lo agregue a una asignatura, aparecerá aquí.",
+      "students": "{count, plural, one {# alumno} other {# alumnos}}",
+      "modules": "{count, plural, one {# módulo} other {# módulos}}",
+      "toReview": "{count} por corregir",
+      "ready": "Lista para los alumnos",
+      "setup": "{done} de {total} pasos",
+      "next": "Siguiente: {step}",
+      "noDeadline": "Sin plazos en los próximos 14 días"
+    },
+    "corrections": {
+      "title": "Por corregir",
+      "open": "Abrir correcciones",
+      "none": "Ninguna corrección pendiente."
+    },
+    "upcoming": {
+      "title": "Próximos 14 días",
+      "none": "Sin plazos en los próximos 14 días.",
+      "kind": {
+        "assignment": "Entrega de tarea",
+        "exam_opens": "Examen abre",
+        "exam_closes": "Examen cierra",
+        "event": "Evento"
+      }
+    },
+    "usage": {
+      "title": "Uso en los últimos 30 días"
+    }
+  },
+  "corrections": {
+    "title": "Correcciones",
+    "description": "Exámenes entregados esperando corrección y reclamos de los alumnos, de todas sus asignaturas.",
+    "refresh": "Actualizar",
+    "filterLabel": "Filtrar por tipo",
+    "filters": {
+      "all": "Todo",
+      "exam_attempt": "Exámenes",
+      "appeal": "Reclamos"
+    },
+    "allCourses": "Todas las asignaturas",
+    "searchCourse": "Buscar asignatura…",
+    "noCourse": "Ninguna asignatura encontrada.",
+    "courseFilter": "Filtrar por asignatura",
+    "loadError": "No se pudieron cargar las correcciones. Intente actualizar.",
+    "emptyTitle": "Todo al día",
+    "emptyDescription": "Cuando un alumno entregue un examen con pregunta abierta o reclame una nota, aparecerá aquí.",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {page} de {total}",
+    "popupBlocked": "El navegador bloqueó la ventana de corrección. Permita ventanas emergentes para este sitio.",
+    "kind": {
+      "exam_attempt": "Examen por corregir",
+      "appeal": "Reclamo"
+    },
+    "progress": "{done}/{total} revisadas",
+    "openAria": "{action}: {student}, {exam}",
+    "answer": "Responder",
+    "review": "Corregir"
+  },
+  "courseWorkspace": {
+    "navLabel": "Áreas de la asignatura",
+    "activitiesNavLabel": "Tipos de actividad",
+    "peopleNavLabel": "Personas de la asignatura",
+    "testAsStudent": "Probar como alumno",
+    "groups": {
+      "overview": "Resumen",
+      "content": "Contenido",
+      "activities": "Actividades",
+      "people": "Personas",
+      "calendar": "Agenda",
+      "settings": "Configuración",
+      "assistant": "Asistente"
+    },
+    "locked": {
+      "assignments": {
+        "title": "Las tareas no están en el plan de la institución",
+        "description": "Con tareas, los alumnos entregan trabajos y reciben devolución con apoyo de la IA. Hable con el gestor de la institución para incluirlas."
+      },
+      "provas": {
+        "title": "Los exámenes no están en el plan de la institución",
+        "description": "Con Exámenes, los alumnos hacen evaluaciones oficiales con PIN y señales de integridad, y usted corrige con apoyo del asistente. Hable con el gestor de la institución para incluirlos."
+      }
+    },
+    "settings": {
+      "detailsTitle": "Datos de la asignatura",
+      "noDescription": "Sin descripción."
+    },
+    "setup": {
+      "title": "Deje la asignatura lista para los alumnos",
+      "doneTitle": "Asignatura lista para los alumnos",
+      "doneDescription": "Material, asistente, alumnos y acceso configurados. Siga las actividades y las correcciones desde aquí.",
+      "count": "{done} de {total} pasos",
+      "doneLabel": "completado",
+      "steps": {
+        "hasModules": {
+          "title": "Cree el primer módulo",
+          "description": "Los módulos organizan la asignatura en unidades, como capítulos o semanas.",
+          "action": "Crear módulo",
+          "short": "crear módulo"
+        },
+        "hasMaterial": {
+          "title": "Suba el material",
+          "description": "PDF, presentaciones o videos de YouTube. El asistente responde a partir de ellos.",
+          "action": "Subir material",
+          "short": "subir material"
+        },
+        "hasAssistantInstructions": {
+          "title": "Revise el asistente",
+          "description": "Dígale cómo ayudar: tono, nivel, qué evitar. Luego pruébelo como alumno.",
+          "action": "Revisar",
+          "short": "revisar el asistente"
+        },
+        "hasStudents": {
+          "title": "Agregue a los alumnos",
+          "description": "Importe la planilla del grupo o agréguelos uno por uno. Sin lista nadie puede entrar.",
+          "action": "Agregar alumnos",
+          "short": "agregar alumnos"
+        },
+        "hasAccess": {
+          "title": "Libere el acceso",
+          "description": "Cree una clave de acceso o conecte la asignatura al LMS de la institución.",
+          "action": "Liberar acceso",
+          "short": "liberar acceso"
+        }
+      }
+    },
+    "stats": {
+      "modules": "Módulos",
+      "students": "Alumnos",
+      "professors": "Profesores",
+      "reviews": "Por corregir"
+    },
+    "upcoming": {
+      "title": "Próximos 14 días",
+      "none": "Sin plazos en los próximos 14 días.",
+      "openCalendar": "Abrir agenda",
+      "kind": {
+        "assignment": "Entrega de tarea",
+        "exam_opens": "Examen abre",
+        "exam_closes": "Examen cierra",
+        "event": "Evento"
+      }
+    },
+    "shortcuts": {
+      "title": "Atajos",
+      "testAssistant": "Probar el asistente como alumno",
+      "accessKeys": "Claves de acceso e inserción",
+      "useInLms": "Usar en el LMS de la institución"
+    },
+    "createNotAllowed": {
+      "title": "Solo el gestor crea asignaturas en esta institución",
+      "description": "Pida al gestor que cree la asignatura y lo agregue, o que permita a los profesores crear sus propias asignaturas.",
+      "back": "Volver a asignaturas"
+    },
+    "readiness": {
+      "ready": "Lista para los alumnos",
+      "steps": "{done} de {total} pasos"
+    },
+    "bank": {
+      "originModule": "Módulo de origen",
+      "allModules": "Todos los módulos",
+      "generate": "Generar preguntas de este módulo con IA",
+      "generateQueued": "Generación iniciada. Las preguntas aparecen aquí en unos minutos.",
+      "generateError": "No se pudo iniciar la generación."
+    }
+  },
+  "moduleWorkspace": {
+    "outline": {
+      "summary": "{count, plural, one {# módulo} other {# módulos}}",
+      "listLabel": "Módulos de la asignatura",
+      "newModule": "Nuevo módulo",
+      "emptyTitle": "Aún no hay módulos",
+      "emptyHelp": "Los módulos organizan la asignatura en unidades. Cada uno tiene su propio material y su propio centro de apoyo para los alumnos.",
+      "expandAll": "Abrir todos",
+      "collapseAll": "Cerrar todos",
+      "files": "{count, plural, =0 {Sin material} one {# archivo} other {# archivos}}",
+      "exams": "{count, plural, one {# examen} other {# exámenes}}",
+      "tasks": "{count, plural, one {# tarea} other {# tareas}}",
+      "assistantOwn": "Instrucciones propias",
+      "assistantCourse": "Instrucciones de la asignatura",
+      "assistantNone": "Sin instrucciones",
+      "keys": "{count, plural, one {# clave activa} other {# claves activas}}",
+      "noKeys": "Sin acceso",
+      "configure": "Asistente y acceso",
+      "configureFor": "Asistente y acceso de {name}",
+      "moreFor": "Más acciones para {name}",
+      "dragHint": "Arrastre para cambiar el orden",
+      "menu": {
+        "assistant": "Asistente",
+        "access": "Acceso de los alumnos",
+        "general": "Datos del módulo",
+        "moveUp": "Subir",
+        "moveDown": "Bajar"
+      },
+      "reorderError": "No se pudo guardar el nuevo orden.",
+      "materialTitle": "Material",
+      "materialHelp": "El asistente de este módulo responde a partir de estos archivos y videos.",
+      "add": "Agregar",
+      "addFile": "Archivo",
+      "addVideo": "Video de YouTube",
+      "addTask": "Tarea",
+      "addExam": "Examen",
+      "activitiesTitle": "Actividades de este módulo",
+      "taskBadge": "Tarea",
+      "examBadge": "Examen",
+      "draft": "Borrador",
+      "hidden": "Oculto",
+      "copyLink": "Copiar enlace",
+      "copyLinkFor": "Copiar enlace de {name}",
+      "createLink": "Generar enlace",
+      "createLinkFor": "Generar enlace de {name}",
+      "linkCopied": "Enlace de los alumnos copiado",
+      "linkCopyError": "No se pudo copiar el enlace"
+    },
+    "material": {
+      "empty": "Aún no hay material. Suba PDF, presentaciones o videos de YouTube.",
+      "listLabel": "Material del módulo",
+      "uploaded": "{count, plural, one {# archivo subido} other {# archivos subidos}}",
+      "selected": "{count, plural, =0 {Ningún archivo seleccionado} one {# archivo seleccionado} other {# archivos seleccionados}}",
+      "uploadHelp": "PDF, Word, PowerPoint o texto, hasta 10 MB cada uno. El asistente lo usa en cuanto está listo.",
+      "youtubeHelp": "Videos públicos o no listados con subtítulos (los automáticos sirven). Los privados o restringidos no funcionan.",
+      "retryQueued": "Procesando el archivo de nuevo.",
+      "retryError": "No se pudo procesar de nuevo.",
+      "retryFor": "Procesar {name} de nuevo",
+      "viewFor": "Ver {name}",
+      "deleteFor": "Eliminar {name}",
+      "status": {
+        "ready": "Listo",
+        "processing": "Procesando",
+        "pending": "En cola",
+        "failed": "Falló",
+        "uploaded": "Subido"
+      }
+    },
+    "panel": {
+      "loadingTitle": "Módulo",
+      "keysCount": "{count, plural, =0 {sin clave activa} one {# clave activa} other {# claves activas}}",
+      "tabsLabel": "Secciones del módulo",
+      "tabs": {
+        "assistant": "Asistente",
+        "access": "Acceso",
+        "general": "Datos"
+      },
+      "loadError": "No se pudo cargar el módulo.",
+      "showTest": "Mostrar prueba al lado"
+    },
+    "assistant": {
+      "sourceLabel": "Instrucciones del asistente",
+      "useCourse": "Usar las instrucciones de la asignatura",
+      "useCourseHelp": "Si cambian en la asignatura, cambian aquí también.",
+      "useCourseEmpty": "La asignatura aún no tiene instrucciones; el asistente usa el comportamiento estándar de Tutoria.",
+      "useOwn": "Instrucciones propias para este módulo",
+      "useOwnHelp": "Para cuando este módulo necesita otra forma de ayudar.",
+      "courseInstructions": "Instrucciones de la asignatura",
+      "instructionsLabel": "Cómo debe ayudar el asistente en este módulo",
+      "instructionsPlaceholder": "Ej.: Ayude con preguntas y ejemplos, sin dar la respuesta final de los ejercicios. Use lenguaje sencillo.",
+      "instructionsHelp": "Tono, nivel, qué hacer y qué evitar. El asistente siempre responde a partir del material del módulo.",
+      "improve": "Mejorar con IA",
+      "improved": "Instrucciones mejoradas. Revíselas antes de guardar. Quedan {count} mejoras.",
+      "improveError": "No se pudieron mejorar ahora.",
+      "language": "Idioma de las respuestas",
+      "languages": {
+        "pt-br": "Portugués (Brasil)",
+        "en": "Inglés",
+        "es": "Español"
+      },
+      "advanced": "Avanzado",
+      "subjectType": "Tipo de contenido",
+      "subjectTypeHelp": "Elige el modelo de IA más adecuado para el contenido.",
+      "save": "Guardar",
+      "saved": "Asistente actualizado",
+      "saveError": "No se pudo guardar el asistente.",
+      "emptyOwn": "Escriba las instrucciones o use las de la asignatura.",
+      "test": "Probar como alumno",
+      "testNeedsKey": "Cree una clave en Acceso para probar."
+    },
+    "access": {
+      "intro": "Cada clave abre el centro de apoyo al aprendizaje de este módulo. Comparta el enlace, pegue el código en el LMS o conecte por LTI.",
+      "createKey": "Crear clave de acceso",
+      "emptyTitle": "Los alumnos aún no tienen cómo entrar",
+      "emptyHelp": "Cree una clave para obtener el enlace y el código de inserción.",
+      "chatOn": "Chat permitido",
+      "chatOff": "Chat bloqueado",
+      "filesOn": "Archivos permitidos",
+      "filesOff": "Archivos bloqueados",
+      "active": "Activa",
+      "inactive": "Inactiva",
+      "copyLink": "Copiar enlace para alumnos",
+      "copyLinkHelp": "enlace para enviar a los alumnos o poner en el LMS. No lleva su inicio de sesión.",
+      "embed": "Código de inserción",
+      "embedHelp": "para pegar el centro de apoyo dentro de una página del LMS.",
+      "testAsStudent": "Probar como alumno",
+      "testHelp": "abre la experiencia completa del alumno en modo prueba, con su inicio de sesión.",
+      "edit": "Editar",
+      "linkCopied": "Enlace copiado",
+      "copyError": "No se pudo copiar.",
+      "created": "Clave creada",
+      "ltiLink": "¿Usa Moodle u otro LMS con LTI 1.3? Conéctelo en Integraciones"
+    },
+    "general": {
+      "name": "Nombre",
+      "code": "Código",
+      "description": "Descripción",
+      "save": "Guardar",
+      "saved": "Módulo actualizado",
+      "saveError": "No se pudo guardar el módulo.",
+      "required": "Nombre y código son obligatorios.",
+      "delete": "Eliminar módulo",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteDescription": "El material y las claves de acceso de este módulo dejan de funcionar. Las tareas y exámenes siguen en la asignatura.",
+      "deleted": "Módulo eliminado",
+      "deleteError": "No se pudo eliminar el módulo."
+    },
+    "create": {
+      "title": "Nuevo módulo",
+      "description": "Ponga nombre al módulo. Luego solo agregue el material.",
+      "name": "Nombre",
+      "namePlaceholder": "Ej.: Unidad 1 – Límites",
+      "code": "Código",
+      "codeHelp": "Identifica el módulo en informes e integraciones.",
+      "ownInstructions": "Instrucciones propias para el asistente",
+      "ownInstructionsHelp": "Sin marcar, el módulo usa las instrucciones de la asignatura.",
+      "instructions": "Instrucciones",
+      "instructionsPlaceholder": "Cómo debe ayudar el asistente en este módulo",
+      "submit": "Crear módulo",
+      "created": "Módulo \"{name}\" creado. Ahora agregue el material.",
+      "error": "No se pudo crear el módulo."
+    },
+    "courseAssistant": {
+      "defaultTitle": "Instrucciones de la asignatura",
+      "defaultHelp": "Todos los módulos siguen estas instrucciones, salvo que tengan las propias.",
+      "defaultPlaceholder": "Ej.: Usted apoya a alumnos de Cálculo I. Explique paso a paso, con ejemplos cotidianos, y anime al alumno a intentarlo antes de dar la respuesta.",
+      "save": "Guardar instrucciones",
+      "saved": "Instrucciones de la asignatura guardadas",
+      "saveError": "No se pudo guardar.",
+      "unavailable": "Disponible tras la actualización de la API. Mientras tanto, edite las instrucciones de cada módulo.",
+      "modulesTitle": "Módulos",
+      "modulesHelp": "Vea qué módulo sigue la asignatura y cuál tiene instrucciones propias.",
+      "noModules": "Cree un módulo en Contenido para empezar.",
+      "usesDefault": "Sigue la asignatura",
+      "ownInstructions": "Instrucciones propias",
+      "editFor": "Editar el asistente de {name}"
+    },
+    "testPane": {
+      "title": "Probar asistente",
+      "hint": "Modo prueba, como alumno, con su inicio de sesión. Se reinicia al guardar.",
+      "restart": "Reiniciar conversación",
+      "openInTab": "Abrir en nueva pestaña",
+      "close": "Cerrar prueba",
+      "needsKey": "Genere el enlace de acceso del módulo para probar el asistente aquí.",
+      "createKey": "Generar enlace",
+      "frameTitle": "Prueba del asistente de {name}"
     }
   }
 }

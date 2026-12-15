@@ -221,13 +221,13 @@ export default function EditCoursePage() {
           }
         />
 
-        <div className="flex justify-center">
-          <Card className="max-w-4xl w-full">
+        <div>
+          <Card className="max-w-6xl w-full">
             <CardHeader>
               <CardTitle>{t('courseInfo')}</CardTitle>
             </CardHeader>
             <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="grid gap-x-6 gap-y-4 lg:grid-cols-2 lg:[&>*:has(textarea)]:col-span-2 lg:[&>*:last-child]:col-span-2 lg:[&>p]:col-span-2">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium mb-1">
                   {t('nameLabel')}

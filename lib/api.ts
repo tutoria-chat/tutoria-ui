@@ -1,5 +1,12 @@
 import { PAGINATION } from './constants';
 import type {
+  CourseAssistant,
+  MfaStatus,
+  MfaSetup,
+  ImpersonationStart,
+  StaffHome,
+  CorrectionKind,
+  CorrectionsPage,
   EnemBankStatus,
   Semester,
   SemesterCreate,
@@ -921,9 +928,9 @@ class TutoriaAPIClient {
   // `publishedOnly` is what read-only consumers (the module page) ask for.
   async getAssignments(
     courseId: number,
-    { page = 1, size = 20, publishedOnly = false }: { page?: number; size?: number; publishedOnly?: boolean } = {},
+    { page = 1, size = 20, publishedOnly = false, moduleId }: { page?: number; size?: number; publishedOnly?: boolean; moduleId?: number } = {},
   ): Promise<PaginatedResponse<Assignment>> {
-    return this.get('/api/assignments', { courseId, page, size, publishedOnly });
+    return this.get('/api/assignments', { courseId, page, size, publishedOnly, ...(moduleId ? { moduleId } : {}) });
   }
 
   async getAssignment(id: number): Promise<Assignment> {
@@ -933,6 +940,7 @@ class TutoriaAPIClient {
   async createAssignment(data: AssignmentCreate): Promise<Assignment> {
     const formData = new FormData();
     formData.append('CourseId', data.courseId.toString());
+    if (data.moduleId) formData.append('ModuleId', data.moduleId.toString());
     formData.append('Title', data.title);
     if (data.description) formData.append('Description', data.description);
     formData.append('DueDate', data.dueDate);
@@ -1063,6 +1071,86 @@ class TutoriaAPIClient {
   /** Guarded score: agreement between the assistant's suggestions and the professors' grades. */
   async getExamAssistantReport(examId: number): Promise<ExamAssistantReport> {
     return this.get(`/api/exams/${examId}/assistant-report`);
+  }
+
+  // --- Identity: MFA and "Entrar como" -----------------------------------------
+
+  /** Second sign-in step: through the app's route handler, like the password step. */
+  async verifyMfaLogin(mfaToken: string, code: string): Promise<TokenResponse> {
+    const response = await fetch('/api/auth/mfa/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mfaToken, code }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.detail || `HTTP error! status: ${response.status}`);
+    return data as TokenResponse;
+  }
+
+  async getMfaStatus(): Promise<MfaStatus> {
+    return this.get('/api/auth/mfa/status');
+  }
+
+  async setupMfa(): Promise<MfaSetup> {
+    return this.post('/api/auth/mfa/setup', {});
+  }
+
+  async enableMfa(code: string): Promise<{ backupCodes: string[] }> {
+    return this.post('/api/auth/mfa/enable', { code });
+  }
+
+  async disableMfa(code: string): Promise<void> {
+    return this.post('/api/auth/mfa/disable', { code });
+  }
+
+  async resetUserMfa(userId: number): Promise<void> {
+    return this.post(`/api/users/${userId}/mfa/reset`, {});
+  }
+
+  async startImpersonation(userId: number, reason: string): Promise<ImpersonationStart> {
+    return this.post('/api/auth/impersonate', { userId, reason });
+  }
+
+  async stopImpersonation(): Promise<void> {
+    return this.post('/api/auth/impersonate/stop', {});
+  }
+
+  // --- Course outline and assistant ---------------------------------------------
+
+  /** Saves the order of the course's modules (every module of the course, in order). */
+  async reorderModules(courseId: number, moduleIds: number[]): Promise<void> {
+    return this.put(`/api/courses/${courseId}/modules/order`, { moduleIds });
+  }
+
+  async getCourseAssistant(courseId: number): Promise<CourseAssistant> {
+    return this.get(`/api/courses/${courseId}/assistant`);
+  }
+
+  /** Course-wide default instructions; modules without their own use it. Empty clears it. */
+  async updateCourseAssistant(courseId: number, instructions: string | null): Promise<CourseAssistant> {
+    return this.put(`/api/courses/${courseId}/assistant`, { instructions });
+  }
+
+  /** Re-runs text extraction (or transcription) for one file. */
+  async reprocessFile(fileId: number): Promise<File> {
+    return this.post(`/api/files/${fileId}/reprocess`, {});
+  }
+
+  /** Institution setting: professors may create their own disciplines. */
+  async setProfessorCourseCreation(universityId: number, allow: boolean): Promise<void> {
+    return this.put(`/api/universities/${universityId}/settings/course-creation`, { allow });
+  }
+
+  // --- Staff home and corrections inbox ---------------------------------------
+
+  /** "What needs me": my courses with setup state, pending corrections and the next 14 days. */
+  async getStaffHome(universityId?: number): Promise<StaffHome> {
+    return this.get('/api/staff/home', universityId ? { universityId } : undefined);
+  }
+
+  /** One queue of exam corrections and student contestações across the courses I work on. */
+  async getCorrections(params: { courseId?: number; kind?: CorrectionKind; page?: number; size?: number; universityId?: number } = {}): Promise<CorrectionsPage> {
+    return this.get('/api/staff/corrections', params);
   }
 
   /** Students' contestações for the exam (every attempt; filter by attemptId client-side). */

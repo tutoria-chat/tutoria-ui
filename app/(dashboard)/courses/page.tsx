@@ -282,12 +282,6 @@ export default function CoursesPage() {
           breadcrumbs={breadcrumbs}
           actions={
             <div className="flex items-center space-x-2">
-              <Button variant="outline" asChild>
-                <Link href="/modules">
-                  <BookOpen className="mr-2 h-4 w-4" />
-                  {t('viewModules')}
-                </Link>
-              </Button>
               {courseLimitReached ? (
                 <Button disabled title={t('limitReached')}>
                   <AlertTriangle className="mr-2 h-4 w-4" />
