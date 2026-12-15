@@ -52,7 +52,7 @@ test.describe('sidebar by role', () => {
     await page.goto('/dashboard');
     const courses = sidebar(page).getByRole('list', { name: 'Minhas disciplinas' });
     await courses.getByRole('link', { name: 'Cálculo I' }).click();
-    await expect(page).toHaveURL(/\/courses\/14$/);
+    await expect(page).toHaveURL(/\/courses\/14(\?|$)/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Cálculo I');
     await expect(courses.getByRole('link', { name: 'Cálculo I' })).toHaveAttribute('aria-current', 'page');
   });

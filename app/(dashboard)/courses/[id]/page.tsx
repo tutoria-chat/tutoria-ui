@@ -113,6 +113,7 @@ export default function CourseDetailsPage() {
     return (MODULE_PANEL_TABS as string[]).includes(requested ?? '') ? (requested as ModulePanelTab) : 'assistant';
   });
   const [createModuleOpen, setCreateModuleOpen] = useState(false);
+  const [assistantReloadKey, setAssistantReloadKey] = useState(0);
   const [focusModuleId] = useState<number | null>(() =>
     typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('focus')) || null,
   );
@@ -1131,6 +1132,7 @@ export default function CourseDetailsPage() {
             canEdit={canAddModule()}
             onEditModule={(moduleId) => { setPanelTab('assistant'); setPanelModuleId(moduleId); }}
             onDefaultChanged={() => void loadOutline()}
+            reloadKey={assistantReloadKey}
           />
         )}
 
@@ -1776,7 +1778,7 @@ export default function CourseDetailsPage() {
         onTabChange={setPanelTab}
         onClose={() => setPanelModuleId(null)}
         courseDefault={courseAssistant?.instructions ?? null}
-        onChanged={() => { void loadOutline(); refetchModules(); }}
+        onChanged={() => { void loadOutline(); refetchModules(); setAssistantReloadKey((k) => k + 1); }}
         canEdit={canAddModule()}
       />
       <CreateModuleDialog

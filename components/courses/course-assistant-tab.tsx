@@ -24,12 +24,15 @@ export function CourseAssistantTab({
   canEdit,
   onEditModule,
   onDefaultChanged,
+  reloadKey = 0,
 }: {
   courseId: number;
   modules: Module[];
   canEdit: boolean;
   onEditModule: (moduleId: number) => void;
   onDefaultChanged: (instructions: string | null) => void;
+  /** Bump to reload (a module's instructions changed in the module panel). */
+  reloadKey?: number;
 }) {
   const t = useTranslations('moduleWorkspace.courseAssistant');
   const [data, setData] = useState<CourseAssistant | null>(null);
@@ -52,7 +55,7 @@ export function CourseAssistantTab({
     }
   }, [courseId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, reloadKey]);
 
   const save = async () => {
     setSaving(true);

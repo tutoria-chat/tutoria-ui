@@ -211,3 +211,28 @@ test.describe('module outline and panel', () => {
     await expect(panel.getByText(/sessão de aluno/)).toHaveCount(0);
   });
 });
+
+test.describe('module outline: found on dev', () => {
+  test('saving a module in the panel refreshes the course assistant list', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=assistant');
+    await expect(page.getByText('Instruções próprias').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Editar o assistente de Limites' }).click();
+    const panel = page.getByRole('dialog', { name: 'Limites' });
+    await panel.getByRole('radio', { name: /Usar as instruções da disciplina/ }).check();
+    await panel.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Instruções próprias', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Segue a disciplina', { exact: true })).toHaveCount(2);
+  });
+
+  test('a file being processed turns ready without a reload', async ({ page, as, world }) => {
+    world.files[0].processingStatus = 'processing';
+    await as('professor');
+    await page.goto('/courses/14?tab=modules');
+    const card = page.locator('#module-card-31');
+    await expect(card.getByText('Processando')).toBeVisible();
+    world.files[0].processingStatus = 'ready';
+    await expect(card.getByText('Pronto')).toBeVisible({ timeout: 15000 });
+  });
+});

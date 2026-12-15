@@ -291,10 +291,15 @@ function ModuleCard({
             {keys > 0 ? t('keys', { count: keys }) : t('noKeys')}
           </Badge>
         </div>
-        <Button variant="outline" size="sm" className="shrink-0" onClick={() => onOpenPanel(module.id, 'assistant')}>
-          <Settings2 className="mr-1.5 h-4 w-4" />
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={() => onOpenPanel(module.id, 'assistant')}
+          aria-label={t('configureFor', { name: module.name })}
+        >
+          <Settings2 className="h-4 w-4 sm:mr-1.5" />
           <span className="hidden sm:inline">{t('configure')}</span>
-          <span className="sr-only sm:hidden">{t('configureFor', { name: module.name })}</span>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

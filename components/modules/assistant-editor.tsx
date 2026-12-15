@@ -173,7 +173,7 @@ export function AssistantEditor({ module, courseDefault, onTest, onSaved, compac
           {t('save')}
         </Button>
         {onTest !== undefined && (
-          <Button variant="outline" onClick={() => onTest?.()} disabled={!onTest} title={onTest ? undefined : t('testNeedsKey')}>
+          <Button variant="outline" onClick={() => onTest?.()} disabled={!onTest}>
             <Play className="mr-2 h-4 w-4" />
             {t('test')}
           </Button>

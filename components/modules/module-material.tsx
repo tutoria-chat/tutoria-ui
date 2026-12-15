@@ -42,6 +42,26 @@ export function useModuleFiles(moduleId: number | null, enabled = true) {
     }
   }, [moduleId, enabled]);
   useEffect(() => { void load(); }, [load]);
+
+  // While a file is queued or processing, check again every few seconds so "Na fila" turns into
+  // "Pronto" (or "Falhou") without a reload.
+  const busy = files.some((f) => {
+    const s = isYouTubeFile(f) ? f.transcriptionStatus : f.processingStatus;
+    return s === 'pending' || s === 'processing';
+  });
+  useEffect(() => {
+    if (!busy || !moduleId || !enabled) return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await apiClient.getFiles({ moduleId, page: 1, size: 100 } as Parameters<typeof apiClient.getFiles>[0]);
+        setFiles(res.items || []);
+      } catch {
+        // keep the last known list
+      }
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [busy, moduleId, enabled]);
+
   return { files, loading, reload: load, setFiles };
 }
 
