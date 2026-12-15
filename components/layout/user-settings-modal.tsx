@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -44,7 +45,13 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
   const canEditMatricula = !!user && user.role !== 'student';
 
   // Preferences state
+  const { theme: appliedTheme, setTheme } = useTheme();
   const [themePreference, setThemePreference] = useState(user?.themePreference || 'system');
+  // The modal stays mounted: show what is applied right now each time it opens.
+  useEffect(() => {
+    if (open) setThemePreference(appliedTheme || user?.themePreference || 'system');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const [languagePreference, setLanguagePreference] = useState(user?.languagePreference || 'pt-br');
 
   const handleProfileUpdate = async () => {
@@ -105,24 +112,9 @@ export function UserSettingsModal({ open, onClose }: UserSettingsModalProps) {
 
       // Update localStorage
       if (typeof window !== 'undefined') {
-        localStorage.setItem('theme', themePreference);
         localStorage.setItem('language', languagePreference);
-
-        // Apply theme immediately
-        const root = document.documentElement;
-        if (themePreference === 'dark') {
-          root.classList.add('dark');
-        } else if (themePreference === 'light') {
-          root.classList.remove('dark');
-        } else {
-          // System theme
-          const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (systemDark) {
-            root.classList.add('dark');
-          } else {
-            root.classList.remove('dark');
-          }
-        }
+        // next-themes applies it now and remembers it on this browser.
+        setTheme(themePreference);
 
         // Update user in localStorage
         const storedUser = localStorage.getItem('tutoria_user');

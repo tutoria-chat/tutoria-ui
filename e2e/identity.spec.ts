@@ -106,3 +106,28 @@ test.describe('who creates disciplines', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Criar Nova Disciplina' })).toBeVisible();
   });
 });
+
+test.describe('theme preference', () => {
+  test('the theme saved on the account wins over what the browser remembered', async ({ page, as, api }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    // This browser last used light (e.g. another account, or an older visit).
+    await page.addInitScript(() => { if (!window.localStorage.getItem('theme')) window.localStorage.setItem('theme', 'light'); });
+    const user = await as('manager', { themePreference: 'dark' });
+    api.put("/api/auth/me", ({ body }) => ({ ...meResponse(user), ...body }));
+    await page.goto('/dashboard');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+    // The settings show what is applied, and changing it applies at once.
+    await page.getByRole('button', { name: /Marina/ }).click();
+    await page.getByRole('menuitem', { name: /Configurações|Settings/ }).click();
+    await page.getByRole('tab', { name: 'Preferências' }).click();
+    const themeSelect = page.getByRole('dialog').getByRole('combobox').first();
+    await expect(themeSelect).toHaveText(/Escuro/);
+    await themeSelect.click();
+    await page.getByRole('option', { name: 'Claro' }).click();
+    await page.getByRole('button', { name: 'Salvar Configurações' }).click();
+    await expect.poll(() => api.callsTo('PUT', '/api/auth/me').length).toBe(1);
+    expect(api.callsTo('PUT', '/api/auth/me')[0].body).toMatchObject({ themePreference: 'light' });
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  });
+});

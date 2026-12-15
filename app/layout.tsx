@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { AccountThemeSync } from "@/components/providers/account-theme-sync";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
@@ -35,6 +36,7 @@ export default function RootLayout({
         >
           <LanguageProvider>
             <AuthProvider>
+              <AccountThemeSync />
               {children}
             </AuthProvider>
             <Toaster />
