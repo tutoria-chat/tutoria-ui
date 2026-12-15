@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Code2, Copy, KeyRound, Loader2, Pencil, Play, Plus, Trash2, Workflow, X } from 'lucide-react';
+import { Code2, Copy, KeyRound, Loader2, PanelRightOpen, Pencil, Play, Plus, Trash2, Workflow, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,7 @@ import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TokenModal, type TokenModalMode } from '@/components/tokens/token-modal';
 import { EmbedDialog } from '@/components/tokens/embed-dialog';
 import { AssistantEditor } from '@/components/modules/assistant-editor';
+import { ModuleTestPane } from '@/components/modules/module-test-pane';
 import { apiClient } from '@/lib/api';
 import { APP_CONFIG } from '@/lib/constants';
 import { openStaffWidget } from '@/lib/staff-widget';
@@ -36,7 +37,11 @@ interface ModulePanelProps {
   canEdit: boolean;
   /** Render inline next to the outline (wide screens) instead of as a slide-over. */
   docked?: boolean;
+  /** Very wide screens: a live test of the assistant sits beside the docked panel. */
+  withTestPane?: boolean;
 }
+
+const TEST_PANE_KEY = 'tutoria_module_test_pane';
 
 /** Copy of the student link: no staff token in it, safe to share. */
 export const studentLink = (token: string) => `${APP_CONFIG.widgetUrl}/?module_token=${token}`;
@@ -46,13 +51,20 @@ export const studentLink = (token: string) => `${APP_CONFIG.widgetUrl}/?module_t
  * students reach it, and its basic data. Opens over the course page (URL `?module=<id>`),
  * so the professor never leaves the discipline.
  */
-export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault, onChanged, canEdit, docked = false }: ModulePanelProps) {
+export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault, onChanged, canEdit, docked = false, withTestPane = false }: ModulePanelProps) {
   const t = useTranslations('moduleWorkspace.panel');
   const tCommon = useTranslations('common');
   const [module, setModule] = useState<Module | null>(null);
   const [tokens, setTokens] = useState<ModuleAccessToken[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  // On by default; closing it is remembered on this browser.
+  const [testOpen, setTestOpen] = useState(() => typeof window === 'undefined' || localStorage.getItem(TEST_PANE_KEY) !== 'closed');
+  const [testReloadKey, setTestReloadKey] = useState(0);
+  const changeTestOpen = (open: boolean) => {
+    setTestOpen(open);
+    try { localStorage.setItem(TEST_PANE_KEY, open ? 'open' : 'closed'); } catch { /* private mode */ }
+  };
 
   const load = useCallback(async () => {
     if (!moduleId) return;
@@ -117,10 +129,10 @@ export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault
               module={module}
               courseDefault={courseDefault}
               onTest={testAsStudent}
-              onSaved={(patch) => { setModule((m) => (m ? { ...m, ...patch } : m)); onChanged(); }}
+              onSaved={(patch) => { setModule((m) => (m ? { ...m, ...patch } : m)); setTestReloadKey((n) => n + 1); onChanged(); }}
             />
           ) : tab === 'access' ? (
-            <AccessSection module={module} tokens={tokens} canEdit={canEdit} onChanged={() => { void load(); onChanged(); }} />
+            <AccessSection module={module} tokens={tokens} canEdit={canEdit} onChanged={() => { void load(); setTestReloadKey((n) => n + 1); onChanged(); }} />
           ) : (
             <GeneralSection
               module={module}
@@ -135,14 +147,29 @@ export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault
   // Wide screens: the panel sits next to the outline (list + detail), nothing is covered.
   if (docked) {
     if (moduleId === null) return null;
-    return (
+    const showTest = withTestPane && testOpen && !!module;
+    const panel = (
       <aside
         aria-label={module?.name ?? t('loadingTitle')}
-        className="sticky top-16 flex max-h-[calc(100vh-5rem)] min-w-0 flex-col overflow-hidden rounded-lg border bg-card"
+        className={cn(
+          'flex max-h-[calc(100vh-5rem)] min-w-0 flex-col overflow-hidden rounded-lg border bg-card',
+          withTestPane ? 'w-[38rem] shrink-0' : 'sticky top-16',
+        )}
       >
-        <div className="relative border-b px-4 pb-0 pt-3 pr-12 sm:px-5">
+        <div className={cn('relative border-b px-4 pb-0 pt-3 sm:px-5', withTestPane && !testOpen ? 'pr-20' : 'pr-12')}>
           <h2 className="truncate text-base font-semibold">{module?.name ?? t('loadingTitle')}</h2>
           {heading}
+          {withTestPane && !testOpen && (
+            <button
+              type="button"
+              onClick={() => changeTestOpen(true)}
+              title={t('showTest')}
+              className="absolute right-11 top-3 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <PanelRightOpen aria-hidden="true" className="h-4 w-4" />
+              <span className="sr-only">{t('showTest')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -154,6 +181,21 @@ export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault
         </div>
         {content}
       </aside>
+    );
+    if (!withTestPane) return panel;
+    return (
+      <div className="sticky top-16 flex items-start gap-4">
+        {panel}
+        {showTest && (
+          <ModuleTestPane
+            moduleName={module.name}
+            token={activeToken?.token ?? null}
+            reloadKey={testReloadKey}
+            onClose={() => changeTestOpen(false)}
+            onCreateKey={canEdit ? () => onTabChange('access') : null}
+          />
+        )}
+      </div>
     );
   }
 

@@ -6454,7 +6454,8 @@
         "access": "Access",
         "general": "Details"
       },
-      "loadError": "Could not load the module."
+      "loadError": "Could not load the module.",
+      "showTest": "Show test alongside"
     },
     "assistant": {
       "sourceLabel": "Assistant instructions",
@@ -6552,6 +6553,16 @@
       "usesDefault": "Follows the course",
       "ownInstructions": "Own instructions",
       "editFor": "Edit the assistant for {name}"
+    },
+    "testPane": {
+      "title": "Test assistant",
+      "hint": "Test mode, as a student, with your sign-in. Restarts when you save.",
+      "restart": "Restart conversation",
+      "openInTab": "Open in new tab",
+      "close": "Close test",
+      "needsKey": "Create the module's access link to test the assistant here.",
+      "createKey": "Create link",
+      "frameTitle": "Assistant test for {name}"
     }
   }
 }

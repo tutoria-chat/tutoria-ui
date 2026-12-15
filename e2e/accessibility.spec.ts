@@ -40,3 +40,19 @@ for (const [role, path] of PAGES) {
     expect(blocking.map(describe), 'serious or critical accessibility violations').toEqual([]);
   });
 }
+
+test('professor ultrawide course workspace (outline, editor and live test)', async ({ page, as }) => {
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  await as('professor');
+  await page.goto('/courses/14?tab=modules&module=31&panel=assistant');
+  await expect(page.getByRole('complementary', { name: 'Testar assistente' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .exclude('nextjs-portal')
+    // The widget inside the frame has its own accessibility checks in tutoria-widget.
+    .exclude('iframe')
+    .analyze();
+  const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(blocking.map((v) => `${v.impact} ${v.id}: ${v.help}`), 'serious or critical accessibility violations').toEqual([]);
+});

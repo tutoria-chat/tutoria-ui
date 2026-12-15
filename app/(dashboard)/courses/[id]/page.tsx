@@ -64,7 +64,7 @@ import { useFetch } from '@/lib/hooks';
 import { apiClient, ApiError } from '@/lib/api';
 import { ACCEPTED_IMPORT_ACCEPT, isAcceptedImportFile, translateImportError } from '@/lib/student-import-errors';
 import { cn, formatDateShort, hasBeenUpdated } from '@/lib/utils';
-import { useMediaQuery, SPLIT_VIEW_QUERY } from '@/lib/hooks/use-media-query';
+import { useMediaQuery, SPLIT_VIEW_QUERY, WIDE_VIEW_QUERY } from '@/lib/hooks/use-media-query';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -109,6 +109,7 @@ export default function CourseDetailsPage() {
     typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('module')) || null,
   );
   const isSplitView = useMediaQuery(SPLIT_VIEW_QUERY);
+  const isWideView = useMediaQuery(WIDE_VIEW_QUERY);
   const [panelTab, setPanelTab] = useState<ModulePanelTab>(() => {
     if (typeof window === 'undefined') return 'assistant';
     const requested = new URLSearchParams(window.location.search).get('panel');
@@ -1109,7 +1110,7 @@ export default function CourseDetailsPage() {
         )}
 
         {activeTab === 'modules' && (
-          <div className={cn('grid items-start gap-4', panelDocked && panelModuleId !== null && 'grid-cols-[minmax(0,1fr)_minmax(26rem,38rem)]')}>
+          <div className={cn('grid items-start gap-4', panelDocked && panelModuleId !== null && (isWideView ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_minmax(26rem,38rem)]'))}>
           <ModuleOutline
             courseId={parseInt(courseId)}
             modules={outlineModules}
@@ -1134,6 +1135,7 @@ export default function CourseDetailsPage() {
           {panelDocked && (
             <ModulePanel
               docked
+              withTestPane={isWideView}
               moduleId={panelModuleId}
               tab={panelTab}
               onTabChange={setPanelTab}

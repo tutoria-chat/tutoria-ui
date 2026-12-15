@@ -6691,7 +6691,8 @@
         "access": "Acceso",
         "general": "Datos"
       },
-      "loadError": "No se pudo cargar el módulo."
+      "loadError": "No se pudo cargar el módulo.",
+      "showTest": "Mostrar prueba al lado"
     },
     "assistant": {
       "sourceLabel": "Instrucciones del asistente",
@@ -6789,6 +6790,16 @@
       "usesDefault": "Sigue la asignatura",
       "ownInstructions": "Instrucciones propias",
       "editFor": "Editar el asistente de {name}"
+    },
+    "testPane": {
+      "title": "Probar asistente",
+      "hint": "Modo prueba, como alumno, con su inicio de sesión. Se reinicia al guardar.",
+      "restart": "Reiniciar conversación",
+      "openInTab": "Abrir en nueva pestaña",
+      "close": "Cerrar prueba",
+      "needsKey": "Genere el enlace de acceso del módulo para probar el asistente aquí.",
+      "createKey": "Generar enlace",
+      "frameTitle": "Prueba del asistente de {name}"
     }
   }
 }

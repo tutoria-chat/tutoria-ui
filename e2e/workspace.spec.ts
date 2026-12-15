@@ -173,6 +173,34 @@ test.describe('module outline and panel', () => {
     await expect(page.getByRole('dialog', { name: 'Limites' })).toBeVisible();
   });
 
+  test('on an ultrawide screen the assistant can be tried live beside its editor', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=modules&module=31&panel=assistant');
+    // 1512px (16" laptop): outline + editor only.
+    await expect(page.getByRole('complementary', { name: 'Limites' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Testar assistente' })).toHaveCount(0);
+
+    await page.setViewportSize({ width: 2560, height: 1080 });
+    const pane = page.getByRole('complementary', { name: 'Testar assistente' });
+    const frame = pane.locator('iframe[title="Teste do assistente de Limites"]');
+    await expect(frame).toHaveAttribute('src', /module_token=.+&mode=test/);
+    await expect(page.locator('#module-card-31')).toBeVisible();
+
+    // Closing it is remembered.
+    await pane.getByRole('button', { name: 'Fechar teste' }).click();
+    await expect(pane).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('complementary', { name: 'Limites' })).toBeVisible();
+    await expect(pane).toHaveCount(0);
+    await page.getByRole('button', { name: 'Mostrar teste ao lado' }).click();
+    await expect(frame).toBeVisible();
+
+    // A module without a key points to where the link is created.
+    await page.goto('/courses/14?tab=modules&module=32&panel=assistant');
+    await pane.getByRole('button', { name: 'Gerar link' }).click();
+    await expect(page).toHaveURL(/module=32&panel=access/);
+  });
+
   test('a module follows the course instructions or gets its own, from the panel', async ({ page, as, api }) => {
     await as('professor');
     await page.goto('/courses/14?tab=modules&module=32&panel=assistant');
