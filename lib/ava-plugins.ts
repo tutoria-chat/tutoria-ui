@@ -14,8 +14,10 @@ export interface AvaPlugin {
   updatedAt: string;
   /** Approx download size, shown next to the button. */
   size: string;
-  /** Optional illustrated step-by-step guide (PDF), also served from public/. */
+  /** Optional illustrated usage guide for professors (PDF), also served from public/. */
   guide?: string;
+  /** Optional illustrated install guide for the Moodle administrator (PDF). */
+  installGuide?: string;
 }
 
 export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading' | 'integrity', AvaPlugin> = {
@@ -41,6 +43,8 @@ export const AVA_PLUGINS: Record<'activity' | 'block' | 'grading' | 'integrity',
     // pt-BR only. The plugin's in-page help links here too
     // (quiz_tutoria report.php GUIDE_URL) — keep the path stable.
     guide: '/downloads/guia-assistente-de-correcao.pdf',
+    // Install guide (tutoria-guides/guia-instalacao, build.sh): download, key, install, first test.
+    installGuide: '/downloads/guia-instalacao-plugins-tutoria.pdf',
   },
   // Integridade nas Avaliações — Moodle quiz access rule (quizaccess_integridade).
   // Optional companion: records integrity signals during quizzes and shows them

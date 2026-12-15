@@ -68,23 +68,30 @@ export function GradingAssistantSetup() {
         </div>
       </div>
 
-      {/* The full illustrated guide — the same steps, to forward to the Moodle admin and teachers */}
-      {plugin.guide && (
-        <div className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <BookOpen aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            <div className="min-w-0">
-              <p className="font-semibold">{t('guide.button')}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{t('guide.note')}</p>
-            </div>
-          </div>
-          <Button asChild variant="outline" className="shrink-0">
-            <a href={plugin.guide} target="_blank" rel="noopener noreferrer">
-              <Download aria-hidden="true" className="mr-2 h-4 w-4" />
-              {t('guide.open')}
-            </a>
-          </Button>
-        </div>
+      {/* Illustrated PDFs to forward: installing (Moodle admin) and correcting (professors). */}
+      {(plugin.installGuide || plugin.guide) && (
+        <ul className="divide-y rounded-xl border">
+          {([
+            ['install', plugin.installGuide],
+            ['usage', plugin.guide],
+          ] as const).filter(([, href]) => !!href).map(([key, href]) => (
+            <li key={key} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <BookOpen aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <p className="font-semibold">{t(`guide.${key}.title`)}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{t(`guide.${key}.note`)}</p>
+                </div>
+              </div>
+              <Button asChild variant="outline" className="shrink-0">
+                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${t('guide.open')}: ${t(`guide.${key}.title`)}`}>
+                  <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+                  {t('guide.open')}
+                </a>
+              </Button>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/* 1. One-time setup */}

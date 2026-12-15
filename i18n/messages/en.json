@@ -1212,7 +1212,8 @@
         "details": "Details",
         "plan": "Plan and features",
         "grading": "AI grading"
-      }
+      },
+      "addressTitle": "Address"
     },
     "subscription": {
       "title": "Subscription Plan",
@@ -4477,9 +4478,15 @@
         "body": "A plugin that appears inside Moodle quizzes (Results tab). It organises essay answers and drafts formative feedback for each one. The grade is always the teacher's: the AI never suggests or applies a grade, as required by the CNE Guidelines."
       },
       "guide": {
-        "button": "Full illustrated guide (PDF, Portuguese)",
-        "note": "Step by step from scratch: install, generate the key, test, grade and check. Handy to send to your Moodle administrator and teachers.",
-        "open": "Open PDF"
+        "open": "Open PDF",
+        "install": {
+          "title": "Installation guide (PDF)",
+          "note": "For the Moodle administrator: download the plugins, create the key, install, paste the settings and run a first test."
+        },
+        "usage": {
+          "title": "Usage guide for professors (PDF)",
+          "note": "For whoever grades: analyse with AI, review page by page, post the grades and check exam integrity."
+        }
       },
       "status": {
         "enabled": "AI grading is enabled for {name}.",

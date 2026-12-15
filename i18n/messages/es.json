@@ -1174,7 +1174,8 @@
         "details": "Datos",
         "plan": "Plan y funciones",
         "grading": "Corrección con IA"
-      }
+      },
+      "addressTitle": "Dirección"
     },
     "subscription": {
       "title": "Plan de Suscripción",
@@ -4799,9 +4800,15 @@
         "body": "Un plugin que aparece dentro de los cuestionarios de Moodle (pestaña Resultados). Organiza las respuestas de desarrollo y prepara un borrador de retroalimentación para cada una. La nota es siempre del profesor: la IA nunca sugiere ni aplica una nota, según las Directrices del CNE."
       },
       "guide": {
-        "button": "Guía completa con imágenes (PDF, en portugués)",
-        "note": "Paso a paso desde cero: instalar, generar la clave, probar, corregir y verificar. Útil para enviar al administrador de Moodle y a los profesores.",
-        "open": "Abrir PDF"
+        "open": "Abrir PDF",
+        "install": {
+          "title": "Guía de instalación (PDF)",
+          "note": "Para el administrador de Moodle: descargar los plugins, generar la clave, instalar, pegar los datos y hacer la primera prueba."
+        },
+        "usage": {
+          "title": "Guía de uso para profesores (PDF)",
+          "note": "Para quien corrige: analizar con IA, revisar página por página, publicar las notas y ver la integridad de la prueba."
+        }
       },
       "status": {
         "enabled": "Corrección con IA habilitada para {name}.",

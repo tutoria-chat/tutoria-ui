@@ -1174,7 +1174,8 @@
         "details": "Dados",
         "plan": "Plano e recursos",
         "grading": "Correção com IA"
-      }
+      },
+      "addressTitle": "Endereço"
     },
     "subscription": {
       "title": "Plano de Assinatura",
@@ -5509,9 +5510,15 @@
         "body": "Um plugin que aparece dentro dos questionários do Moodle (aba Resultados). Ele organiza as respostas dissertativas e prepara um rascunho de feedback para cada uma. A nota é sempre do professor: a IA nunca sugere nem lança nota, conforme as Diretrizes do CNE."
       },
       "guide": {
-        "button": "Guia completo com imagens (PDF)",
-        "note": "Passo a passo do zero: instalar, gerar a chave, testar, corrigir e conferir. Bom para enviar ao administrador do Moodle e aos professores.",
-        "open": "Abrir PDF"
+        "open": "Abrir PDF",
+        "install": {
+          "title": "Guia de instalação (PDF)",
+          "note": "Para o administrador do Moodle: baixar os plugins, gerar a chave, instalar, colar os dados e fazer o primeiro teste."
+        },
+        "usage": {
+          "title": "Guia de uso para professores (PDF)",
+          "note": "Para quem corrige: analisar com IA, revisar página por página, lançar as notas e ver a integridade da prova."
+        }
       },
       "status": {
         "enabled": "Correção com IA habilitada para {name}.",

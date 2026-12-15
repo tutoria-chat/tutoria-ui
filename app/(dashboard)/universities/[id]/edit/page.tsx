@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/layout/page-header';
 import { SuperAdminOnly } from '@/components/auth/role-guard';
@@ -18,6 +17,7 @@ import { GradingModeCard } from '@/components/universities/GradingModeCard';
 import { GradingLimitsCard } from '@/components/universities/GradingLimitsCard';
 import { formatCNPJ, formatBrazilianPhone, formatCEP, fetchViaCEP } from '@/lib/utils';
 import { Building2, ClipboardCheck, Layers, Loader2 } from 'lucide-react';
+import { TierPicker } from '@/components/universities/tier-picker';
 import { SectionNav } from '@/components/layout/section-nav';
 import type { University, UniversityUpdate, BreadcrumbItem } from '@/lib/types';
 
@@ -271,7 +271,7 @@ export default function EditUniversityPage() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <label htmlFor={id} className="text-sm font-medium">{label}</label>
-          <p className="text-xs text-muted-foreground">{help}</p>
+          <p className="text-sm text-muted-foreground">{help}</p>
         </div>
         <Switch id={id} checked={checked} onCheckedChange={onChange} />
       </div>
@@ -312,28 +312,26 @@ export default function EditUniversityPage() {
         {/* One form for Dados and Plano: switching section keeps what was typed; Salvar sends both. */}
         <form id="university-form" onSubmit={handleSubmit} hidden={section === 'grading'} className="space-y-4">
           {section === 'details' && (
-            <div className="grid items-start gap-4 xl:grid-cols-2">
+            <div className="space-y-4">
               <Card className="py-0">
                 <CardContent className="space-y-4 p-5">
                   <h2 className="text-base font-semibold">{t('universityInfo')}</h2>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
                     {field('name', t('nameLabel'), (
                       <Input id="name" value={formData.name || ''} onChange={(e) => handleChange('name', e.target.value)} placeholder={t('namePlaceholder')} className={errors.name ? 'border-destructive' : ''} maxLength={255} />
                     ), undefined, errors.name)}
                     {field('code', t('codeLabel'), (
                       <Input id="code" value={formData.code || ''} onChange={(e) => handleChange('code', e.target.value)} placeholder={t('codePlaceholder')} className={errors.code ? 'border-destructive' : ''} maxLength={50} required />
                     ), undefined, errors.code)}
-                  </div>
-                  {field('description', t('descriptionLabel'), (
-                    <Textarea id="description" value={formData.description} onChange={(e) => handleChange('description', e.target.value)} placeholder={t('descriptionPlaceholder')} rows={3} />
-                  ))}
-                  <div className="grid gap-4 sm:grid-cols-2">
                     {field('taxId', t('taxIdLabel'), (
                       <Input id="taxId" value={formData.taxId || ''} onChange={(e) => handleChange('taxId', formatCNPJ(e.target.value))} placeholder={t('taxIdPlaceholder')} maxLength={18} />
                     ))}
                     {field('website', t('websiteLabel'), (
                       <Input id="website" type="url" value={formData.website || ''} onChange={(e) => handleChange('website', e.target.value)} placeholder={t('websitePlaceholder')} maxLength={255} />
                     ))}
+                    {field('description', t('descriptionLabel'), (
+                      <Textarea id="description" value={formData.description} onChange={(e) => handleChange('description', e.target.value)} placeholder={t('descriptionPlaceholder')} rows={3} />
+                    ), undefined, undefined, 'col-span-full')}
                   </div>
                 </CardContent>
               </Card>
@@ -341,7 +339,7 @@ export default function EditUniversityPage() {
               <Card className="py-0">
                 <CardContent className="space-y-4 p-5">
                   <h2 className="text-base font-semibold">{t('contactInfo')}</h2>
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
                     {field('contactPerson', t('contactPersonLabel'), (
                       <Input id="contactPerson" value={formData.contactPerson || ''} onChange={(e) => handleChange('contactPerson', e.target.value)} placeholder={t('contactPersonPlaceholder')} maxLength={200} />
                     ))}
@@ -352,21 +350,20 @@ export default function EditUniversityPage() {
                       <Input id="contactPhone" type="tel" value={formData.contactPhone || ''} onChange={(e) => handleChange('contactPhone', formatBrazilianPhone(e.target.value))} placeholder={t('contactPhonePlaceholder')} maxLength={15} />
                     ))}
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)_7rem]">
+                  <h3 className="pt-2 text-sm font-semibold text-muted-foreground">{t('addressTitle')}</h3>
+                  <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
                     {field('postalCode', t('cepLabel'), (
                       <div className="relative">
-                        <Input id="postalCode" value={addressFields.postalCode} onChange={(e) => handleCEPChange(e.target.value)} placeholder={t('cepPlaceholder')} maxLength={20} />
+                        <Input id="postalCode" value={addressFields.postalCode} onChange={(e) => handleCEPChange(e.target.value)} placeholder={t('cepPlaceholder')} maxLength={20} aria-describedby="postalCode-help" />
                         {isFetchingCEP && <Loader2 aria-hidden="true" className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
                       </div>
-                    ), t('cepHelpText'))}
+                    ))}
                     {field('street', t('streetLabel'), (
                       <Input id="street" value={addressFields.street} onChange={(e) => handleAddressFieldChange('street', e.target.value)} placeholder={t('streetPlaceholder')} maxLength={200} />
                     ))}
                     {field('streetNumber', t('streetNumberLabel'), (
                       <Input id="streetNumber" value={addressFields.streetNumber} onChange={(e) => handleAddressFieldChange('streetNumber', e.target.value)} placeholder={t('streetNumberPlaceholder')} maxLength={20} />
                     ))}
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem]">
                     {field('complement', t('complementLabel'), (
                       <Input id="complement" value={addressFields.complement} onChange={(e) => handleAddressFieldChange('complement', e.target.value)} placeholder={t('complementPlaceholder')} maxLength={100} />
                     ))}
@@ -380,31 +377,23 @@ export default function EditUniversityPage() {
                       <Input id="state" value={addressFields.state} onChange={(e) => handleAddressFieldChange('state', e.target.value)} placeholder={t('statePlaceholder')} maxLength={2} />
                     ))}
                   </div>
+                  <p id="postalCode-help" className="text-xs text-muted-foreground">{t('cepHelpText')}</p>
                 </CardContent>
               </Card>
             </div>
           )}
 
           {section === 'plan' && (
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+            <div className="space-y-4">
               <Card className="py-0">
                 <CardContent className="space-y-4 p-5">
-                  <h2 className="text-base font-semibold">{tTiers('title')}</h2>
-                  {field('subscriptionTier', tTiers('tierLabel'), (
-                    <Select value={formData.subscriptionTier?.toString() || '3'} onValueChange={(value) => handleChange('subscriptionTier', parseInt(value))}>
-                      <SelectTrigger id="subscriptionTier" className="w-full"><SelectValue placeholder={tTiers('selectPlaceholder')} /></SelectTrigger>
-                      <SelectContent>
-                        {([['1', 'tierStarter'], ['2', 'tierProfessional'], ['3', 'tierBusiness']] as const).map(([value, key]) => (
-                          <SelectItem key={value} value={value}>
-                            <span className="font-medium">{tTiers(key)}</span>
-                            <span className="ml-2 text-xs text-muted-foreground">{tTiers(`${key}Desc`)}</span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ), tTiers('tierHelpText'))}
+                  <div>
+                    <h2 className="text-base font-semibold">{tTiers('title')}</h2>
+                    <p className="text-sm text-muted-foreground">{tTiers('tierHelpText')}</p>
+                  </div>
+                  <TierPicker value={formData.subscriptionTier ?? 3} onChange={(tier) => handleChange('subscriptionTier', tier)} />
                   {toggle('isEnterprise', tTiers('isEnterpriseLabel'), tTiers('isEnterpriseHelp'), isEnterprise, setIsEnterprise, isEnterprise ? (
-                    <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+                    <div className="grid gap-x-5 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))] border-t pt-3">
                       {field('maxCourses', tTiers('maxCoursesLabel'), (
                         <Input id="maxCourses" type="number" min={0} value={maxCourses} onChange={(e) => setMaxCourses(parseInt(e.target.value) || 0)} placeholder={tTiers('maxCoursesPlaceholder')} />
                       ), tTiers('maxCoursesHelp'))}
@@ -422,11 +411,11 @@ export default function EditUniversityPage() {
               <Card className="py-0">
                 <CardContent className="space-y-4 p-5">
                   <h2 className="text-base font-semibold">{t('featuresTitle')}</h2>
-                  <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(18rem,1fr))]">
+                  <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]">
                     {toggle('hasTutorChat', tTiers('hasTutorChatLabel'), tTiers('hasTutorChatHelp'), hasTutorChat, setHasTutorChat, hasTutorChat ? (
                       <div className="flex items-center justify-between gap-3 border-t pt-3">
-                        <label htmlFor="dailyChatMessageLimit" className="text-xs text-muted-foreground">{tTiers('dailyChatMessageLimitLabel')}</label>
-                        <Input id="dailyChatMessageLimit" type="number" min={1} max={1000} className="h-8 w-24" value={dailyChatMessageLimit} onChange={(e) => setDailyChatMessageLimit(e.target.value)} />
+                        <label htmlFor="dailyChatMessageLimit" className="text-sm text-muted-foreground">{tTiers('dailyChatMessageLimitLabel')}</label>
+                        <Input id="dailyChatMessageLimit" type="number" min={1} max={1000} className="w-24" value={dailyChatMessageLimit} onChange={(e) => setDailyChatMessageLimit(e.target.value)} />
                       </div>
                     ) : undefined)}
                     {toggle('hasAssignments', tTiers('hasAssignmentsLabel'), tTiers('hasAssignmentsHelp'), hasAssignments, setHasAssignments)}
@@ -442,7 +431,7 @@ export default function EditUniversityPage() {
         </form>
 
         {section === 'grading' && (
-          <div className="grid items-start gap-4 2xl:grid-cols-2">
+          <div className="space-y-4">
             <GradingModeCard universityId={universityId} />
             <GradingLimitsCard universityId={universityId} />
           </div>

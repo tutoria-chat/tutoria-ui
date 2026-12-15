@@ -60,10 +60,11 @@ test.describe('institution edit', () => {
     await expect(page).toHaveURL(/section=plan/);
     // The test institution already has Provas: turning it off must be sent.
     await page.getByRole('switch', { name: /Provas/ }).click();
+    await page.getByRole('radio', { name: /Professional/ }).click();
     await page.getByRole('button', { name: 'Salvar alterações' }).click();
 
     await expect.poll(() => api.callsTo('PUT', `/api/universities/${UNIVERSITY_ID}`).length).toBe(1);
-    expect(api.callsTo('PUT', `/api/universities/${UNIVERSITY_ID}`)[0].body).toMatchObject({ name: 'Uniteste Renomeada', hasExams: false });
+    expect(api.callsTo('PUT', `/api/universities/${UNIVERSITY_ID}`)[0].body).toMatchObject({ name: 'Uniteste Renomeada', hasExams: false, subscriptionTier: 2 });
     await expect(page).toHaveURL(new RegExp(`/universities/${UNIVERSITY_ID}$`));
 
     await page.goto(`/universities/${UNIVERSITY_ID}/edit?section=grading`);
