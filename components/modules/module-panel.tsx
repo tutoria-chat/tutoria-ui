@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Code2, Copy, KeyRound, Loader2, Pencil, Play, Plus, Trash2, Workflow } from 'lucide-react';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Code2, Copy, KeyRound, Loader2, Pencil, Play, Plus, Trash2, Workflow, X } from 'lucide-react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,8 @@ interface ModulePanelProps {
   /** The module changed (name, instructions, keys…) or was deleted. */
   onChanged: () => void;
   canEdit: boolean;
+  /** Render inline next to the outline (wide screens) instead of as a slide-over. */
+  docked?: boolean;
 }
 
 /** Copy of the student link: no staff token in it, safe to share. */
@@ -44,7 +46,7 @@ export const studentLink = (token: string) => `${APP_CONFIG.widgetUrl}/?module_t
  * students reach it, and its basic data. Opens over the course page (URL `?module=<id>`),
  * so the professor never leaves the discipline.
  */
-export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault, onChanged, canEdit }: ModulePanelProps) {
+export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault, onChanged, canEdit, docked = false }: ModulePanelProps) {
   const t = useTranslations('moduleWorkspace.panel');
   const tCommon = useTranslations('common');
   const [module, setModule] = useState<Module | null>(null);
@@ -78,41 +80,34 @@ export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault
   const activeToken = tokens.find((k) => k.isActive);
   const testAsStudent = activeToken ? () => openStaffWidget({ moduleToken: activeToken.token, mode: 'test' }) : null;
 
-  return (
-    <Sheet open={moduleId !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        closeLabel={tCommon('buttons.close')}
-        aria-describedby={undefined}
-        tabIndex={-1}
-        // Focus the panel itself, not its first tab, so the open tab isn't shown as focused.
-        onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement | null)?.focus?.(); }}
-      >
-        <SheetHeader>
-          <SheetTitle>{module?.name ?? t('loadingTitle')}</SheetTitle>
-          {module && (
-            <SheetDescription>
-              {[module.code, t('keysCount', { count: tokens.filter((k) => k.isActive).length })].filter(Boolean).join(' · ')}
-            </SheetDescription>
-          )}
-          <nav aria-label={t('tabsLabel')} className="-mb-4 flex gap-1 pt-3">
-            {MODULE_PANEL_TABS.map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onTabChange(key)}
-                aria-current={tab === key ? 'page' : undefined}
-                className={cn(
-                  'border-b-2 px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-                  tab === key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {t(`tabs.${key}`)}
-              </button>
-            ))}
-          </nav>
-        </SheetHeader>
+  const heading = (
+    <>
+      {module && (
+        <p className="text-sm text-muted-foreground">
+          {[module.code, t('keysCount', { count: tokens.filter((k) => k.isActive).length })].filter(Boolean).join(' · ')}
+        </p>
+      )}
+      <nav aria-label={t('tabsLabel')} className="-mb-px flex gap-1 overflow-x-auto pt-2">
+        {MODULE_PANEL_TABS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onTabChange(key)}
+            aria-current={tab === key ? 'page' : undefined}
+            className={cn(
+              'shrink-0 border-b-2 px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+              tab === key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {t(`tabs.${key}`)}
+          </button>
+        ))}
+      </nav>
+    </>
+  );
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+  const content = (
+    <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
           {loading && !module ? (
             <div className="flex justify-center py-16"><LoadingSpinner size="lg" className="text-primary" /></div>
           ) : failed || !module ? (
@@ -135,6 +130,47 @@ export function ModulePanel({ moduleId, tab, onTabChange, onClose, courseDefault
             />
           )}
         </div>
+  );
+
+  // Wide screens: the panel sits next to the outline (list + detail), nothing is covered.
+  if (docked) {
+    if (moduleId === null) return null;
+    return (
+      <aside
+        aria-label={module?.name ?? t('loadingTitle')}
+        className="sticky top-16 flex max-h-[calc(100vh-5rem)] min-w-0 flex-col overflow-hidden rounded-lg border bg-card"
+      >
+        <div className="relative border-b px-4 pb-0 pt-3 pr-12 sm:px-5">
+          <h2 className="truncate text-base font-semibold">{module?.name ?? t('loadingTitle')}</h2>
+          {heading}
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-3 top-3 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+            <span className="sr-only">{tCommon('buttons.close')}</span>
+          </button>
+        </div>
+        {content}
+      </aside>
+    );
+  }
+
+  return (
+    <Sheet open={moduleId !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        closeLabel={tCommon('buttons.close')}
+        aria-describedby={undefined}
+        tabIndex={-1}
+        // Focus the panel itself, not its first tab, so the open tab isn't shown as focused.
+        onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement | null)?.focus?.(); }}
+      >
+        <SheetHeader className="pb-0">
+          <SheetTitle>{module?.name ?? t('loadingTitle')}</SheetTitle>
+          {heading}
+        </SheetHeader>
+        {content}
       </SheetContent>
     </Sheet>
   );

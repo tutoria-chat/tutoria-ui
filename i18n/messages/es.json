@@ -1035,7 +1035,9 @@
       },
       "tabs": {
         "courses": "Cursos",
-        "professors": "Profesores"
+        "professors": "Profesores",
+        "label": "Secciones de la institución",
+        "institution": "Institución"
       },
       "info": {
         "title": "Información de la Institución Educativa",
@@ -1052,9 +1054,9 @@
       "courseColumns": {
         "name": "Curso",
         "modules": "Módulos",
-        "modulesCount": "{count} módulos",
+        "modulesCount": "{count, plural, =0 {0 módulos} one {# módulo} other {# módulos}}",
         "professors": "Profesores",
-        "professorsCount": "{count} profesores",
+        "professorsCount": "{count, plural, =0 {0 profesores} one {# profesor} other {# profesores}}",
         "createdAt": "Creado el",
         "actions": "Acciones"
       },
@@ -1072,7 +1074,18 @@
         "description": "Cursos ofrecidos por esta institución educativa",
         "newCourse": "Nuevo curso",
         "searchPlaceholder": "Buscar cursos...",
-        "emptyMessage": "Aún no hay cursos registrados."
+        "emptyMessage": "Aún no hay cursos registrados.",
+        "showing": "{from}–{to} de {total}",
+        "noResults": "No se encontraron asignaturas.",
+        "noModules": "Sin módulos",
+        "studentsCount": "{count, plural, =0 {0 alumnos} one {# alumno} other {# alumnos}}",
+        "inactive": "Inactiva",
+        "actionsFor": "Acciones de {name}",
+        "viewLabel": "Vista",
+        "view": {
+          "grid": "Tarjetas",
+          "list": "Lista"
+        }
       },
       "professorsTab": {
         "title": "Profesores",
@@ -6641,7 +6654,13 @@
       "taskBadge": "Tarea",
       "examBadge": "Examen",
       "draft": "Borrador",
-      "hidden": "Oculto"
+      "hidden": "Oculto",
+      "copyLink": "Copiar enlace",
+      "copyLinkFor": "Copiar enlace de {name}",
+      "createLink": "Generar enlace",
+      "createLinkFor": "Generar enlace de {name}",
+      "linkCopied": "Enlace de los alumnos copiado",
+      "linkCopyError": "No se pudo copiar el enlace"
     },
     "material": {
       "empty": "Aún no hay material. Suba PDF, presentaciones o videos de YouTube.",

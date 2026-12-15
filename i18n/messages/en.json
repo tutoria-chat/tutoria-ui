@@ -1073,7 +1073,9 @@
       },
       "tabs": {
         "courses": "Courses",
-        "professors": "Professors"
+        "professors": "Professors",
+        "label": "Institution sections",
+        "institution": "Institution"
       },
       "info": {
         "title": "Institution Information",
@@ -1090,9 +1092,9 @@
       "courseColumns": {
         "name": "Course",
         "modules": "Modules",
-        "modulesCount": "{count} modules",
+        "modulesCount": "{count, plural, one {# module} other {# modules}}",
         "professors": "Professors",
-        "professorsCount": "{count} professors",
+        "professorsCount": "{count, plural, one {# professor} other {# professors}}",
         "createdAt": "Created at",
         "actions": "Actions"
       },
@@ -1110,7 +1112,18 @@
         "description": "Courses offered by this institution",
         "newCourse": "New Course",
         "searchPlaceholder": "Search courses...",
-        "emptyMessage": "No courses registered yet."
+        "emptyMessage": "No courses registered yet.",
+        "showing": "{from}–{to} of {total}",
+        "noResults": "No courses found.",
+        "noModules": "No modules",
+        "studentsCount": "{count, plural, one {# student} other {# students}}",
+        "inactive": "Inactive",
+        "actionsFor": "Actions for {name}",
+        "viewLabel": "View",
+        "view": {
+          "grid": "Cards",
+          "list": "List"
+        }
       },
       "professorsTab": {
         "title": "Professors",
@@ -6404,7 +6417,13 @@
       "taskBadge": "Task",
       "examBadge": "Exam",
       "draft": "Draft",
-      "hidden": "Hidden"
+      "hidden": "Hidden",
+      "copyLink": "Copy link",
+      "copyLinkFor": "Copy link for {name}",
+      "createLink": "Create link",
+      "createLinkFor": "Create link for {name}",
+      "linkCopied": "Student link copied",
+      "linkCopyError": "Could not copy the link"
     },
     "material": {
       "empty": "No material yet. Upload PDFs, slides or YouTube videos.",

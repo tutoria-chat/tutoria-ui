@@ -91,6 +91,7 @@ test.describe('who creates disciplines', () => {
   test('a manager allows it, and then a professor creates their own discipline', async ({ page, as, api, world }) => {
     await as('manager');
     await page.goto('/universities/9');
+    await page.getByRole('navigation', { name: 'Seções da instituição' }).getByRole('link', { name: /Instituição/ }).click();
     await page.getByRole('switch', { name: 'Professores podem criar disciplinas' }).click();
     await expect.poll(() => api.callsTo('PUT', '/api/universities/9/settings/course-creation').length).toBe(1);
     expect(api.callsTo('PUT', '/api/universities/9/settings/course-creation')[0].body).toEqual({ allow: true });

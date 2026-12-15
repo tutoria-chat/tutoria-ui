@@ -48,8 +48,8 @@ export function Header({ onMenuToggle, isSidebarOpen = false }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-20 items-center px-4 sm:px-6 lg:px-8 max-w-[1920px] 2xl:max-w-[2200px] mx-auto w-full">
-        <div className="max-w-[1600px] mx-auto w-full flex items-center">
+      <div className="mx-auto flex h-14 w-full max-w-[3200px] items-center px-4 sm:px-6 lg:px-8">
+        <div className="flex w-full items-center">
         {/* Mobile menu button */}
         <Button
           variant="ghost"

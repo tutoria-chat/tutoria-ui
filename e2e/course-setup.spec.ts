@@ -49,7 +49,8 @@ test.describe('setting up a discipline', () => {
     await expect(card.getByText('limites.pdf')).toBeVisible();
 
     await card.getByRole('button', { name: /Assistente e acesso/ }).click();
-    const panel = page.getByRole('dialog', { name: 'Limites' });
+    // Wide screens dock the panel beside the outline.
+    const panel = page.getByRole('complementary', { name: 'Limites' });
     await panel.getByRole('button', { name: 'Acesso' }).click();
     await expect(panel.getByText('Turma 2027.1')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Copiar link para alunos' })).toBeVisible();

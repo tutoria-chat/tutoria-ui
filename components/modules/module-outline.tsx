@@ -10,7 +10,9 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  Copy,
   FileText,
+  Link2,
   GripVertical,
   KeyRound,
   MoreHorizontal,
@@ -29,10 +31,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ModuleMaterial, useModuleFiles } from '@/components/modules/module-material';
-import type { ModulePanelTab } from '@/components/modules/module-panel';
+import { studentLink, type ModulePanelTab } from '@/components/modules/module-panel';
 import { apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import type { Assignment, ExamListItem, Module } from '@/lib/types';
+import type { Assignment, ExamListItem, Module, ModuleAccessToken } from '@/lib/types';
 
 interface ModuleOutlineProps {
   courseId: number;
@@ -55,6 +57,10 @@ interface ModuleOutlineProps {
   onChanged: () => void;
   /** Expand and scroll to this module (old /modules/{id} links). */
   focusModuleId?: number | null;
+  /** Module open in the docked panel: highlighted in the list. */
+  selectedModuleId?: number | null;
+  /** 2 = two columns on very wide screens (nothing docked beside the outline). */
+  columns?: 1 | 2;
 }
 
 const byPosition = (a: Module, b: Module) => (a.position ?? 0) - (b.position ?? 0) || a.name.localeCompare(b.name);
@@ -162,7 +168,10 @@ export function ModuleOutline(props: ModuleOutlineProps) {
           )}
         </div>
       </div>
-      <ol className="space-y-3" aria-label={t('listLabel')}>
+      <ol
+        className={cn('grid items-start gap-2', props.columns === 2 && 'min-[1800px]:grid-cols-2')}
+        aria-label={t('listLabel')}
+      >
         {order.map((module, index) => (
           <ModuleCard
             key={module.id}
@@ -208,6 +217,7 @@ function ModuleCard({
   onOpenExam,
   onOpenTasks,
   onChanged,
+  selectedModuleId,
 }: ModuleOutlineProps & {
   module: Module;
   index: number;
@@ -239,18 +249,43 @@ function ModuleCard({
     moduleTasks.length ? t('tasks', { count: moduleTasks.length }) : null,
   ].filter(Boolean).join(' · ');
 
+  // The last step of the flow (send the module to the students) is one click from the outline.
+  const [copying, setCopying] = useState(false);
+  const copyStudentLink = async () => {
+    setCopying(true);
+    try {
+      const res = await apiClient.getModuleTokens({ moduleId: module.id, page: 1, size: 100 } as Parameters<typeof apiClient.getModuleTokens>[0]);
+      const active = (res.items as ModuleAccessToken[]).find((k) => k.isActive);
+      if (!active) {
+        onOpenPanel(module.id, 'access');
+        return;
+      }
+      await navigator.clipboard.writeText(studentLink(active.token));
+      toast.success(t('linkCopied'));
+    } catch {
+      toast.error(t('linkCopyError'));
+    } finally {
+      setCopying(false);
+    }
+  };
+
   const assistantLabel = ownInstructions ? t('assistantOwn') : courseDefault?.trim() ? t('assistantCourse') : t('assistantNone');
   const bodyId = `module-body-${module.id}`;
 
   return (
     <li
       id={`module-card-${module.id}`}
-      className={cn('scroll-mt-24 rounded-xl border bg-card transition-shadow', dragging && 'opacity-50', dropTarget && 'ring-2 ring-primary')}
+      className={cn(
+        'scroll-mt-24 rounded-lg border bg-card transition-shadow',
+        selectedModuleId === module.id && 'border-primary/70 ring-1 ring-primary/40',
+        dragging && 'opacity-50',
+        dropTarget && 'ring-2 ring-primary',
+      )}
       onDragOver={(e) => { if (canEdit) { e.preventDefault(); setDropTarget(true); } }}
       onDragLeave={() => setDropTarget(false)}
       onDrop={(e) => { e.preventDefault(); setDropTarget(false); onDrop(); }}
     >
-      <div className="flex items-center gap-2 p-3 sm:p-4">
+      <div className="@container flex items-center gap-2 px-3 py-2.5">
         {canEdit && total > 1 && (
           <span
             draggable
@@ -276,21 +311,38 @@ function ModuleCard({
             <span className="block truncate text-xs text-muted-foreground">{summary}</span>
           </span>
         </button>
-        <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 @3xl:flex">
           {known && (
             <Badge variant="outline" className={cn('gap-1 text-xs', ownInstructions || courseDefault?.trim() ? 'text-foreground' : 'text-muted-foreground')}>
               <Bot className="h-3 w-3" aria-hidden />
               {assistantLabel}
             </Badge>
           )}
-          <Badge
-            variant="outline"
-            className={cn('gap-1 text-xs', keys > 0 ? 'text-foreground' : 'border-amber-300 text-amber-700 dark:border-amber-800 dark:text-amber-400')}
-          >
-            <KeyRound className="h-3 w-3" aria-hidden />
-            {keys > 0 ? t('keys', { count: keys }) : t('noKeys')}
-          </Badge>
         </div>
+        {keys > 0 ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={copyStudentLink}
+            disabled={copying}
+            aria-label={t('copyLinkFor', { name: module.name })}
+          >
+            <Copy className="h-4 w-4 @md:mr-1.5" />
+            <span className="hidden @md:inline">{t('copyLink')}</span>
+          </Button>
+        ) : canEdit ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 border-amber-300 text-amber-700 dark:border-amber-800 dark:text-amber-400"
+            onClick={() => onOpenPanel(module.id, 'access')}
+            aria-label={t('createLinkFor', { name: module.name })}
+          >
+            <Link2 className="h-4 w-4 @md:mr-1.5" />
+            <span className="hidden @md:inline">{t('createLink')}</span>
+          </Button>
+        ) : null}
         <Button
           variant="outline"
           size="sm"
@@ -298,8 +350,8 @@ function ModuleCard({
           onClick={() => onOpenPanel(module.id, 'assistant')}
           aria-label={t('configureFor', { name: module.name })}
         >
-          <Settings2 className="h-4 w-4 sm:mr-1.5" />
-          <span className="hidden sm:inline">{t('configure')}</span>
+          <Settings2 className="h-4 w-4 @2xl:mr-1.5" />
+          <span className="hidden @2xl:inline">{t('configure')}</span>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -323,8 +375,14 @@ function ModuleCard({
       </div>
 
       {expanded && (
-        <div id={bodyId} className="space-y-5 border-t px-4 pb-4 pt-4 sm:px-6">
-          <section className="space-y-2" aria-labelledby={`material-${module.id}`}>
+        <div
+          id={bodyId}
+          className={cn(
+            'grid gap-5 border-t px-3 py-3 sm:px-4',
+            (moduleExams.length > 0 || moduleTasks.length > 0) && '2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
+          )}
+        >
+          <section className="min-w-0 space-y-2" aria-labelledby={`material-${module.id}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 id={`material-${module.id}`} className="text-sm font-semibold">{t('materialTitle')}</h3>
               {canEdit && (
@@ -360,7 +418,7 @@ function ModuleCard({
           </section>
 
           {(moduleExams.length > 0 || moduleTasks.length > 0) && (
-            <section className="space-y-2" aria-labelledby={`activities-${module.id}`}>
+            <section className="min-w-0 space-y-2" aria-labelledby={`activities-${module.id}`}>
               <h3 id={`activities-${module.id}`} className="text-sm font-semibold">{t('activitiesTitle')}</h3>
               <ul className="divide-y rounded-lg border">
                 {moduleTasks.map((task) => (

@@ -146,13 +146,37 @@ test.describe('module outline and panel', () => {
     await expect(outline.locator('li').first()).toContainText('Limites');
     await expect(page.locator('#module-card-31')).toContainText('Instruções próprias');
     await expect(page.locator('#module-card-32')).toContainText('Instruções da disciplina');
-    await expect(page.locator('#module-card-32')).toContainText('Sem acesso');
+    await expect(page.locator('#module-card-32').getByRole('button', { name: 'Gerar link de Derivadas' })).toBeVisible();
+  });
+
+  test('the student link is copied straight from the outline', async ({ page, context, as, api }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await as('professor');
+    await page.goto('/courses/14?tab=modules');
+    await page.getByRole('button', { name: 'Copiar link de Limites' }).click();
+    await expect(page.getByText('Link dos alunos copiado')).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(/\?module_token=/);
+    expect(copied).not.toMatch(/tutoria_token|session/);
+    // A module without a key opens its access section instead.
+    await page.getByRole('button', { name: 'Gerar link de Derivadas' }).click();
+    await expect(page).toHaveURL(/module=32&panel=access/);
+    void api;
+  });
+
+  test('on a wide screen the module panel sits beside the outline; on a laptop it slides over', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/courses/14?tab=modules&module=31&panel=assistant');
+    await expect(page.getByRole('complementary', { name: 'Limites' })).toBeVisible();
+    await expect(page.locator('#module-card-31')).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByRole('dialog', { name: 'Limites' })).toBeVisible();
   });
 
   test('a module follows the course instructions or gets its own, from the panel', async ({ page, as, api }) => {
     await as('professor');
     await page.goto('/courses/14?tab=modules&module=32&panel=assistant');
-    const panel = page.getByRole('dialog', { name: 'Derivadas' });
+    const panel = page.getByRole('complementary', { name: 'Derivadas' });
     await expect(panel.getByRole('radio', { name: /Usar as instruções da disciplina/ })).toBeChecked();
     await expect(panel.getByText('Explique passo a passo, com exemplos.')).toBeVisible();
 
@@ -204,7 +228,7 @@ test.describe('module outline and panel', () => {
   test('access keys are created and shared from the module panel', async ({ page, as }) => {
     await as('professor');
     await page.goto('/courses/14?tab=modules&module=31&panel=access');
-    const panel = page.getByRole('dialog', { name: 'Limites' });
+    const panel = page.getByRole('complementary', { name: 'Limites' });
     await expect(panel.getByText('Turma 2027.1')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Código para incorporar' })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Testar como aluno' })).toBeVisible();

@@ -224,7 +224,7 @@ export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleC
         onClick={handleItemClick}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'group flex h-10 items-center rounded-lg text-[15px] transition-colors outline-none',
+          'group flex h-9 items-center rounded-lg text-sm transition-colors outline-none',
           'focus-visible:ring-2 focus-visible:ring-ring',
           collapsed ? 'justify-center px-0' : 'gap-3 px-3',
           active
@@ -328,7 +328,7 @@ export function Sidebar({ isOpen = true, onClose, isCollapsed = false, onToggleC
           'border-r border-sidebar-border lg:border lg:border-sidebar-border',
           'lg:bottom-3 lg:left-3 lg:top-3 lg:rounded-2xl lg:shadow-xl',
           'dark:ring-1 dark:ring-white/[0.06] dark:lg:shadow-[0_0_40px_rgba(0,0,0,0.5)]',
-          collapsed ? 'lg:w-[72px]' : 'lg:w-64',
+          collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64',
           'bottom-0 left-0 top-0 w-72 rounded-none shadow-2xl',
           'lg:translate-x-0',
           isOpen ? 'translate-x-0' : '-translate-x-full',

@@ -63,7 +63,8 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { useFetch } from '@/lib/hooks';
 import { apiClient, ApiError } from '@/lib/api';
 import { ACCEPTED_IMPORT_ACCEPT, isAcceptedImportFile, translateImportError } from '@/lib/student-import-errors';
-import { formatDateShort, hasBeenUpdated } from '@/lib/utils';
+import { cn, formatDateShort, hasBeenUpdated } from '@/lib/utils';
+import { useMediaQuery, SPLIT_VIEW_QUERY } from '@/lib/hooks/use-media-query';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -107,6 +108,7 @@ export default function CourseDetailsPage() {
   const [panelModuleId, setPanelModuleId] = useState<number | null>(() =>
     typeof window === 'undefined' ? null : Number(new URLSearchParams(window.location.search).get('module')) || null,
   );
+  const isSplitView = useMediaQuery(SPLIT_VIEW_QUERY);
   const [panelTab, setPanelTab] = useState<ModulePanelTab>(() => {
     if (typeof window === 'undefined') return 'assistant';
     const requested = new URLSearchParams(window.location.search).get('panel');
@@ -942,6 +944,9 @@ export default function CourseDetailsPage() {
   };
   const ownInstructionsById = courseAssistant ? new Map(courseAssistant.modules.map((m) => [m.id, !m.usesCourseDefault])) : null;
   const assistantConfigured = !!courseAssistant && (!!courseAssistant.instructions?.trim() || courseAssistant.modules.some((m) => !m.usesCourseDefault));
+  // List + detail side by side on wide screens when the outline is showing; slide-over otherwise.
+  const panelDocked = isSplitView && activeTab === 'modules';
+
   const readiness = [
     outlineModules.length > 0,
     outlineModules.some((m) => (m.filesCount ?? 0) > 0),
@@ -962,13 +967,13 @@ export default function CourseDetailsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={course.name}
         description={[course.code, course.universityName].filter(Boolean).join(' · ')}
         breadcrumbs={breadcrumbs}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {outlineLoaded && (
               <button
                 type="button"
@@ -981,14 +986,14 @@ export default function CourseDetailsPage() {
                 {readyCount === readiness.length ? tWorkspace('readiness.ready') : tWorkspace('readiness.steps', { done: readyCount, total: readiness.length })}
               </button>
             )}
-            <Button variant="outline" asChild>
+            <Button variant="outline" size="sm" asChild>
               <Link href="/professor-agent">
                 <Eye className="mr-2 h-4 w-4" />
                 {tWorkspace('testAsStudent')}
               </Link>
             </Button>
             <AdminProfessorOnly>
-              <Button variant="outline" asChild>
+              <Button variant="outline" size="sm" asChild>
                 <Link href={`/courses/${courseId}/edit`}>
                   <Edit className="mr-2 h-4 w-4" />
                   {t('editCourse')}
@@ -1104,6 +1109,7 @@ export default function CourseDetailsPage() {
         )}
 
         {activeTab === 'modules' && (
+          <div className={cn('grid items-start gap-4', panelDocked && panelModuleId !== null && 'grid-cols-[minmax(0,1fr)_minmax(26rem,38rem)]')}>
           <ModuleOutline
             courseId={parseInt(courseId)}
             modules={outlineModules}
@@ -1122,7 +1128,22 @@ export default function CourseDetailsPage() {
             onOpenTasks={() => setActiveTab('assignments')}
             onChanged={() => { void loadOutline(); refetchModules(); }}
             focusModuleId={focusModuleId}
+            selectedModuleId={panelDocked ? panelModuleId : null}
+            columns={panelDocked && panelModuleId === null ? 2 : 1}
           />
+          {panelDocked && (
+            <ModulePanel
+              docked
+              moduleId={panelModuleId}
+              tab={panelTab}
+              onTabChange={setPanelTab}
+              onClose={() => setPanelModuleId(null)}
+              courseDefault={courseAssistant?.instructions ?? null}
+              onChanged={() => { void loadOutline(); refetchModules(); setAssistantReloadKey((k) => k + 1); }}
+              canEdit={canAddModule()}
+            />
+          )}
+          </div>
         )}
 
         {activeTab === 'assistant' && (
@@ -1773,7 +1794,7 @@ export default function CourseDetailsPage() {
 
       {dialog}
       <ModulePanel
-        moduleId={panelModuleId}
+        moduleId={panelDocked ? null : panelModuleId}
         tab={panelTab}
         onTabChange={setPanelTab}
         onClose={() => setPanelModuleId(null)}

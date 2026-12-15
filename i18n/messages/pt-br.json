@@ -1035,7 +1035,9 @@
       },
       "tabs": {
         "courses": "Disciplinas",
-        "professors": "Professores"
+        "professors": "Professores",
+        "label": "Seções da instituição",
+        "institution": "Instituição"
       },
       "info": {
         "title": "Informações da Instituição de Ensino",
@@ -1052,9 +1054,9 @@
       "courseColumns": {
         "name": "Disciplina",
         "modules": "Módulos",
-        "modulesCount": "{count} módulos",
+        "modulesCount": "{count, plural, =0 {0 módulos} one {# módulo} other {# módulos}}",
         "professors": "Professores",
-        "professorsCount": "{count} professores",
+        "professorsCount": "{count, plural, =0 {0 professores} one {# professor} other {# professores}}",
         "createdAt": "Criado em",
         "actions": "Ações"
       },
@@ -1072,7 +1074,18 @@
         "description": "Disciplinas oferecidas por esta instituição de ensino",
         "newCourse": "Nova Disciplina",
         "searchPlaceholder": "Buscar disciplinas...",
-        "emptyMessage": "Nenhuma disciplina cadastrada ainda."
+        "emptyMessage": "Nenhuma disciplina cadastrada ainda.",
+        "showing": "{from}–{to} de {total}",
+        "noResults": "Nenhuma disciplina encontrada.",
+        "noModules": "Sem módulos",
+        "studentsCount": "{count, plural, =0 {0 alunos} one {# aluno} other {# alunos}}",
+        "inactive": "Inativa",
+        "actionsFor": "Ações de {name}",
+        "viewLabel": "Exibição",
+        "view": {
+          "grid": "Cartões",
+          "list": "Lista"
+        }
       },
       "professorsTab": {
         "title": "Professores",
@@ -7351,7 +7364,13 @@
       "taskBadge": "Tarefa",
       "examBadge": "Prova",
       "draft": "Rascunho",
-      "hidden": "Oculta"
+      "hidden": "Oculta",
+      "copyLink": "Copiar link",
+      "copyLinkFor": "Copiar link de {name}",
+      "createLink": "Gerar link",
+      "createLinkFor": "Gerar link de {name}",
+      "linkCopied": "Link dos alunos copiado",
+      "linkCopyError": "Não foi possível copiar o link"
     },
     "material": {
       "empty": "Nenhum material ainda. Envie PDFs, apresentações ou vídeos do YouTube.",

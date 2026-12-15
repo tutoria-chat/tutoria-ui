@@ -70,8 +70,8 @@ export function DashboardLayoutWrapper({
             "lg:transition-[margin-left] lg:duration-300 lg:ease-in-out",
             // Desktop margins — sidebar is fixed/floating so content needs offset
             hasMounted
-              ? (isCollapsed ? "lg:ml-[96px]" : "lg:ml-[280px]")
-              : "lg:ml-[280px]"
+              ? (isCollapsed ? "lg:ml-[6.25rem]" : "lg:ml-[17.75rem]")
+              : "lg:ml-[17.75rem]"
           )}
         >
           <ImpersonationBanner />
@@ -84,10 +84,8 @@ export function DashboardLayoutWrapper({
 
           {/* Page content */}
           <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
-            <div className="container mx-auto py-6 px-4 sm:px-6 lg:px-8 max-w-[1920px] 2xl:max-w-[2200px]">
-              <div className="max-w-[1600px] mx-auto">
-                {children}
-              </div>
+            <div className="mx-auto w-full max-w-[3200px] px-4 py-5 sm:px-6 lg:px-8">
+              {children}
             </div>
           </main>
         </div>

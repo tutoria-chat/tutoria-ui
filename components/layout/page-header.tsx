@@ -32,7 +32,7 @@ export function PageHeader({ title, description, breadcrumbs = [], actions, chil
   const Heading = embedded ? 'h2' : 'h1';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {!embedded && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -40,15 +40,15 @@ export function PageHeader({ title, description, breadcrumbs = [], actions, chil
           <Heading
             className={cn(
               'truncate font-bold tracking-tight',
-              embedded ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl',
+              embedded ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl',
             )}
           >
             {title}
           </Heading>
-          {description && <p className="text-sm text-muted-foreground sm:text-base">{description}</p>}
+          {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
 
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0 [&>div]:flex-wrap">{actions}</div>}
       </div>
 
       {children}
