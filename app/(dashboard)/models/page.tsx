@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Bot, Key, Settings2, Building2, Plus, Edit, Trash2, Power, PowerOff, FileText, Sparkles, BarChart3, CheckCircle2, XCircle } from 'lucide-react';
+import { Bot, Key, Settings2, Building2, Plus, Edit, Trash2, FileText, Sparkles, BarChart3, CheckCircle2, XCircle, ChevronDown, MoreHorizontal, Search } from 'lucide-react';
 import Image from 'next/image';
 
 const PROVIDER_LOGOS: Record<string, { src: string; alt: string }> = {
@@ -25,12 +26,15 @@ import { PageHeader } from '@/components/layout/page-header';
 import { DataTable } from '@/components/shared/data-table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SectionNav } from '@/components/layout/section-nav';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { SuperAdminOnly } from '@/components/auth/role-guard';
 import { useFetch } from '@/lib/hooks';
@@ -46,7 +50,6 @@ import type {
   CourseTypeModel,
   CourseTypeModelCreate,
   TableColumn,
-  BreadcrumbItem,
 } from '@/lib/types';
 import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -70,6 +73,10 @@ const EMPTY_AI_MODEL: AIModelCreate = {
   description: '',
   recommendedFor: '',
 };
+
+type ModelStatus = 'active' | 'inactive' | 'deprecated' | 'all';
+const PROVIDER_NAMES: Record<string, string> = { openai: 'OpenAI', anthropic: 'Anthropic', google: 'Google', gemini: 'Google Gemini', bedrock: 'AWS Bedrock', azure: 'Azure OpenAI', deepseek: 'DeepSeek', mistral: 'Mistral' };
+const providerName = (p: string) => PROVIDER_NAMES[p.toLowerCase()] ?? p.charAt(0).toUpperCase() + p.slice(1);
 
 function AIModelsTab() {
   const t = useTranslations('models.aiModels');
@@ -193,136 +200,168 @@ function AIModelsTab() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const columns: TableColumn<AIModel>[] = [
-    {
-      key: 'displayName',
-      label: t('columns.name'),
-      sortable: true,
-      render: (_, model) => (
-        <div className="flex items-center space-x-3">
-          <div className="h-10 w-10 rounded-lg bg-muted/50 flex items-center justify-center">
-            <ProviderLogo provider={model.provider} />
-          </div>
-          <div>
-            <div className="font-medium">{model.displayName}</div>
-            <div className="text-sm text-muted-foreground font-mono">{model.modelName}</div>
-          </div>
-        </div>
-      )
-    },
-    {
-      key: 'provider',
-      label: t('columns.provider'),
-      sortable: true,
-      render: (_, model) => (
-        <div className="flex items-center gap-2">
-          <ProviderLogo provider={model.provider} size={16} />
-          <Badge variant="outline" className="capitalize">{model.provider}</Badge>
-        </div>
-      )
-    },
-    {
-      key: 'isActive',
-      label: t('columns.status'),
-      render: (_, model) => (
-        <div className="flex items-center gap-2 flex-wrap">
-          {model.isActive
-            ? <span title={t('active')}><CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" /></span>
-            : <span title={t('inactive')}><XCircle className="h-4 w-4 text-muted-foreground shrink-0" /></span>
-          }
-          {model.isDeprecated && (
-            <Badge variant="destructive">{t('deprecated')}</Badge>
-          )}
-          {model.useForFileExtraction && (
-            <Badge variant="outline" className="text-blue-600 border-blue-300 dark:text-blue-400 dark:border-blue-700">
-              <FileText className="h-3 w-3 mr-1" />
-              {t('fileProcessing')}
-            </Badge>
-          )}
-          {model.useForFormatting && (
-            <Badge variant="outline" className="text-purple-600 border-purple-300 dark:text-purple-400 dark:border-purple-700">
-              <Sparkles className="h-3 w-3 mr-1" />
-              {t('formatting')}
-            </Badge>
-          )}
-          {model.useForTopicClassification && (
-            <Badge variant="outline" className="text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-700">
-              <BarChart3 className="h-3 w-3 mr-1" />
-              {t('topicClassification')}
-            </Badge>
-          )}
-        </div>
-      )
-    },
-    {
-      key: 'inputCostPer1M',
-      label: t('columns.inputCost'),
-      render: (value) => (
-        <span className="text-sm font-mono">
-          {value != null ? `$${(value as number).toFixed(2)}` : 'N/A'}
-        </span>
-      )
-    },
-    {
-      key: 'outputCostPer1M',
-      label: t('columns.outputCost'),
-      render: (value) => (
-        <span className="text-sm font-mono">
-          {value != null ? `$${(value as number).toFixed(2)}` : 'N/A'}
-        </span>
-      )
-    },
-    {
-      key: 'requiredTier',
-      label: t('columns.tier'),
-      render: (value) => {
-        const tier = value as number;
-        const tierLabels: Record<number, string> = { 1: 'Starter', 2: 'Professional', 3: 'Business' };
-        return <Badge variant="outline">{tierLabels[tier] || `Tier ${tier}`}</Badge>;
-      }
-    },
-    {
-      key: 'actions',
-      label: tCommon('buttons.actions'),
-      width: '150px',
-      render: (_, model) => (
-        <div className="flex items-center gap-1">
-          <Switch
-            checked={model.isActive}
-            onCheckedChange={() => handleToggleActive(model)}
-            className="scale-75"
-          />
-          <Button variant="ghost" size="sm" onClick={() => openEdit(model)} aria-label={tCommon('buttons.edit')}>
-            <Edit aria-hidden="true" className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => handleDelete(model)} aria-label={tCommon('buttons.delete')}>
-            <Trash2 aria-hidden="true" className="h-4 w-4 text-destructive" />
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const [status, setStatus] = useState<ModelStatus>('active');
+  const [provider, setProvider] = useState<string>('all');
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  const statusOf = (m: AIModel): ModelStatus => (m.isDeprecated ? 'deprecated' : m.isActive ? 'active' : 'inactive');
+  const counts = useMemo(() => {
+    const c: Record<ModelStatus, number> = { active: 0, inactive: 0, deprecated: 0, all: allModels.length };
+    for (const m of allModels) c[statusOf(m)] += 1;
+    return c;
+  }, [allModels]);
+  const providers = useMemo(() => Array.from(new Set(allModels.map((m) => m.provider))).sort(), [allModels]);
+  const visible = filtered.filter((m) => (status === 'all' || statusOf(m) === status) && (provider === 'all' || m.provider === provider));
+  const groups = useMemo(() => {
+    const byProvider = new Map<string, AIModel[]>();
+    for (const m of visible) byProvider.set(m.provider, [...(byProvider.get(m.provider) ?? []), m]);
+    return Array.from(byProvider.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [visible]);
+
+  // Which active model does each background job. More than one means the API picks among them.
+  const roles = [
+    { key: 'fileProcessing', icon: FileText, models: allModels.filter((m) => m.isActive && m.useForFileExtraction) },
+    { key: 'formatting', icon: Sparkles, models: allModels.filter((m) => m.isActive && m.useForFormatting) },
+    { key: 'topicClassification', icon: BarChart3, models: allModels.filter((m) => m.isActive && m.useForTopicClassification) },
+  ] as const;
+  const tierLabels: Record<number, string> = { 1: 'Starter', 2: 'Professional', 3: 'Business' };
+  const money = (v?: number | null) => (v != null ? `$${v.toFixed(2)}` : '—');
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button onClick={openCreate}>
-          <Plus className="mr-2 h-4 w-4" />
+      {/* What runs where, at a glance */}
+      <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-lg border bg-card px-4 py-3">
+          <dt className="text-xs text-muted-foreground">{t('summary.active')}</dt>
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums">{counts.active}<span className="text-sm font-normal text-muted-foreground"> / {counts.all}</span></dd>
+        </div>
+        {roles.map(({ key, icon: Icon, models }) => (
+          <div key={key} className="min-w-0 rounded-lg border bg-card px-4 py-3">
+            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon aria-hidden="true" className="h-3.5 w-3.5" />{t(key)}</dt>
+            <dd className={cn('mt-0.5 truncate text-sm font-medium', models.length === 0 && 'text-amber-700 dark:text-amber-400')} title={models.map((m) => m.displayName).join(', ')}>
+              {models.length ? models.map((m) => m.displayName).join(', ') : t('summary.none')}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 basis-full sm:basis-64">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder={t('searchPlaceholder')} aria-label={t('searchPlaceholder')} className="h-9 pl-8" />
+        </div>
+        <div role="group" aria-label={t('filters.status')} className="inline-flex rounded-lg border p-0.5">
+          {(['active', 'inactive', 'deprecated', 'all'] as ModelStatus[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={status === key}
+              onClick={() => setStatus(key)}
+              className={cn(
+                'rounded-md px-2.5 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                status === key ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t(`filters.${key}`)} <span className="tabular-nums opacity-70">{counts[key]}</span>
+            </button>
+          ))}
+        </div>
+        <Select value={provider} onValueChange={setProvider}>
+          <SelectTrigger className="h-9 w-auto min-w-36" aria-label={t('filters.provider')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('filters.allProviders')}</SelectItem>
+            {providers.map((p) => (
+              <SelectItem key={p} value={p}>{providerName(p)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button onClick={openCreate} size="sm" className="ml-auto">
+          <Plus aria-hidden="true" className="mr-2 h-4 w-4" />
           {t('addModel')}
         </Button>
       </div>
 
-      <DataTable
-        data={filtered}
-        columns={columns}
-        loading={loading}
-        search={{
-          value: searchTerm,
-          placeholder: t('searchPlaceholder'),
-          onSearchChange: setSearchTerm
-        }}
-        emptyMessage={t('emptyMessage')}
-      />
+      {/* Models, grouped by provider */}
+      {loading ? (
+        <div className="flex justify-center py-16"><LoadingSpinner size="lg" className="text-primary" /></div>
+      ) : groups.length === 0 ? (
+        <p className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">{t('emptyMessage')}</p>
+      ) : (
+        <div className="space-y-3">
+          {groups.map(([prov, models]) => {
+            const open = openGroups[prov] ?? true;
+            const activeCount = models.filter((m) => m.isActive && !m.isDeprecated).length;
+            return (
+              <section key={prov} className="@container overflow-hidden rounded-lg border bg-card">
+                <h2>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenGroups((g) => ({ ...g, [prov]: !open }))}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  >
+                    <ChevronDown aria-hidden="true" className={cn('h-4 w-4 text-muted-foreground transition-transform', !open && '-rotate-90')} />
+                    <ProviderLogo provider={prov} size={18} />
+                    <span className="font-semibold">{providerName(prov)}</span>
+                    <span className="text-sm text-muted-foreground">{t('groupSummary', { count: models.length, active: activeCount })}</span>
+                  </button>
+                </h2>
+                {open && (
+                  <ul className="divide-y border-t">
+                    {models.map((model) => (
+                      <li key={model.id} className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 @3xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7rem_7rem_6.5rem_auto]', !model.isActive && 'bg-muted/20')}>
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-2 truncate font-medium">
+                            {model.isActive
+                              ? <CheckCircle2 aria-label={t('active')} className="h-4 w-4 shrink-0 text-green-600 dark:text-green-500" />
+                              : <XCircle aria-label={t('inactive')} className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                            <span className="truncate">{model.displayName}</span>
+                            {model.isDeprecated && <Badge variant="destructive" className="text-xs">{t('deprecated')}</Badge>}
+                          </p>
+                          <p className="truncate font-mono text-xs text-muted-foreground">{model.modelName}</p>
+                        </div>
+                        <div className="col-span-2 row-start-2 flex flex-wrap gap-1 @3xl:col-span-1 @3xl:row-start-auto">
+                          {model.useForFileExtraction && <Badge variant="outline" className="text-xs" title={t('fileProcessingTooltip')}><FileText aria-hidden="true" className="mr-1 h-3 w-3" />{t('fileProcessing')}</Badge>}
+                          {model.useForFormatting && <Badge variant="outline" className="text-xs" title={t('formattingTooltip')}><Sparkles aria-hidden="true" className="mr-1 h-3 w-3" />{t('formatting')}</Badge>}
+                          {model.useForTopicClassification && <Badge variant="outline" className="text-xs" title={t('topicClassificationTooltip')}><BarChart3 aria-hidden="true" className="mr-1 h-3 w-3" />{t('topicClassification')}</Badge>}
+                        </div>
+                        <p className="hidden text-sm tabular-nums @3xl:block"><span className="sr-only">{t('columns.inputCost')}: </span>{money(model.inputCostPer1M)}<span className="text-xs text-muted-foreground"> {t('perMillionIn')}</span></p>
+                        <p className="hidden text-sm tabular-nums @3xl:block"><span className="sr-only">{t('columns.outputCost')}: </span>{money(model.outputCostPer1M)}<span className="text-xs text-muted-foreground"> {t('perMillionOut')}</span></p>
+                        <p className="hidden @3xl:block"><Badge variant="outline" className="text-xs">{tierLabels[model.requiredTier] ?? `Tier ${model.requiredTier}`}</Badge></p>
+                        <div className="col-start-2 row-start-1 flex items-center gap-1 @3xl:col-start-auto @3xl:row-start-auto">
+                          <Switch
+                            checked={model.isActive}
+                            onCheckedChange={() => handleToggleActive(model)}
+                            aria-label={t(model.isActive ? 'deactivateFor' : 'activateFor', { name: model.displayName })}
+                          />
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm" aria-label={t('actionsFor', { name: model.displayName })}>
+                                <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onSelect={() => openEdit(model)}>
+                                <Edit aria-hidden="true" className="mr-2 h-4 w-4" />{tCommon('buttons.edit')}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => handleDelete(model)} className="text-destructive focus:text-destructive">
+                                <Trash2 aria-hidden="true" className="mr-2 h-4 w-4" />{tCommon('buttons.delete')}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       {/* Create / Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -1065,59 +1104,41 @@ function UniversityOverridesTab() {
 }
 
 // ==================== Main Models Page ====================
-export default function ModelsPage() {
-  const t = useTranslations('models');
+const MODEL_SECTIONS = ['models', 'keys', 'course-types', 'institutions'] as const;
+type ModelSection = (typeof MODEL_SECTIONS)[number];
 
-  const breadcrumbs: BreadcrumbItem[] = [
-    { label: t('title'), isCurrentPage: true }
-  ];
+function ModelsHub() {
+  const t = useTranslations('models');
+  const requested = useSearchParams().get('section');
+  const section: ModelSection = (MODEL_SECTIONS as readonly string[]).includes(requested ?? '') ? (requested as ModelSection) : 'models';
 
   return (
     <SuperAdminOnly>
-      <div className="space-y-6">
-        <PageHeader
-          title={t('title')}
-          description={t('description')}
-          breadcrumbs={breadcrumbs}
+      <div className="space-y-5">
+        <PageHeader title={t('title')} description={t('description')} breadcrumbs={[{ label: t('title'), isCurrentPage: true }]} />
+        <SectionNav
+          label={t('sectionsLabel')}
+          active={section}
+          items={[
+            { key: 'models', label: t('tabs.aiModels'), icon: Bot },
+            { key: 'keys', label: t('tabs.apiKeys'), icon: Key },
+            { key: 'course-types', label: t('tabs.courseTypeConfig'), icon: Settings2 },
+            { key: 'institutions', label: t('tabs.universityOverrides'), icon: Building2 },
+          ]}
         />
-
-        <Tabs defaultValue="ai-models" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="ai-models">
-              <Bot className="mr-2 h-4 w-4" />
-              {t('tabs.aiModels')}
-            </TabsTrigger>
-            <TabsTrigger value="api-keys">
-              <Key className="mr-2 h-4 w-4" />
-              {t('tabs.apiKeys')}
-            </TabsTrigger>
-            <TabsTrigger value="course-type-config">
-              <Settings2 className="mr-2 h-4 w-4" />
-              {t('tabs.courseTypeConfig')}
-            </TabsTrigger>
-            <TabsTrigger value="university-overrides">
-              <Building2 className="mr-2 h-4 w-4" />
-              {t('tabs.universityOverrides')}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="ai-models">
-            <AIModelsTab />
-          </TabsContent>
-
-          <TabsContent value="api-keys">
-            <APIKeysTab />
-          </TabsContent>
-
-          <TabsContent value="course-type-config">
-            <CourseTypeConfigTab />
-          </TabsContent>
-
-          <TabsContent value="university-overrides">
-            <UniversityOverridesTab />
-          </TabsContent>
-        </Tabs>
+        {section === 'models' && <AIModelsTab />}
+        {section === 'keys' && <APIKeysTab />}
+        {section === 'course-types' && <CourseTypeConfigTab />}
+        {section === 'institutions' && <UniversityOverridesTab />}
       </div>
     </SuperAdminOnly>
+  );
+}
+
+export default function ModelsPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center"><LoadingSpinner size="xl" className="text-primary" /></div>}>
+      <ModelsHub />
+    </Suspense>
   );
 }

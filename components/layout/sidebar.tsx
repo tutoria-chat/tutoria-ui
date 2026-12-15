@@ -127,6 +127,9 @@ export function buildNavSections(user: User, t: (key: string, values?: Record<st
     if (admin && has(user, 'analytics:read')) {
       institution.push({ key: 'audit', label: t('auditLogs'), href: '/audit-logs', icon: ClipboardList });
     }
+    if (admin) {
+      institution.push({ key: 'semesters', label: t('semesters'), href: '/semesters', icon: CalendarRange });
+    }
     if (institution.length) sections.push({ key: 'institution', title: t('sections.institution'), items: institution });
   }
 
@@ -137,6 +140,8 @@ export function buildNavSections(user: User, t: (key: string, values?: Record<st
       items: [
         { key: 'universities', label: t('universities'), href: '/universities', icon: Building2, alsoActive: ['/courses', '/modules'] },
         { key: 'users', label: t('users'), href: '/users', icon: UserCog },
+        // Super admins set up Moodle, LTI and keys for any institution (each section has an institution picker).
+        { key: 'integrations', label: t('integrations'), href: '/integrations', icon: Plug, alsoActive: ['/tokens', '/ava'] },
         { key: 'reports', label: t('reports'), href: '/analytics', icon: BarChart3 },
         { key: 'models', label: t('aiModels'), href: '/models', icon: Bot },
         { key: 'plans', label: t('plans'), href: '/admin/plans', icon: Receipt },

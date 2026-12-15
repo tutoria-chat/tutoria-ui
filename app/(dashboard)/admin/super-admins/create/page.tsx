@@ -36,7 +36,6 @@ export default function CreateSuperAdminPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: tMain('breadcrumb'), href: '/admin' },
     { label: tMain('title'), href: '/admin/super-admins' },
     { label: t('breadcrumbCreate'), isCurrentPage: true }
   ];

@@ -1203,7 +1203,16 @@
       "updateError": "Error updating institution. Please try again.",
       "loadError": "Error loading institution data.",
       "loadErrorTitle": "Error",
-      "loadErrorDescription": "Could not load institution data"
+      "loadErrorDescription": "Could not load institution data",
+      "editTitleFor": "Edit {name}",
+      "save": "Save changes",
+      "featuresTitle": "Contracted features",
+      "sections": {
+        "label": "Edit sections",
+        "details": "Details",
+        "plan": "Plan and features",
+        "grading": "AI grading"
+      }
     },
     "subscription": {
       "title": "Subscription Plan",
@@ -2633,7 +2642,12 @@
     "copy": "Copy",
     "copied": "Copied!",
     "copyError": "Couldn't copy.",
-    "copyLabel": "Copy {label}"
+    "copyLabel": "Copy {label}",
+    "routeAccess": {
+      "title": "This page is not available for your role",
+      "body": "If you need it, ask your institution manager for access.",
+      "home": "Back to home"
+    }
   },
   "errors": {
     "pageNotFound": "Page not found",
@@ -4850,8 +4864,8 @@
     "tabs": {
       "aiModels": "AI Models",
       "apiKeys": "API Keys",
-      "courseTypeConfig": "Course Type Config",
-      "universityOverrides": "Institution Overrides"
+      "courseTypeConfig": "By course type",
+      "universityOverrides": "By institution"
     },
     "aiModels": {
       "columns": {
@@ -4902,7 +4916,26 @@
       "formatting": "Formatting",
       "formattingTooltip": "This model post-processes responses into clean Markdown and LaTeX",
       "topicClassification": "Topic Classification",
-      "topicClassificationTooltip": "This model classifies student questions into academic topics for analytics"
+      "topicClassificationTooltip": "This model classifies student questions into academic topics for analytics",
+      "summary": {
+        "active": "Active models",
+        "none": "No active model"
+      },
+      "filters": {
+        "status": "Filter by status",
+        "active": "Active",
+        "inactive": "Inactive",
+        "deprecated": "Deprecated",
+        "all": "All",
+        "provider": "Filter by provider",
+        "allProviders": "All providers"
+      },
+      "groupSummary": "{count, plural, one {# model} other {# models}} · {active, plural, =0 {none active} other {# active}}",
+      "perMillionIn": "in/1M",
+      "perMillionOut": "out/1M",
+      "actionsFor": "Actions for {name}",
+      "activateFor": "Activate {name}",
+      "deactivateFor": "Deactivate {name}"
     },
     "apiKeys": {
       "columns": {
@@ -4989,7 +5022,8 @@
       "searchUniversity": "Search institutions...",
       "selectUniversityPrompt": "Select a institution to view its course type model overrides.",
       "emptyMessage": "No overrides configured for this institution."
-    }
+    },
+    "sectionsLabel": "AI model sections"
   },
   "adminSubscriptions": {
     "title": "All Subscriptions",

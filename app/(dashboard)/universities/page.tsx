@@ -225,11 +225,6 @@ export default function UniversitiesPage() {
                   {t('viewAllCourses')}
                 </Link>
               </Button>
-              <Button variant="outline" asChild>
-                <Link href="/modules">
-                  {t('viewAllModules')}
-                </Link>
-              </Button>
               <Button asChild>
                 <Link href="/universities/create">
                   <Plus className="mr-2 h-4 w-4" />

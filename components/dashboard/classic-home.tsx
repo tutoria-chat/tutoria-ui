@@ -4,17 +4,12 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
   Building2,
-  BookOpen,
   Users,
   Key,
   Plus,
-  Activity,
   Bot,
   DollarSign,
   MessageSquare,
@@ -22,7 +17,6 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
-import { SuperAdminOnly, AdminOnly, ProfessorOnly } from '@/components/auth/role-guard';
 import { getUserRoleDisplayName } from '@/lib/permissions';
 import { apiClient } from '@/lib/api';
 import type {
@@ -43,6 +37,7 @@ export function ClassicHome() {
   const { user } = useAuth();
   const t = useTranslations('dashboard');
   const tAnalytics = useTranslations('analytics');
+  const tNav = useTranslations('sidebar');
 
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState<UsageAnalyticsSummaryResponseDto | null>(null);
@@ -114,111 +109,36 @@ export function ClassicHome() {
   const userName = user.firstName || user.email?.split('@')[0] || t('welcome', { userName: 'User' }).split(',')[1]?.trim() || 'User';
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title={t('welcome', { userName })}
         description={t('description', { roleDisplayName })}
       />
 
-      {/* Quick Actions - At the top */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">{t('quickActions.title')}</CardTitle>
-          <CardDescription className="text-base">
-            {t('quickActions.description')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* Admin users get medium-sized centered buttons */}
-          {isAdmin ? (
-            <div className="flex flex-wrap justify-center gap-4">
-              <SuperAdminOnly>
-                <Button asChild size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/universities/create" className="flex flex-col items-center justify-center gap-3">
-                    <Plus className="h-10 w-10 transition-transform group-hover:scale-110 group-hover:rotate-90" />
-                    <span className="font-semibold">{t('quickActions.createUniversity')}</span>
-                  </Link>
-                </Button>
-              </SuperAdminOnly>
-
-              <SuperAdminOnly>
-                <Button asChild variant="outline" size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/universities" className="flex flex-col items-center justify-center gap-3">
-                    <Building2 className="h-10 w-10 transition-transform group-hover:scale-110" />
-                    <span className="font-semibold">{t('quickActions.viewUniversities')}</span>
-                  </Link>
-                </Button>
-              </SuperAdminOnly>
-
-              <AdminOnly>
-                <Button asChild size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/courses/create" className="flex flex-col items-center justify-center gap-3">
-                    <Plus className="h-10 w-10 transition-transform group-hover:scale-110 group-hover:rotate-90" />
-                    <span className="font-semibold">{t('quickActions.createCourse')}</span>
-                  </Link>
-                </Button>
-              </AdminOnly>
-
-              <AdminOnly>
-                <Button asChild variant="outline" size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/people?section=team" className="flex flex-col items-center justify-center gap-3">
-                    <Users className="h-10 w-10 transition-transform group-hover:scale-110" />
-                    <span className="font-semibold">{t('quickActions.viewProfessors')}</span>
-                  </Link>
-                </Button>
-              </AdminOnly>
-
-              <AdminOnly>
-                <Button asChild variant="outline" size="lg" className="h-24 min-w-[200px] group">
-                  <Link href="/integrations?section=keys" className="flex flex-col items-center justify-center gap-3">
-                    <Key className="h-10 w-10 transition-transform group-hover:scale-110 group-hover:rotate-12" />
-                    <span className="font-semibold">{t('quickActions.manageAccessKeys')}</span>
-                  </Link>
-                </Button>
-              </AdminOnly>
-            </div>
-          ) : (
-            /* Regular professors get the large grid layout */
-            <div className="grid gap-6 grid-cols-2">
-              <ProfessorOnly>
-                <Button asChild className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg group">
-                  <Link href="/modules/create">
-                    <Plus className="h-14 w-14 transition-transform group-hover:scale-110 group-hover:rotate-90" />
-                    <span className="text-lg font-semibold">{t('quickActions.createModule')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-
-              <ProfessorOnly>
-                <Button asChild variant="outline" className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg group">
-                  <Link href="/courses">
-                    <BookOpen className="h-14 w-14 transition-transform group-hover:scale-110" />
-                    <span className="text-lg font-semibold">{t('quickActions.viewCourses')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-
-              <ProfessorOnly>
-                <Button asChild variant="outline" className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg group">
-                  <Link href="/modules">
-                    <Activity className="h-14 w-14 transition-transform group-hover:scale-110 group-hover:rotate-12" />
-                    <span className="text-lg font-semibold">{t('quickActions.viewModules')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-
-              <ProfessorOnly>
-                <Button asChild variant="outline" className="h-40 p-6 flex flex-col items-center justify-center space-y-4 text-lg border-purple-200 hover:bg-purple-50 hover:border-purple-300 group">
-                  <Link href="/professor-agent">
-                    <Bot className="h-14 w-14 text-purple-600 transition-transform group-hover:scale-110 group-hover:-rotate-12" />
-                    <span className="text-lg font-semibold">{t('quickActions.myAIAgent')}</span>
-                  </Link>
-                </Button>
-              </ProfessorOnly>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {/* Shortcuts: the platform pages used most, one click each. */}
+      <nav aria-label={t('quickActions.title')} className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))]">
+        {[
+          { href: '/universities/create', label: t('quickActions.createUniversity'), icon: Plus, primary: true },
+          { href: '/universities', label: tNav('universities'), icon: Building2 },
+          { href: '/users', label: tNav('users'), icon: Users },
+          { href: '/integrations', label: tNav('integrations'), icon: Key },
+          { href: '/models', label: tNav('aiModels'), icon: Bot },
+          { href: '/analytics', label: tNav('reports'), icon: TrendingUp },
+        ].map(({ href, label, icon: Icon, primary }) => (
+          <Link
+            key={href}
+            href={href}
+            className={
+              primary
+                ? 'flex items-center gap-3 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                : 'flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-medium transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            }
+          >
+            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Stats Cards - Only for Admin Users */}
       {isAdmin && (

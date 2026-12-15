@@ -114,7 +114,7 @@ export function GradingLimitsCard({ universityId }: { universityId: number }) {
   const when = (v?: string | null) => (v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
   return (
-    <Card className="max-w-4xl w-full">
+    <Card className="w-full">
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
         <p className="text-sm text-muted-foreground">{t('description')}</p>

@@ -180,13 +180,13 @@ export default function CreateUniversityPage() {
           }
         />
 
-        <div className="flex justify-center">
-          <Card className="max-w-4xl w-full">
+        <div>
+          <Card className="max-w-7xl w-full">
             <CardHeader>
               <CardTitle>{t('universityInfo')}</CardTitle>
             </CardHeader>
             <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="grid items-start gap-x-8 gap-y-4 lg:grid-cols-2 lg:[&>*:has(textarea)]:col-span-2 lg:[&>*:last-child]:col-span-2 lg:[&>p]:col-span-2">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium mb-1">
                   {t('nameLabel')}

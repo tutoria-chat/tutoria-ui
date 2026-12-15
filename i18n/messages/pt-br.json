@@ -1165,7 +1165,16 @@
       "updateError": "Erro ao atualizar instituição de ensino. Tente novamente.",
       "loadError": "Erro ao carregar dados da instituição de ensino.",
       "loadErrorTitle": "Erro",
-      "loadErrorDescription": "Não foi possível carregar os dados da instituição de ensino"
+      "loadErrorDescription": "Não foi possível carregar os dados da instituição de ensino",
+      "editTitleFor": "Editar {name}",
+      "save": "Salvar alterações",
+      "featuresTitle": "Recursos contratados",
+      "sections": {
+        "label": "Seções da edição",
+        "details": "Dados",
+        "plan": "Plano e recursos",
+        "grading": "Correção com IA"
+      }
     },
     "subscription": {
       "title": "Plano de Assinatura",
@@ -2633,7 +2642,12 @@
     "copy": "Copiar",
     "copied": "Copiado!",
     "copyError": "Não foi possível copiar.",
-    "copyLabel": "Copiar {label}"
+    "copyLabel": "Copiar {label}",
+    "routeAccess": {
+      "title": "Esta página não está disponível para o seu perfil",
+      "body": "Se você precisa dela, peça acesso ao gestor da sua instituição.",
+      "home": "Voltar ao início"
+    }
   },
   "errors": {
     "pageNotFound": "Página não encontrada",
@@ -5797,8 +5811,8 @@
     "tabs": {
       "aiModels": "Modelos de IA",
       "apiKeys": "Chaves de API",
-      "courseTypeConfig": "Config. Tipo de Disciplina",
-      "universityOverrides": "Substituições por Instituição de Ensino"
+      "courseTypeConfig": "Por tipo de disciplina",
+      "universityOverrides": "Por instituição"
     },
     "aiModels": {
       "columns": {
@@ -5811,7 +5825,7 @@
       },
       "active": "Ativo",
       "inactive": "Inativo",
-      "deprecated": "Depreciado",
+      "deprecated": "Descontinuado",
       "searchPlaceholder": "Buscar modelos...",
       "addModel": "Adicionar Modelo",
       "createTitle": "Adicionar Modelo de IA",
@@ -5849,7 +5863,26 @@
       "formattingTooltip": "Este modelo pós-processa as respostas em Markdown e LaTeX limpo",
       "topicClassification": "Classificação de Tópicos",
       "topicClassificationTooltip": "Este modelo classifica as perguntas dos alunos em tópicos acadêmicos para análise",
-      "emptyMessage": "Nenhum modelo de IA encontrado."
+      "emptyMessage": "Nenhum modelo de IA encontrado.",
+      "summary": {
+        "active": "Modelos ativos",
+        "none": "Nenhum modelo ativo"
+      },
+      "filters": {
+        "status": "Filtrar por situação",
+        "active": "Ativos",
+        "inactive": "Inativos",
+        "deprecated": "Descontinuados",
+        "all": "Todos",
+        "provider": "Filtrar por provedor",
+        "allProviders": "Todos os provedores"
+      },
+      "groupSummary": "{count, plural, one {# modelo} other {# modelos}} · {active, plural, =0 {nenhum ativo} one {# ativo} other {# ativos}}",
+      "perMillionIn": "entrada/1M",
+      "perMillionOut": "saída/1M",
+      "actionsFor": "Ações de {name}",
+      "activateFor": "Ativar {name}",
+      "deactivateFor": "Desativar {name}"
     },
     "apiKeys": {
       "columns": {
@@ -5936,7 +5969,8 @@
       "searchUniversity": "Buscar instituições de ensino...",
       "selectUniversityPrompt": "Selecione uma instituição de ensino para ver suas substituições de modelo por tipo de disciplina.",
       "emptyMessage": "Nenhuma substituição configurada para esta instituição de ensino."
-    }
+    },
+    "sectionsLabel": "Seções de modelos de IA"
   },
   "adminSubscriptions": {
     "title": "Todas as Assinaturas",

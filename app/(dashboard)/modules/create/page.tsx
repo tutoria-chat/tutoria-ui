@@ -36,7 +36,6 @@ export default function CreateModulePage() {
   }, [courseId]);
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: tCommon('breadcrumbs.modules'), href: '/modules' },
     { label: t('createModule'), isCurrentPage: true }
   ];
 

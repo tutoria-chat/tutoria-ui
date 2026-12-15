@@ -166,7 +166,7 @@ export function GradingModeCard({ universityId }: { universityId: number }) {
   const stored = current?.attestation;
 
   return (
-    <Card className="max-w-4xl w-full">
+    <Card className="w-full">
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle>{t('title')}</CardTitle>

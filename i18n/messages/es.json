@@ -1165,7 +1165,16 @@
       "updateError": "Error al actualizar la institución educativa. Por favor, intenta de nuevo.",
       "loadError": "Error al cargar los datos de la institución educativa.",
       "loadErrorTitle": "Error",
-      "loadErrorDescription": "No se pudieron cargar los datos de la institución educativa"
+      "loadErrorDescription": "No se pudieron cargar los datos de la institución educativa",
+      "editTitleFor": "Editar {name}",
+      "save": "Guardar cambios",
+      "featuresTitle": "Funciones contratadas",
+      "sections": {
+        "label": "Secciones de la edición",
+        "details": "Datos",
+        "plan": "Plan y funciones",
+        "grading": "Corrección con IA"
+      }
     },
     "subscription": {
       "title": "Plan de Suscripción",
@@ -2633,7 +2642,12 @@
     "copy": "Copiar",
     "copied": "¡Copiado!",
     "copyError": "No se pudo copiar.",
-    "copyLabel": "Copiar {label}"
+    "copyLabel": "Copiar {label}",
+    "routeAccess": {
+      "title": "Esta página no está disponible para su perfil",
+      "body": "Si la necesita, pida acceso al gestor de su institución.",
+      "home": "Volver al inicio"
+    }
   },
   "errors": {
     "pageNotFound": "Página no encontrada",
@@ -5087,8 +5101,8 @@
     "tabs": {
       "aiModels": "Modelos de IA",
       "apiKeys": "Claves de API",
-      "courseTypeConfig": "Config. Tipo de Curso",
-      "universityOverrides": "Sobrecargas por Institución Educativa"
+      "courseTypeConfig": "Por tipo de asignatura",
+      "universityOverrides": "Por institución"
     },
     "aiModels": {
       "columns": {
@@ -5139,7 +5153,26 @@
       "formattingTooltip": "Este modelo post-procesa las respuestas en Markdown y LaTeX limpio",
       "topicClassification": "Clasificación de Temas",
       "topicClassificationTooltip": "Este modelo clasifica las preguntas de los estudiantes en temas académicos para análisis",
-      "emptyMessage": "No se encontraron modelos de IA."
+      "emptyMessage": "No se encontraron modelos de IA.",
+      "summary": {
+        "active": "Modelos activos",
+        "none": "Ningún modelo activo"
+      },
+      "filters": {
+        "status": "Filtrar por estado",
+        "active": "Activos",
+        "inactive": "Inactivos",
+        "deprecated": "Obsoletos",
+        "all": "Todos",
+        "provider": "Filtrar por proveedor",
+        "allProviders": "Todos los proveedores"
+      },
+      "groupSummary": "{count, plural, one {# modelo} other {# modelos}} · {active, plural, =0 {ninguno activo} one {# activo} other {# activos}}",
+      "perMillionIn": "entrada/1M",
+      "perMillionOut": "salida/1M",
+      "actionsFor": "Acciones de {name}",
+      "activateFor": "Activar {name}",
+      "deactivateFor": "Desactivar {name}"
     },
     "apiKeys": {
       "columns": {
@@ -5226,7 +5259,8 @@
       "searchUniversity": "Buscar instituciones educativas...",
       "selectUniversityPrompt": "Seleccione una institución educativa para ver sus sobrecargas de modelo por tipo de curso.",
       "emptyMessage": "No hay sobrecargas configuradas para esta institución educativa."
-    }
+    },
+    "sectionsLabel": "Secciones de modelos de IA"
   },
   "adminSubscriptions": {
     "title": "Todas las Suscripciones",

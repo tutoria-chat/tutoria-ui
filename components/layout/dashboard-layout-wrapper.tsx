@@ -7,6 +7,7 @@ import { Sidebar } from '@/components/layout/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ImpersonationBanner } from '@/components/auth/impersonate-dialog';
+import { RouteAccessGuard } from '@/components/auth/route-access-guard';
 
 export function DashboardLayoutWrapper({
   children,
@@ -85,7 +86,7 @@ export function DashboardLayoutWrapper({
           {/* Page content */}
           <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
             <div className="mx-auto w-full max-w-[3200px] px-4 py-5 sm:px-6 lg:px-8">
-              {children}
+              <RouteAccessGuard>{children}</RouteAccessGuard>
             </div>
           </main>
         </div>

@@ -208,12 +208,12 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
   };
 
   return (
-    <Card className="w-full max-w-4xl">
+    <Card className="w-full max-w-6xl">
       <CardHeader>
         <CardTitle>{course ? t('edit') : t('create')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="grid gap-x-6 gap-y-4 lg:grid-cols-2 lg:[&>*:has(textarea)]:col-span-2 lg:[&>*:last-child]:col-span-2 lg:[&>p]:col-span-2">
           {/* Course Name */}
           <FormField>
             <FormItem>

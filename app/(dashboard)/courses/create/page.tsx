@@ -107,7 +107,7 @@ export default function CreateCoursePage() {
           breadcrumbs={breadcrumbs}
         />
 
-        <div className="flex justify-center">
+        <div>
           <CourseForm
             onSubmit={handleSubmit}
             onCancel={() => router.back()}

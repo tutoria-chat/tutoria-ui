@@ -1,4 +1,6 @@
 import { test, expect } from './support/test';
+import { canAccessRoute } from '../lib/route-access';
+import type { User } from '../lib/types';
 
 /**
  * Navigation follows the person's job (plan section 11). These lists are the contract:
@@ -22,7 +24,7 @@ test.describe('sidebar by role', () => {
     await page.goto('/dashboard');
     await expectLinks(
       sidebar(page),
-      ['Início', 'Disciplinas', /^Correções/, 'Meu assistente', 'Pessoas', 'Integrações', 'Relatórios', 'Instituição', 'Assinatura', 'Auditoria', 'Banco ENEM', 'Ajuda'],
+      ['Início', 'Disciplinas', /^Correções/, 'Meu assistente', 'Pessoas', 'Integrações', 'Relatórios', 'Instituição', 'Assinatura', 'Auditoria', 'Semestres (gamificação)', 'Banco ENEM', 'Ajuda'],
       ['Modelos de IA', 'Super administradores', 'Instituições', 'Alunos', 'Chaves de Acesso', 'Configuração do AVA'],
     );
   });
@@ -42,7 +44,7 @@ test.describe('sidebar by role', () => {
     await page.goto('/dashboard');
     await expectLinks(
       sidebar(page),
-      ['Início', 'Instituições', 'Usuários', 'Modelos de IA', 'Planos', 'Assinaturas', 'Permissões', 'Auditoria', 'Super administradores'],
+      ['Início', 'Instituições', 'Usuários', 'Integrações', 'Modelos de IA', 'Planos', 'Assinaturas', 'Permissões', 'Auditoria', 'Super administradores'],
       ['Assinatura', 'Correções', 'Minhas disciplinas'],
     );
   });
@@ -71,7 +73,6 @@ const MANAGER_PAGES: Array<[route: string, heading: string | RegExp]> = [
   ['/courses/create', 'Criar Nova Disciplina'],
   ['/courses/14', 'Cálculo I'],
   ['/courses/14?tab=settings', 'Cálculo I'],
-  ['/modules', 'Módulos'],
   ['/modules/create', 'Criar Novo Módulo'],
   ['/modules/31', 'Cálculo I'],
   ['/courses/14?tab=assistant', 'Cálculo I'],
@@ -116,4 +117,34 @@ test('plan-gated pages keep students of other roles out', async ({ page, as }) =
   await page.goto('/courses/create');
   // A professor cannot create a discipline today (needs courses:create).
   await expect(page.getByRole('heading', { level: 1, name: 'Criar Nova Disciplina' })).toHaveCount(0);
+});
+
+test.describe('sidebar and page access agree', () => {
+  for (const role of ['super_admin', 'manager', 'professor', 'tutor', 'platform_coordinator'] as const) {
+    test(`every sidebar link opens for a ${role}`, async ({ page, as }) => {
+      const user = await as(role);
+      await page.goto('/dashboard');
+      await expect(sidebar(page).getByRole('link', { name: 'Início' })).toBeVisible();
+      const hrefs = await sidebar(page).getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
+      expect(hrefs.length).toBeGreaterThan(3);
+      const blocked = hrefs.filter((href) => !canAccessRoute(user as unknown as User, href));
+      expect(blocked, 'sidebar links the page guard would refuse').toEqual([]);
+    });
+  }
+
+  test('a page outside the role shows why instead of a blank screen', async ({ page, as }) => {
+    await as('professor');
+    await page.goto('/models');
+    await expect(page.getByText('Esta página não está disponível para o seu perfil')).toBeVisible();
+    await page.getByRole('link', { name: 'Voltar ao início' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
+
+  test('retired pages send people to the real ones', async ({ page, as }) => {
+    await as('super_admin');
+    await page.goto('/admin/system-stats');
+    await expect(page).toHaveURL(/\/analytics/);
+    await page.goto('/modules');
+    await expect(page).toHaveURL(/\/courses$/);
+  });
 });

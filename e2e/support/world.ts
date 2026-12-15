@@ -394,6 +394,7 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   });
   api.get('/api/aimodels/', []);
   api.get('/api/aimodels', []);
+  api.get('/api/ai-models/', []);
 
   // ---- people
   api.get('/api/students/', ({ query }) => ({

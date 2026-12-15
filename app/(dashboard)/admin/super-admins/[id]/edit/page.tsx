@@ -35,7 +35,6 @@ export default function EditSuperAdminPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: tCommon('breadcrumb'), href: '/admin' },
     { label: tCommon('title'), href: '/admin/super-admins' },
     { label: t('breadcrumb') || 'Edit', isCurrentPage: true }
   ];

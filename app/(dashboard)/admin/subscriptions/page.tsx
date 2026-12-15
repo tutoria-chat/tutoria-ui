@@ -38,7 +38,6 @@ export default function AdminSubscriptionsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: t('breadcrumb'), href: '/admin' },
     { label: t('title'), isCurrentPage: true },
   ];
 

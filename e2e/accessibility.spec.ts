@@ -20,6 +20,9 @@ const PAGES: Array<[StaffRole, string]> = [
   ['manager', '/people'],
   ['manager', '/integrations'],
   ['manager', '/integrations?section=keys'],
+  ['super_admin', '/models'],
+  ['super_admin', '/universities/9/edit'],
+  ['super_admin', '/universities/9/edit?section=plan'],
 ];
 
 for (const [role, path] of PAGES) {
