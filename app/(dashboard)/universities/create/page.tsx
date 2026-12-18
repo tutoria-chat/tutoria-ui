@@ -47,6 +47,12 @@ export default function CreateUniversityPage() {
 
   // Enterprise fields (super_admin only)
   const [isEnterprise, setIsEnterprise] = useState(false);
+  // Modules and the daily message limit (sent on create; the API keeps its defaults otherwise)
+  const [hasTutorChat, setHasTutorChat] = useState(true);
+  const [hasAssignments, setHasAssignments] = useState(false);
+  const [hasExams, setHasExams] = useState(false);
+  const [hasAIQuizzes, setHasAIQuizzes] = useState(false);
+  const [dailyChatMessageLimit, setDailyChatMessageLimit] = useState('75');
   const [maxCourses, setMaxCourses] = useState<number>(0);
   const [maxModules, setMaxModules] = useState<number>(0);
   const [maxStudents, setMaxStudents] = useState<number>(0);
@@ -137,6 +143,11 @@ export default function CreateUniversityPage() {
         country: addressFields.country || null,
         // Plan limits & enterprise config
         isEnterprise,
+        hasTutorChat,
+        hasAssignments,
+        hasExams,
+        hasAIQuizzes,
+        dailyChatMessageLimit: Math.min(1000, Math.max(1, parseInt(dailyChatMessageLimit, 10) || 75)),
         maxCourses: isEnterprise ? maxCourses : null,
         maxModules: isEnterprise ? maxModules : null,
         maxStudents: isEnterprise ? maxStudents : null,
@@ -308,6 +319,36 @@ export default function CreateUniversityPage() {
                       </div>
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* Modules and daily message limit */}
+              <div className="pt-6 border-t">
+                <h3 className="text-lg font-medium mb-4">{t('featuresTitle')}</h3>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {([
+                    ['hasTutorChat', tTiers('hasTutorChatLabel'), tTiers('hasTutorChatHelp'), hasTutorChat, setHasTutorChat],
+                    ['hasAssignments', tTiers('hasAssignmentsLabel'), tTiers('hasAssignmentsHelp'), hasAssignments, setHasAssignments],
+                    ['hasExams', tTiers('hasExamsLabel'), tTiers('hasExamsHelp'), hasExams, setHasExams],
+                    ['hasAIQuizzes', tTiers('hasAIQuizzesLabel'), tTiers('hasAIQuizzesHelp'), hasAIQuizzes, setHasAIQuizzes],
+                  ] as [string, string, string, boolean, (v: boolean) => void][]).map(([id, label, help, checked, onChange]) => (
+                    <div key={id} className="flex flex-col gap-3 rounded-lg border p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <label htmlFor={id} className="text-sm font-medium">{label}</label>
+                          <p className="text-sm text-muted-foreground">{help}</p>
+                        </div>
+                        <Switch id={id} checked={checked} onCheckedChange={onChange} />
+                      </div>
+                      {id === 'hasTutorChat' && hasTutorChat && (
+                        <div className="flex items-center justify-between gap-3 border-t pt-3">
+                          <label htmlFor="dailyChatMessageLimit" className="text-sm text-muted-foreground">{tTiers('dailyChatMessageLimitLabel')}</label>
+                          <Input id="dailyChatMessageLimit" type="number" min={1} max={1000} className="w-24" value={dailyChatMessageLimit}
+                            onChange={(e) => setDailyChatMessageLimit(e.target.value)} />
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
 

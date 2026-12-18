@@ -41,6 +41,24 @@ Navigation follows the person's job, not the feature list (plan: `tutoria-guides
 - Naming: "Alunos" (never "Estudantes") and "Tarefas" for assignments in pt-BR; keep the three locales in step.
 - `e2e/accessibility.spec.ts` runs axe (WCAG 2.2 AA tags) on the main pages and fails on serious/critical issues.
 
+## Pricing v3: Calculadora and "Contrato e preço" (super admin)
+
+- `/admin/calculator` (`components/pricing/calculator.tsx`, sidebar "Calculadora", super_admin only) and the
+  `?section=contract` tab of `/universities/[id]/edit` (`contract-section.tsx`) share the same pieces: `PricingInputs`
+  (three student counts with the stepped `StudentCountInput`: 100–1.000 by 50, 1.000–10.000 by 250, 10.000–50.000 by
+  1.000; prazo; implantação + "Cobrar implantação"), `useSimulation` (POST `api/pricing/simulate`, 250 ms debounce) and
+  `ScenarioDetail`. **The dashboard never computes a price**: every value comes from TutoriaApi's engine; negotiated
+  prices go to the server and come back with totals. Labels: "Por aluno, sem limite" / "Licenciado" (`pricing.modes`).
+- The default view never asks for internals; "Visão interna" refetches with `includeInternal=true` (blocks, minimums,
+  break-even). Never AI costs. Use it only off-screen from the customer.
+- "Exportar PDF" (`lib/pricing-pdf.ts`, jspdf + autotable, logo `public/brand/tutoria-logo.png`) saves the simulation
+  first (the PDF needs its number). It prints only customer values; `e2e/pricing.spec.ts` reads the PDF text and fails
+  on blocks, 4.990, minimums, break-even, percentages, vendors, costs or any e-mail but servico@tutoria40.com.br.
+- "Usar no contrato" passes the chosen option through sessionStorage `tutoria_contract_prefill`. Contract derived fields
+  follow the engine until edited by hand (manual lock, "Voltar ao automático", "Recalcular tudo"); 400 `below_minimum`
+  / `setup_override_required` open a confirm dialog and resend with the confirmation (the API audits it).
+- e2e: `e2e/support/pricing-engine.ts` is a TEST-ONLY copy of the formula so the mocked API answers like the real one.
+
 ## Architecture Overview
 
 This is a Next.js 15 application with App Router using TypeScript and Tailwind CSS. The project follows modern React patterns with shadcn/ui components.

@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 import { UniversityAppearanceModal } from '@/components/universities/UniversityAppearanceModal';
 import { TrustedOriginsModal } from '@/components/universities/TrustedOriginsModal';
+import { PricingModeBadge } from '@/components/pricing/pricing-mode-badge';
 
 export default function UniversitiesPage() {
   const { user } = useAuth();
@@ -72,6 +73,11 @@ export default function UniversitiesPage() {
           </div>
         </div>
       )
+    },
+    {
+      key: 'pricingMode',
+      label: t('columns.pricingMode'),
+      render: (_, university) => <PricingModeBadge mode={university.pricingMode} hasContract={university.hasContract} />,
     },
     {
       key: 'createdAt',

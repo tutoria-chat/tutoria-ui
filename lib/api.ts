@@ -1,5 +1,14 @@
 import { PAGINATION } from './constants';
 import type {
+  ContractRequest,
+  ContractTopUp,
+  PricingCatalog,
+  PricingSimulation,
+  PricingSimulationSummary,
+  SaveSimulationRequest,
+  SimulateRequest,
+  SimulationResult,
+  UniversityContract,
   CourseAssistant,
   MfaStatus,
   MfaSetup,
@@ -748,6 +757,60 @@ class TutoriaAPIClient {
 
   async updateGradingMode(id: number, data: GradingModeUpdateRequest): Promise<GradingModeSettings> {
     return this.put(`/api/universities/${id}/grading-mode`, data);
+  }
+
+  // ---- Pricing v3 (super admin): the Calculadora and contracts. Prices always come from the API. ----
+
+  async getPricingCatalog(): Promise<PricingCatalog> {
+    return this.get('/api/pricing/catalog');
+  }
+
+  async simulatePricing(data: SimulateRequest, includeInternal = false): Promise<SimulationResult> {
+    return this.post(`/api/pricing/simulate${includeInternal ? '?includeInternal=true' : ''}`, data);
+  }
+
+  async getPricingSimulations(params?: { search?: string; page?: number; size?: number }): Promise<PaginatedResponse<PricingSimulationSummary>> {
+    return this.get('/api/pricing/simulations', params);
+  }
+
+  async getPricingSimulation(id: number, includeInternal = false): Promise<PricingSimulation> {
+    return this.get(`/api/pricing/simulations/${id}`, includeInternal ? { includeInternal: true } : undefined);
+  }
+
+  async createPricingSimulation(data: SaveSimulationRequest): Promise<PricingSimulation> {
+    return this.post('/api/pricing/simulations', data);
+  }
+
+  async updatePricingSimulation(id: number, data: SaveSimulationRequest): Promise<PricingSimulation> {
+    return this.put(`/api/pricing/simulations/${id}`, data);
+  }
+
+  async duplicatePricingSimulation(id: number): Promise<PricingSimulation> {
+    return this.post(`/api/pricing/simulations/${id}/duplicate`);
+  }
+
+  async deletePricingSimulation(id: number): Promise<void> {
+    await this.delete(`/api/pricing/simulations/${id}`);
+  }
+
+  async getUniversityContracts(universityId: number): Promise<UniversityContract[]> {
+    return this.get(`/api/universities/${universityId}/contracts`);
+  }
+
+  async createUniversityContract(universityId: number, data: ContractRequest): Promise<UniversityContract> {
+    return this.post(`/api/universities/${universityId}/contracts`, data);
+  }
+
+  async updateUniversityContract(universityId: number, contractId: number, data: ContractRequest): Promise<UniversityContract> {
+    return this.put(`/api/universities/${universityId}/contracts/${contractId}`, data);
+  }
+
+  async endUniversityContract(universityId: number, contractId: number, reason?: string): Promise<UniversityContract> {
+    return this.post(`/api/universities/${universityId}/contracts/${contractId}/end`, { reason: reason || null });
+  }
+
+  async addContractCorrections(universityId: number, contractId: number, quantity: number, note?: string): Promise<ContractTopUp> {
+    return this.post(`/api/universities/${universityId}/contracts/${contractId}/top-ups`, { quantity, note: note || null });
   }
 
   // Course endpoints

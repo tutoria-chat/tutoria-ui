@@ -59,6 +59,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Bot } from 'lucide-react';
+import { PricingModeBadge } from '@/components/pricing/pricing-mode-badge';
 
 export default function UniversityDetailsPage() {
   const params = useParams();
@@ -422,6 +423,10 @@ export default function UniversityDetailsPage() {
             <div className="flex items-baseline gap-2">
               <dt className="text-muted-foreground">{t('stats.subscription')}</dt>
               <dd className="font-semibold">{tierLabel}</dd>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <dt className="text-muted-foreground">{t('stats.pricingMode')}</dt>
+              <dd><PricingModeBadge mode={university.pricingMode} hasContract={university.hasContract} /></dd>
             </div>
           </>
         )}

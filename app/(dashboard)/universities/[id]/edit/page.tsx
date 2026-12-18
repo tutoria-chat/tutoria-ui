@@ -16,7 +16,8 @@ import { apiClient } from '@/lib/api';
 import { GradingModeCard } from '@/components/universities/GradingModeCard';
 import { GradingLimitsCard } from '@/components/universities/GradingLimitsCard';
 import { formatCNPJ, formatBrazilianPhone, formatCEP, fetchViaCEP } from '@/lib/utils';
-import { Building2, ClipboardCheck, Layers, Loader2 } from 'lucide-react';
+import { Building2, ClipboardCheck, FileSignature, Layers, Loader2 } from 'lucide-react';
+import { ContractSection } from '@/components/pricing/contract-section';
 import { TierPicker } from '@/components/universities/tier-picker';
 import { SectionNav } from '@/components/layout/section-nav';
 import type { University, UniversityUpdate, BreadcrumbItem } from '@/lib/types';
@@ -29,7 +30,7 @@ export default function EditUniversityPage() {
   const tTiers = useTranslations('universities.subscription');
   const universityId = Number(params.id);
   const searchParams = useSearchParams();
-  const SECTIONS = ['details', 'plan', 'grading'] as const;
+  const SECTIONS = ['details', 'plan', 'contract', 'grading'] as const;
   type EditSection = (typeof SECTIONS)[number];
   const requestedSection = searchParams.get('section');
   const section: EditSection = (SECTIONS as readonly string[]).includes(requestedSection ?? '') ? (requestedSection as EditSection) : 'details';
@@ -286,7 +287,7 @@ export default function EditUniversityPage() {
           title={university?.name ? t('editTitleFor', { name: university.name }) : t('editTitle')}
           description={t('editDescription')}
           breadcrumbs={breadcrumbs}
-          actions={section !== 'grading' ? (
+          actions={section !== 'grading' && section !== 'contract' ? (
             <div className="flex gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/universities/${universityId}`}>{t('cancel')}</Link>
@@ -305,12 +306,13 @@ export default function EditUniversityPage() {
           items={[
             { key: 'details', label: t('sections.details'), icon: Building2 },
             { key: 'plan', label: t('sections.plan'), icon: Layers },
+            { key: 'contract', label: t('sections.contract'), icon: FileSignature },
             { key: 'grading', label: t('sections.grading'), icon: ClipboardCheck },
           ]}
         />
 
         {/* One form for Dados and Plano: switching section keeps what was typed; Salvar sends both. */}
-        <form id="university-form" onSubmit={handleSubmit} hidden={section === 'grading'} className="space-y-4">
+        <form id="university-form" onSubmit={handleSubmit} hidden={section === 'grading' || section === 'contract'} className="space-y-4">
           {section === 'details' && (
             <div className="space-y-4">
               <Card className="py-0">
@@ -429,6 +431,8 @@ export default function EditUniversityPage() {
 
           {errors.submit && <p className="text-sm text-destructive">{errors.submit}</p>}
         </form>
+
+        {section === 'contract' && <ContractSection universityId={universityId} />}
 
         {section === 'grading' && (
           <div className="space-y-4">
