@@ -556,8 +556,19 @@ export default function CourseDetailsPage() {
     if (!gradingFile) return;
     setIsGradingUploading(true);
     try {
-      await apiClient.createGradingJob(parseInt(courseId), gradingFile, gradingCriteria);
+      const job = await apiClient.createGradingJob(parseInt(courseId), gradingFile, gradingCriteria);
       toast.success(tGrading('uploadSuccess'));
+      // Corrections (1 = one student's whole test): tell what was left out and why.
+      const c = job.corrections;
+      if (c && c.skipped.length > 0) {
+        const limited = c.skipped.filter((k) => k.reason === 'correction_attempt_limit').length;
+        const noBalance = c.skipped.length - limited;
+        if (limited > 0) toast.warning(tGrading('skippedAttemptLimit', { count: limited }));
+        if (noBalance > 0) toast.warning(tGrading('skippedNoBalance', { count: noBalance }));
+      }
+      if (c && c.answersOverQuestionLimit > 0) {
+        toast.info(tGrading('overQuestionLimit', { count: c.answersOverQuestionLimit, max: c.maxOpenQuestions }));
+      }
       setGradingFile(null);
       if (gradingFileInputRef.current) gradingFileInputRef.current.value = '';
       loadGradingJobs();

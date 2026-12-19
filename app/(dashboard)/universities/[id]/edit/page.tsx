@@ -14,7 +14,7 @@ import { SuperAdminOnly } from '@/components/auth/role-guard';
 import { Loading } from '@/components/ui/loading-spinner';
 import { apiClient } from '@/lib/api';
 import { GradingModeCard } from '@/components/universities/GradingModeCard';
-import { GradingLimitsCard } from '@/components/universities/GradingLimitsCard';
+import { CorrectionsCard } from '@/components/universities/corrections-card';
 import { formatCNPJ, formatBrazilianPhone, formatCEP, fetchViaCEP } from '@/lib/utils';
 import { Building2, ClipboardCheck, FileSignature, Layers, Loader2 } from 'lucide-react';
 import { ContractSection } from '@/components/pricing/contract-section';
@@ -437,7 +437,7 @@ export default function EditUniversityPage() {
         {section === 'grading' && (
           <div className="space-y-4">
             <GradingModeCard universityId={universityId} />
-            <GradingLimitsCard universityId={universityId} />
+            <CorrectionsCard universityId={universityId} />
           </div>
         )}
       </div>

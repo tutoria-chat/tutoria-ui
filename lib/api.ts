@@ -25,7 +25,9 @@ import type {
   UserResponse,
   University,
   GradingModeSettings,
-  GradingLimits,
+  CorrectionOverview,
+  CorrectionSource,
+  CorrectionTests,
   UniversityCreate,
   UniversityUpdate,
   UniversityWithCourses,
@@ -155,7 +157,7 @@ import type {
   ExamAttemptReview,
   ExamReviewQuestion,
   ExamQuestionReviewRequest,
-  ExamAiDraftResponse,
+  ExamAiCorrectionResponse,
   ExamSendToBankResponse,
   ExamAssistantReport,
   ExamAppeal,
@@ -739,20 +741,20 @@ class TutoriaAPIClient {
     return this.get(`/api/universities/${id}/grading-mode`);
   }
 
-  async getGradingLimits(id: number): Promise<GradingLimits> {
-    return this.get(`/api/universities/${id}/grading-limits`);
+  // Corrections (pricing v3, super admin): per-test limits of the mode, Licensed balance, usage, reset.
+  async getUniversityCorrections(id: number): Promise<CorrectionOverview> {
+    return this.get(`/api/universities/${id}/corrections`);
   }
 
-  async updateGradingLimits(id: number, data: { dailyLimit: number; totalLimit: number }): Promise<void> {
-    await this.put(`/api/universities/${id}/grading-limits`, data);
+  async getCorrectionTests(id: number, source: CorrectionSource, quizKey: string): Promise<CorrectionTests> {
+    return this.get(`/api/universities/${id}/corrections/tests`, { source, quizKey });
   }
 
-  async grantGradingExtra(id: number, data: { externalCourseId: number; quizCmid: number; extraReanalyses: number; priceBRL: number; note?: string }): Promise<{ id: number }> {
-    return this.post(`/api/universities/${id}/grading-limits/extras`, data);
-  }
-
-  async deleteGradingExtra(id: number, extraId: number): Promise<void> {
-    await this.delete(`/api/universities/${id}/grading-limits/extras/${extraId}`);
+  async resetCorrections(
+    id: number,
+    data: { source: CorrectionSource; quizKey: string; attemptKey?: string | null; reason: string },
+  ): Promise<{ reset: number }> {
+    return this.post(`/api/universities/${id}/corrections/reset`, data);
   }
 
   async updateGradingMode(id: number, data: GradingModeUpdateRequest): Promise<GradingModeSettings> {
@@ -1117,18 +1119,10 @@ class TutoriaAPIClient {
     return this.post(`/api/exams/${examId}/release`, attemptIds ? { attemptIds } : {});
   }
 
-  /** Python: assistant help for one open answer (max 3 per answer; without regenerate the stored one is free). */
-  async requestExamAiDraft(
-    examId: number,
-    attemptId: number,
-    questionId: number,
-    regenerate: boolean,
-  ): Promise<ExamAiDraftResponse> {
-    return this.post(
-      `/exams/${examId}/attempts/${attemptId}/questions/${questionId}/ai-draft`,
-      { regenerate },
-      { usePythonAPI: true },
-    );
+  /** Python "Corrigir prova": the assistant drafts every open answer of the attempt (first 10). 1 correction
+   *  per test, up to 3 requests; 429 correction_attempt_limit | correction_allowance_exhausted. */
+  async requestExamAiCorrection(examId: number, attemptId: number): Promise<ExamAiCorrectionResponse> {
+    return this.post(`/exams/${examId}/attempts/${attemptId}/ai-correction`, {}, { usePythonAPI: true });
   }
 
   /** Guarded score: agreement between the assistant's suggestions and the professors' grades. */

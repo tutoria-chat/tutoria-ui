@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import type { ExamAppeal, ExamAttemptReview, ExamIntegrityEvent, ExamReviewQuestion } from '@/lib/types';
 import { formatExamDateTime, formatPoints } from '../exam-utils';
 import { FlaggedBadge, IntegrityChips, IntegrityLegendButton } from '../integrity-signals';
+import { ReviewCorrectTest } from './review-correct-test';
 import { ReviewAppeals } from './review-appeals';
 import { ReviewQuestionCard } from './review-question-card';
 import { apiMessage } from './review-window';
@@ -306,6 +307,19 @@ export function ReviewAttemptPanel({
             <BookOpenCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{t('readNotice')}</span>
           </div>
+        )}
+
+        {!approved && (
+          <ReviewCorrectTest
+            key={review.id}
+            examId={examId}
+            attemptId={review.id}
+            questions={questions}
+            beforeRequest={async () => {
+              await Promise.all([...flushers.current.values()].map((f) => f()));
+            }}
+            onDone={onReload}
+          />
         )}
 
         {approved && (

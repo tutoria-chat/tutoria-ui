@@ -130,7 +130,8 @@ test.describe('Calculadora', () => {
     const text = pdfText(await file.path());
     for (const expected of ['Simulação de investimento', 'Simulação nº 00001', 'Válida por 30 dias', 'Faculdade Exemplo',
       'R$ 1,83', 'R$ 3,43', 'R$ 15.600,00', 'R$ 187.200,00', 'R$ 197.200,00', 'R$ 48.600,00', 'Comparativo',
-      'Cronograma de pagamentos', 'Condições', 'até 3 tentativas de correção por dia, 7 no total', 'Página 1 de']) {
+      'Cronograma de pagamentos', 'Condições', 'até 3 tentativas de correção por dia, 7 no total, por prova',
+      'até 6 tentativas de correção por dia, 15 no total, por prova', '1 correção = 1 prova inteira de um aluno', 'Página 1 de']) {
       expect(text, `PDF should contain "${expected}"`).toContain(expected);
     }
     for (const forbidden of [/4\.990/, /4990/, /bloco/i, /m[íi]nimo/i, /ponto de virada/i, /%/, /mensagens esperadas/i,

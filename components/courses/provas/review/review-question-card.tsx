@@ -472,11 +472,7 @@ export function ReviewQuestionCard({
             )}
             {!isBlank && (
               <ReviewAssistant
-                examId={examId}
-                attemptId={attemptId}
-                questionId={question.questionId}
                 initialDraft={answer.aiDraft}
-                initialLeft={answer.aiDraftsLeft ?? 0}
                 readOnly={readOnly}
                 onUseFeedback={applyFeedback}
                 guarded={guarded}

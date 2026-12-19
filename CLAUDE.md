@@ -58,6 +58,11 @@ Navigation follows the person's job, not the feature list (plan: `tutoria-guides
   follow the engine until edited by hand (manual lock, "Voltar ao automático", "Recalcular tudo"); 400 `below_minimum`
   / `setup_override_required` open a confirm dialog and resend with the confirmation (the API audits it).
 - e2e: `e2e/support/pricing-engine.ts` is a TEST-ONLY copy of the formula so the mocked API answers like the real one.
+- Corrections (1 = one student's whole test): `?section=grading` shows `components/universities/corrections-card.tsx`
+  (limits of the mode, Licensed balance, tests per quiz, "Zerar" with a reason → `api/universities/{id}/corrections/reset`).
+  Provas review: "Corrigir prova" (`review-correct-test.tsx`, Python `ai-correction`, up to 3 per test) drafts the whole
+  test; each suggestion shows only after this reviewer's "Li a resposta inteira" (the API hides it). The PDF prints each
+  option's attempt limits from the catalog (`licensedCorrectionLimits` / `perStudentCorrectionLimits`).
 
 ## Architecture Overview
 

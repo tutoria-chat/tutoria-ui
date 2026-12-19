@@ -141,8 +141,8 @@ export const CATALOG = {
   lengthOptions: [6, 12],
   perStudentPrices: { chatOnly: 6, both: 7, gradingOnly: 4 },
   perStudentMinimums: { chatOnly: 4.8, both: 6, gradingOnly: 3.5 },
-  correctionAnalysesPerDay: 3,
-  correctionAnalysesTotal: 7,
+  licensedCorrectionLimits: { perDay: 3, total: 7 },
+  perStudentCorrectionLimits: { perDay: 6, total: 15 },
   maxOpenQuestionsPerTest: 10,
   sliderSteps: [
     { from: 100, to: 1000, step: 50 },

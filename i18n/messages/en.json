@@ -488,7 +488,10 @@
         "uploadSuccess": "Analysis created! Processing in the background.",
         "uploadError": "Failed to upload grading file.",
         "downloadError": "Failed to get download URL.",
-        "complianceNotice": "Under the CNE Guidelines for AI in Education, AI does not correct or assign grades on essay assessments. This assistant only prepares formative feedback drafts — the assessment and the grade are the teacher’s responsibility."
+        "complianceNotice": "Under the CNE Guidelines for AI in Education, AI does not correct or assign grades on essay assessments. This assistant only prepares formative feedback drafts — the assessment and the grade are the teacher’s responsibility.",
+        "skippedAttemptLimit": "{count, plural, one {# test was left out} other {# tests were left out}}: they already used the analyses allowed per test.",
+        "skippedNoBalance": "{count, plural, one {# test was left out} other {# tests were left out}}: the contract has no corrections left. Contact Tutoria.",
+        "overQuestionLimit": "{count, plural, one {# answer was not analysed} other {# answers were not analysed}}: Tutoria analyses up to {max} open questions per test (the first ones found). They are marked in the result."
       }
     },
     "inactiveBadge": "Inactive",
@@ -1336,52 +1339,59 @@
         "incomplete": "Fill in name and role and tick all five statements to save."
       }
     },
-    "gradingLimits": {
-      "title": "AI grading re-analysis limits",
-      "description": "A re-analysis is when the same quiz is analysed again and re-sends answers already analysed. The first analysis and new answers do not count. Limits are never unlimited.",
-      "dailyLabel": "Re-analyses per quiz in 24 hours",
-      "totalLabel": "Re-analyses per quiz in total",
-      "saveLimits": "Save limits",
-      "limitsHelp": "Minimum 1. They apply to every quiz of this institution; paid extras add to one quiz's total.",
-      "saved": "Limits saved",
-      "saveError": "Could not save the limits",
-      "loadError": "Could not load the limits",
-      "usageTitle": "Usage per quiz",
-      "noUsage": "No quiz analysed yet.",
-      "colQuiz": "Quiz",
-      "colRuns": "Analyses",
-      "colToday": "Re-analyses in 24 h",
-      "colTotal": "Re-analyses in total",
-      "colLast": "Last analysis",
-      "quizShort": "quiz {quiz}",
-      "grantTitle": "Grant extra re-analyses (paid)",
-      "grantHelp": "Only the Tutoria team grants extras. Record the price charged: this list is the billing record.",
-      "quizLabel": "Quiz",
-      "quizPlaceholder": "Choose the quiz",
-      "quizSearch": "Search by course or quiz number",
-      "quizEmpty": "No quiz found",
-      "quizOption": "{course} · quiz {quiz}",
-      "extraLabel": "Extra re-analyses",
-      "priceLabel": "Price charged (R$)",
-      "noteLabel": "Note",
-      "grantButton": "Grant extras",
-      "granted": "Extras granted",
-      "grantError": "Could not grant the extras",
-      "extrasTitle": "Granted extras",
-      "noExtras": "No extras granted.",
-      "extraLine": "+{extra} re-analyses · course {course}, quiz {quiz} · {price} · {date}",
-      "delete": "Remove",
-      "deleteTitle": "Remove these extras?",
-      "deleteDescription": "The extra re-analyses stop counting for this quiz. Use only to fix a wrong entry.",
-      "deleted": "Extras removed",
-      "deleteError": "Could not remove"
-    },
     "courseCreation": {
       "label": "Professors can create courses",
       "help": "When on, each professor creates their own courses and is assigned to them. When off, only managers create courses.",
       "enabled": "Professors can now create courses",
       "disabled": "Only managers create courses now",
       "error": "Could not save the setting"
+    },
+    "corrections": {
+      "title": "AI corrections",
+      "description": "1 correction = one student's whole test, counted at its first analysis. Continuing with new answers and re-analysing the same test stay inside that correction. Tutoria analyses up to 10 open questions per test.",
+      "limitsLabel": "Limit per test ({mode})",
+      "limits": "Up to {perDay} analyses a day and {total} in total",
+      "balanceLabel": "Contract corrections",
+      "balance": "{left} left of {included} ({used} used)",
+      "noBalance": "No corrections balance: the contract is not Licensed with corrections.",
+      "noContract": "no contract",
+      "empty": "No test was corrected with AI yet.",
+      "loadError": "Could not load the corrections.",
+      "loading": "Loading",
+      "unknownCourse": "Removed course",
+      "sourceMoodle": "Moodle · quiz {ref}",
+      "sourceMoodleNoQuiz": "Moodle",
+      "sourceDashboard": "Dashboard upload · quiz {ref}",
+      "sourceDashboardNoQuiz": "Dashboard upload",
+      "sourceProvas": "Provas · exam {ref}",
+      "columns": {
+        "course": "Course",
+        "quiz": "Quiz",
+        "tests": "Tests",
+        "used": "Corrections used",
+        "atLimit": "At the limit",
+        "last": "Last analysis"
+      },
+      "tests": {
+        "student": "Student",
+        "today": "Today",
+        "total": "Total",
+        "availableAt": "Frees up at",
+        "actions": "Actions",
+        "reset": "Reset",
+        "needsReset": "Only by a reset",
+        "resetCount": "{count, plural, one {reset # time} other {reset # times}}"
+      },
+      "resetQuiz": "Reset every test of this quiz",
+      "resetTitle": "Reset attempts",
+      "resetOne": "The analysis count of {name}'s test starts again. The correction already used does not go back to the balance.",
+      "resetAll": "The analysis count of every test of {name} starts again. Corrections already used do not go back to the balance.",
+      "reason": "Reason (kept in the audit log)",
+      "reasonPlaceholder": "E.g. the professor needed to correct again after changing the answer key.",
+      "cancel": "Cancel",
+      "resetConfirm": "Reset",
+      "resetDone": "{count, plural, one {# test reset.} other {# tests reset.}}",
+      "resetError": "Could not reset."
     }
   },
   "professors": {
@@ -6035,7 +6045,8 @@
         "suggestedGrade": "Grade suggested by the assistant: {points} of {max} — the decision is yours",
         "useSuggested": "Use suggested grade",
         "useSuggestedLocked": "Untick “Checked” to change the grade.",
-        "alreadyReviewed": "This answer is already checked. Untick “Checked” to ask the assistant for help."
+        "alreadyReviewed": "This answer is already checked. Untick “Checked” to ask the assistant for help.",
+        "noDraft": "No suggestion yet. Use “Correct test” at the top for the assistant to prepare every answer."
       },
       "footer": {
         "progress": "{done} of {total} checked",
@@ -6063,7 +6074,7 @@
         "readOnly": "Grading confirmed. To change anything, reopen the grading."
       },
       "assistantReport": "Assistant report",
-      "readNotice": "Education institution: read each whole open answer and tick “I read the whole answer” before asking the assistant for help and before marking it as checked (Resolution CNE/CP 1/2026). Each reviewer marks their own read: if another professor already read it, read it and tick it yourself too.",
+      "readNotice": "Education institution: read each whole open answer and tick “I read the whole answer” before seeing the assistant's suggestion and before marking it as checked (Resolution CNE/CP 1/2026). Each reviewer marks their own read: if another professor already read it, read it and tick it yourself too.",
       "guarded": {
         "notice": "Suggested grade with safeguards: read each whole answer and tick “I read the whole answer”. Only then the assistant's suggestion appears and fills in the points; check them, change them if you disagree and mark each answer as checked, one by one (Resolution CNE/CP 1/2026). Each reviewer marks their own read: if another professor already read it, read it and tick it yourself too.",
         "readCheckbox": "I read the whole answer",
@@ -6107,6 +6118,22 @@
         "question": "Question",
         "questionNumber": "Question {position}",
         "note": "Large differences, or differences always in the same direction on a question, call for a look at the key and the expected answer."
+      },
+      "correctTest": {
+        "button": "Correct test",
+        "again": "Correct again",
+        "loading": "The assistant is reading the answers…",
+        "requests": "{used} of {max} assistant corrections used on this test",
+        "help": "The assistant prepares a suggestion for each open answer, up to 10 questions per test. It counts as 1 correction per test.",
+        "done": "Suggestions ready.",
+        "doneToast": "The assistant prepared the suggestions for this test.",
+        "overLimit": "{count, plural, one {# question has} other {# questions have}} no suggestion: Tutoria analyses up to {max} open questions per test (the first ones found).",
+        "someFailed": "{count, plural, one {# answer has} other {# answers have}} no suggestion right now; try again.",
+        "readToSee": "Each suggestion appears after you tick “I read the whole answer”.",
+        "attemptLimit": "The assistant already corrected this test {max} times. To get more, contact Tutoria.",
+        "allowanceExhausted": "The contract has no corrections left. To correct new tests, contact Tutoria.",
+        "nothingToCorrect": "There are no open answers to correct: they are blank or already checked.",
+        "error": "Could not reach the assistant right now."
       }
     },
     "export": {
@@ -6823,10 +6850,11 @@
       "conditionsTitle": "Conditions",
       "condition1": "Price per student per month.",
       "condition2": "Nothing beyond the contract is charged without the institution's authorization.",
-      "condition3": "1 grading = 1 whole test of one student, with up to 10 open-ended questions and up to 3 grading attempts a day, 7 in total.",
+      "condition3": "1 correction = one student's whole test, with up to 10 open questions.",
       "condition4": "This simulation is not a contract.",
       "contact": "servico@tutoria40.com.br · tutoria40.com.br",
-      "footer": "Simulation no. {number} · Page {page} of {pages}"
+      "footer": "Simulation no. {number} · Page {page} of {pages}",
+      "includedAttempts": "up to {perDay} correction attempts a day, {total} in total, per test"
     },
     "typesShort": {
       "chatOnly": "Support only",

@@ -47,6 +47,8 @@ export interface SimulationPdfLabels {
   includedCorrections: (count: string) => string;
   includedCorrectionsUnlimited: string;
   includedIntegrity: string;
+  /** Correction attempts per student test of the scenario's mode (null = catalog not loaded: line omitted). */
+  includedAttempts: (mode: PricingScenario['mode']) => string | null;
   compareTitle: string;
   scheduleTitle: (scenario: string) => string;
   month: string;
@@ -195,6 +197,8 @@ export function buildSimulationPdf(data: SimulationPdfData, labels: SimulationPd
       included.push(scenario.correctionsIncluded !== null && scenario.correctionsIncluded !== undefined
         ? labels.includedCorrections(int(scenario.correctionsIncluded))
         : labels.includedCorrectionsUnlimited);
+      const attempts = labels.includedAttempts(scenario.mode);
+      if (attempts) included.push(attempts);
       included.push(labels.includedIntegrity);
     }
     doc.setFontSize(9);

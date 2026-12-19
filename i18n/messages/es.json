@@ -450,7 +450,10 @@
         "uploadSuccess": "¡Análisis creado! Procesando en segundo plano.",
         "uploadError": "Error al subir el archivo de corrección.",
         "downloadError": "Error al obtener el enlace de descarga.",
-        "complianceNotice": "Conforme a las Directrices del CNE para IA en la Educación, la IA no corrige ni asigna notas en evaluaciones abiertas. Este asistente solo prepara borradores de retroalimentación formativa — la evaluación y la nota son responsabilidad del profesor."
+        "complianceNotice": "Conforme a las Directrices del CNE para IA en la Educación, la IA no corrige ni asigna notas en evaluaciones abiertas. Este asistente solo prepara borradores de retroalimentación formativa — la evaluación y la nota son responsabilidad del profesor.",
+        "skippedAttemptLimit": "{count, plural, one {# prueba quedó fuera} other {# pruebas quedaron fuera}}: ya usaron los análisis permitidos por prueba.",
+        "skippedNoBalance": "{count, plural, one {# prueba quedó fuera} other {# pruebas quedaron fuera}}: las correcciones del contrato se agotaron. Contacta a Tutoria.",
+        "overQuestionLimit": "{count, plural, one {# respuesta no fue analizada} other {# respuestas no fueron analizadas}}: Tutoria analiza hasta {max} preguntas abiertas por prueba (las primeras encontradas). Aparecen marcadas en el resultado."
       }
     },
     "inactiveBadge": "Inactivo",
@@ -1298,52 +1301,59 @@
         "incomplete": "Completa nombre y cargo y marca las cinco declaraciones para guardar."
       }
     },
-    "gradingLimits": {
-      "title": "Límites de reanálisis de la corrección con IA",
-      "description": "Un reanálisis es cuando la misma prueba se analiza de nuevo y reenvía respuestas ya analizadas. El primer análisis y las respuestas nuevas no cuentan. El límite nunca es ilimitado.",
-      "dailyLabel": "Reanálisis por prueba en 24 horas",
-      "totalLabel": "Reanálisis por prueba en total",
-      "saveLimits": "Guardar límites",
-      "limitsHelp": "Mínimo 1. Valen para todas las pruebas de esta institución; los extras pagados suman al total de una prueba.",
-      "saved": "Límites guardados",
-      "saveError": "No se pudieron guardar los límites",
-      "loadError": "No se pudieron cargar los límites",
-      "usageTitle": "Uso por prueba",
-      "noUsage": "Ninguna prueba analizada todavía.",
-      "colQuiz": "Prueba",
-      "colRuns": "Análisis",
-      "colToday": "Reanálisis en 24 h",
-      "colTotal": "Reanálisis en total",
-      "colLast": "Último análisis",
-      "quizShort": "prueba {quiz}",
-      "grantTitle": "Liberar reanálisis extra (pagado)",
-      "grantHelp": "Solo el equipo de Tutoria libera extras. Registre el valor cobrado: esta lista es el registro para la factura.",
-      "quizLabel": "Prueba",
-      "quizPlaceholder": "Elija la prueba",
-      "quizSearch": "Buscar por curso o número de prueba",
-      "quizEmpty": "No se encontró ninguna prueba",
-      "quizOption": "{course} · prueba {quiz}",
-      "extraLabel": "Reanálisis extra",
-      "priceLabel": "Valor cobrado (R$)",
-      "noteLabel": "Observación",
-      "grantButton": "Liberar extras",
-      "granted": "Extras liberados",
-      "grantError": "No se pudieron liberar los extras",
-      "extrasTitle": "Extras liberados",
-      "noExtras": "Ningún extra liberado.",
-      "extraLine": "+{extra} reanálisis · curso {course}, prueba {quiz} · {price} · {date}",
-      "delete": "Quitar",
-      "deleteTitle": "¿Quitar estos extras?",
-      "deleteDescription": "Los reanálisis extra dejan de valer para esta prueba. Úselo solo para corregir un registro equivocado.",
-      "deleted": "Extras quitados",
-      "deleteError": "No se pudo quitar"
-    },
     "courseCreation": {
       "label": "Los profesores pueden crear asignaturas",
       "help": "Activado, cada profesor crea sus propias asignaturas y queda asignado a ellas. Desactivado, solo los gestores las crean.",
       "enabled": "Los profesores ahora pueden crear asignaturas",
       "disabled": "Ahora solo los gestores crean asignaturas",
       "error": "No se pudo guardar la configuración"
+    },
+    "corrections": {
+      "title": "Correcciones con IA",
+      "description": "1 corrección = la prueba completa de un alumno, contada en el primer análisis. Continuar con respuestas nuevas y volver a analizar la misma prueba quedan dentro de esa corrección. Tutoria analiza hasta 10 preguntas abiertas por prueba.",
+      "limitsLabel": "Límite por prueba ({mode})",
+      "limits": "Hasta {perDay} análisis por día y {total} en total",
+      "balanceLabel": "Correcciones del contrato",
+      "balance": "{left} restantes de {included} ({used} usadas)",
+      "noBalance": "Sin saldo de correcciones: el contrato no es Licenciado con correcciones.",
+      "noContract": "sin contrato",
+      "empty": "Ninguna prueba se corrigió con IA todavía.",
+      "loadError": "No fue posible cargar las correcciones.",
+      "loading": "Cargando",
+      "unknownCourse": "Asignatura eliminada",
+      "sourceMoodle": "Moodle · cuestionario {ref}",
+      "sourceMoodleNoQuiz": "Moodle",
+      "sourceDashboard": "Envío por el panel · cuestionario {ref}",
+      "sourceDashboardNoQuiz": "Envío por el panel",
+      "sourceProvas": "Provas · prueba {ref}",
+      "columns": {
+        "course": "Asignatura",
+        "quiz": "Cuestionario",
+        "tests": "Pruebas",
+        "used": "Correcciones usadas",
+        "atLimit": "En el límite",
+        "last": "Último análisis"
+      },
+      "tests": {
+        "student": "Alumno",
+        "today": "Hoy",
+        "total": "Total",
+        "availableAt": "Se libera",
+        "actions": "Acciones",
+        "reset": "Reiniciar",
+        "needsReset": "Solo reiniciando",
+        "resetCount": "{count, plural, one {reiniciada # vez} other {reiniciada # veces}}"
+      },
+      "resetQuiz": "Reiniciar todas de este cuestionario",
+      "resetTitle": "Reiniciar intentos",
+      "resetOne": "El conteo de análisis de la prueba de {name} empieza de nuevo. La corrección ya usada no vuelve al saldo.",
+      "resetAll": "El conteo de análisis de todas las pruebas de {name} empieza de nuevo. Las correcciones ya usadas no vuelven al saldo.",
+      "reason": "Motivo (queda en el registro de auditoría)",
+      "reasonPlaceholder": "Ej.: el profesor necesitó corregir de nuevo después de cambiar la clave.",
+      "cancel": "Cancelar",
+      "resetConfirm": "Reiniciar",
+      "resetDone": "{count, plural, one {# prueba reiniciada.} other {# pruebas reiniciadas.}}",
+      "resetError": "No fue posible reiniciar."
     }
   },
   "professors": {
@@ -6272,7 +6282,8 @@
         "suggestedGrade": "Nota sugerida por el asistente: {points} de {max} — la decisión es tuya",
         "useSuggested": "Usar nota sugerida",
         "useSuggestedLocked": "Desmarca “Revisada” para cambiar la nota.",
-        "alreadyReviewed": "Esta respuesta ya está revisada. Desmarca “Revisada” para pedir ayuda al asistente."
+        "alreadyReviewed": "Esta respuesta ya está revisada. Desmarca “Revisada” para pedir ayuda al asistente.",
+        "noDraft": "Aún sin sugerencia. Usa “Corregir prueba” arriba para que el asistente prepare todas las respuestas."
       },
       "footer": {
         "progress": "{done} de {total} revisadas",
@@ -6300,7 +6311,7 @@
         "readOnly": "Corrección confirmada. Para cambiar algo, reabra la corrección."
       },
       "assistantReport": "Informe del asistente",
-      "readNotice": "Institución educativa: lee cada respuesta abierta completa y marca “Leí la respuesta completa” antes de pedir ayuda al asistente y de marcarla como revisada (Resolución CNE/CP 1/2026). La lectura es de cada corrector: si otro profesor ya la leyó, léela y márcala tú también.",
+      "readNotice": "Institución educativa: lee cada respuesta abierta completa y marca “Leí la respuesta completa” antes de ver la sugerencia del asistente y de marcarla como revisada (Resolución CNE/CP 1/2026). La lectura es de cada corrector: si otro profesor ya la leyó, léela y márcala tú también.",
       "guarded": {
         "notice": "Nota sugerida con salvaguardas: lee cada respuesta completa y marca “Leí la respuesta completa”. Solo entonces la sugerencia del asistente aparece y completa los puntos; revísalos, cámbialos si no estás de acuerdo y márcala como revisada, una por una (Resolución CNE/CP 1/2026). La lectura es de cada corrector: si otro profesor ya la leyó, léela y márcala tú también.",
         "readCheckbox": "Leí la respuesta completa",
@@ -6344,6 +6355,22 @@
         "question": "Pregunta",
         "questionNumber": "Pregunta {position}",
         "note": "Diferencias grandes, o siempre en el mismo sentido en una pregunta, piden revisar la clave y la respuesta esperada."
+      },
+      "correctTest": {
+        "button": "Corregir prueba",
+        "again": "Corregir de nuevo",
+        "loading": "El asistente está leyendo las respuestas…",
+        "requests": "{used} de {max} correcciones del asistente usadas en esta prueba",
+        "help": "El asistente prepara una sugerencia para cada respuesta abierta, hasta 10 preguntas por prueba. Cuenta 1 corrección por prueba.",
+        "done": "Sugerencias listas.",
+        "doneToast": "El asistente preparó las sugerencias de esta prueba.",
+        "overLimit": "{count, plural, one {# pregunta quedó} other {# preguntas quedaron}} sin sugerencia: Tutoria analiza hasta {max} preguntas abiertas por prueba (las primeras encontradas).",
+        "someFailed": "{count, plural, one {# respuesta quedó} other {# respuestas quedaron}} sin sugerencia ahora; inténtalo de nuevo.",
+        "readToSee": "Cada sugerencia aparece después de marcar “Leí la respuesta completa”.",
+        "attemptLimit": "El asistente ya corrigió esta prueba {max} veces. Para liberar más, contacta a Tutoria.",
+        "allowanceExhausted": "Las correcciones del contrato se agotaron. Para corregir pruebas nuevas, contacta a Tutoria.",
+        "nothingToCorrect": "No hay respuestas abiertas para corregir: están en blanco o ya fueron revisadas.",
+        "error": "No fue posible hablar con el asistente ahora."
       }
     },
     "export": {
@@ -7060,10 +7087,11 @@
       "conditionsTitle": "Condiciones",
       "condition1": "Precio por alumno por mes.",
       "condition2": "No se cobra nada más allá de lo contratado sin autorización de la institución.",
-      "condition3": "1 corrección = 1 prueba completa de un alumno, con hasta 10 preguntas abiertas y hasta 3 intentos de corrección por día, 7 en total.",
+      "condition3": "1 corrección = la prueba completa de un alumno, con hasta 10 preguntas abiertas.",
       "condition4": "Esta simulación no es un contrato.",
       "contact": "servico@tutoria40.com.br · tutoria40.com.br",
-      "footer": "Simulación n.º {number} · Página {page} de {pages}"
+      "footer": "Simulación n.º {number} · Página {page} de {pages}",
+      "includedAttempts": "hasta {perDay} intentos de corrección por día, {total} en total, por prueba"
     },
     "typesShort": {
       "chatOnly": "Solo Central",

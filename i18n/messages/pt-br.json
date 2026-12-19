@@ -450,7 +450,10 @@
         "uploadSuccess": "Análise criada! Processando em segundo plano.",
         "uploadError": "Falha ao enviar o arquivo de correção.",
         "downloadError": "Falha ao obter o link de download.",
-        "complianceNotice": "Conforme as Diretrizes do CNE para IA na Educação, a IA não corrige nem atribui notas em avaliações dissertativas. Este assistente apenas prepara rascunhos de feedback formativo — a avaliação e a nota são de responsabilidade do professor."
+        "complianceNotice": "Conforme as Diretrizes do CNE para IA na Educação, a IA não corrige nem atribui notas em avaliações dissertativas. Este assistente apenas prepara rascunhos de feedback formativo — a avaliação e a nota são de responsabilidade do professor.",
+        "skippedAttemptLimit": "{count, plural, one {# prova ficou de fora} other {# provas ficaram de fora}}: já usaram as análises permitidas por prova.",
+        "skippedNoBalance": "{count, plural, one {# prova ficou de fora} other {# provas ficaram de fora}}: as correções do contrato acabaram. Fale com a Tutoria.",
+        "overQuestionLimit": "{count, plural, one {# resposta não foi analisada} other {# respostas não foram analisadas}}: a Tutoria analisa até {max} questões discursivas por prova (as primeiras encontradas). Elas aparecem marcadas no resultado."
       }
     },
     "inactiveBadge": "Inativa",
@@ -1298,52 +1301,59 @@
         "incomplete": "Preencha nome e cargo e marque as cinco declarações para salvar."
       }
     },
-    "gradingLimits": {
-      "title": "Limites de reanálise da correção com IA",
-      "description": "Uma reanálise é quando a mesma prova é analisada de novo e reenvia respostas já analisadas. A primeira análise e as respostas novas não contam. O limite nunca é ilimitado.",
-      "dailyLabel": "Reanálises por prova em 24 horas",
-      "totalLabel": "Reanálises por prova no total",
-      "saveLimits": "Salvar limites",
-      "limitsHelp": "Mínimo 1. Valem para todas as provas desta instituição; extras pagos somam no total de uma prova.",
-      "saved": "Limites salvos",
-      "saveError": "Não foi possível salvar os limites",
-      "loadError": "Não foi possível carregar os limites",
-      "usageTitle": "Uso por prova",
-      "noUsage": "Nenhuma prova analisada ainda.",
-      "colQuiz": "Prova",
-      "colRuns": "Análises",
-      "colToday": "Reanálises em 24 h",
-      "colTotal": "Reanálises no total",
-      "colLast": "Última análise",
-      "quizShort": "prova {quiz}",
-      "grantTitle": "Liberar reanálises extras (pago)",
-      "grantHelp": "Só a equipe da Tutoria libera extras. Registre o valor cobrado: esta lista é o registro para a fatura.",
-      "quizLabel": "Prova",
-      "quizPlaceholder": "Escolha a prova",
-      "quizSearch": "Buscar por curso ou número da prova",
-      "quizEmpty": "Nenhuma prova encontrada",
-      "quizOption": "{course} · prova {quiz}",
-      "extraLabel": "Reanálises extras",
-      "priceLabel": "Valor cobrado (R$)",
-      "noteLabel": "Observação",
-      "grantButton": "Liberar extras",
-      "granted": "Extras liberados",
-      "grantError": "Não foi possível liberar os extras",
-      "extrasTitle": "Extras liberados",
-      "noExtras": "Nenhum extra liberado.",
-      "extraLine": "+{extra} reanálises · curso {course}, prova {quiz} · {price} · {date}",
-      "delete": "Remover",
-      "deleteTitle": "Remover estes extras?",
-      "deleteDescription": "As reanálises extras deixam de valer para esta prova. Use só para corrigir um lançamento errado.",
-      "deleted": "Extras removidos",
-      "deleteError": "Não foi possível remover"
-    },
     "courseCreation": {
       "label": "Professores podem criar disciplinas",
       "help": "Quando ligado, cada professor cria as próprias disciplinas e fica atribuído a elas. Desligado, só gestores criam.",
       "enabled": "Professores agora podem criar disciplinas",
       "disabled": "Só gestores criam disciplinas agora",
       "error": "Não foi possível salvar a configuração"
+    },
+    "corrections": {
+      "title": "Correções com IA",
+      "description": "1 correção = a prova inteira de um aluno, contada na primeira análise. Continuar com as respostas novas e reanalisar a mesma prova ficam dentro da mesma correção. A Tutoria analisa até 10 questões discursivas por prova.",
+      "limitsLabel": "Limite por prova ({mode})",
+      "limits": "Até {perDay} análises por dia e {total} no total",
+      "balanceLabel": "Correções do contrato",
+      "balance": "{left} restantes de {included} ({used} usadas)",
+      "noBalance": "Sem saldo de correções: o contrato não é Licenciado com correções.",
+      "noContract": "sem contrato",
+      "empty": "Nenhuma prova foi corrigida com IA ainda.",
+      "loadError": "Não foi possível carregar as correções.",
+      "loading": "Carregando",
+      "unknownCourse": "Disciplina removida",
+      "sourceMoodle": "Moodle · questionário {ref}",
+      "sourceMoodleNoQuiz": "Moodle",
+      "sourceDashboard": "Envio pelo painel · questionário {ref}",
+      "sourceDashboardNoQuiz": "Envio pelo painel",
+      "sourceProvas": "Provas · prova {ref}",
+      "columns": {
+        "course": "Disciplina",
+        "quiz": "Questionário",
+        "tests": "Provas",
+        "used": "Correções usadas",
+        "atLimit": "No limite",
+        "last": "Última análise"
+      },
+      "tests": {
+        "student": "Aluno",
+        "today": "Hoje",
+        "total": "Total",
+        "availableAt": "Libera em",
+        "actions": "Ações",
+        "reset": "Zerar",
+        "needsReset": "Só zerando",
+        "resetCount": "{count, plural, one {zerada # vez} other {zerada # vezes}}"
+      },
+      "resetQuiz": "Zerar todas deste questionário",
+      "resetTitle": "Zerar tentativas",
+      "resetOne": "A contagem de análises da prova de {name} começa de novo. A correção já usada não volta para o saldo.",
+      "resetAll": "A contagem de análises de todas as provas de {name} começa de novo. As correções já usadas não voltam para o saldo.",
+      "reason": "Motivo (fica no registro de auditoria)",
+      "reasonPlaceholder": "Ex.: o professor precisou corrigir de novo depois de mudar o gabarito.",
+      "cancel": "Cancelar",
+      "resetConfirm": "Zerar",
+      "resetDone": "{count, plural, one {# prova zerada.} other {# provas zeradas.}}",
+      "resetError": "Não foi possível zerar."
     }
   },
   "professors": {
@@ -6982,7 +6992,8 @@
         "suggestedGrade": "Nota sugerida pelo assistente: {points} de {max} — a decisão é sua",
         "useSuggested": "Usar nota sugerida",
         "useSuggestedLocked": "Desmarque “Conferida” para mudar a nota.",
-        "alreadyReviewed": "Esta resposta já está conferida. Desmarque “Conferida” para pedir ajuda do assistente."
+        "alreadyReviewed": "Esta resposta já está conferida. Desmarque “Conferida” para pedir ajuda do assistente.",
+        "noDraft": "Sem sugestão ainda. Use “Corrigir prova” no topo para o assistente preparar todas as respostas."
       },
       "footer": {
         "progress": "{done} de {total} conferidas",
@@ -7010,7 +7021,7 @@
         "readOnly": "Correção confirmada. Para mudar algo, reabra a correção."
       },
       "assistantReport": "Relatório do assistente",
-      "readNotice": "Instituição de ensino: leia cada resposta aberta inteira e marque “Li a resposta inteira” antes de pedir ajuda ao assistente e de marcar como conferida (Resolução CNE/CP 1/2026). A leitura é de cada corretor: se outro professor já leu, leia e marque você também.",
+      "readNotice": "Instituição de ensino: leia cada resposta aberta inteira e marque “Li a resposta inteira” antes de ver a sugestão do assistente e de marcar como conferida (Resolução CNE/CP 1/2026). A leitura é de cada corretor: se outro professor já leu, leia e marque você também.",
       "guarded": {
         "notice": "Nota sugerida com salvaguardas: leia cada resposta inteira e marque “Li a resposta inteira”. Só então a sugestão do assistente aparece e preenche os pontos; confira, mude se discordar e marque como conferida, uma por uma (Resolução CNE/CP 1/2026). A leitura é de cada corretor: se outro professor já leu, leia e marque você também.",
         "readCheckbox": "Li a resposta inteira",
@@ -7054,6 +7065,22 @@
         "question": "Questão",
         "questionNumber": "Questão {position}",
         "note": "Diferenças grandes ou sempre no mesmo sentido numa questão pedem um olhar no gabarito e na resposta esperada."
+      },
+      "correctTest": {
+        "button": "Corrigir prova",
+        "again": "Corrigir de novo",
+        "loading": "O assistente está lendo as respostas…",
+        "requests": "{used} de {max} correções do assistente usadas nesta prova",
+        "help": "O assistente prepara uma sugestão para cada resposta aberta, até 10 questões por prova. Conta 1 correção por prova.",
+        "done": "Sugestões prontas.",
+        "doneToast": "O assistente preparou as sugestões desta prova.",
+        "overLimit": "{count, plural, one {# questão ficou} other {# questões ficaram}} sem sugestão: a Tutoria analisa até {max} questões discursivas por prova (as primeiras encontradas).",
+        "someFailed": "{count, plural, one {# resposta ficou} other {# respostas ficaram}} sem sugestão agora; tente de novo.",
+        "readToSee": "Cada sugestão aparece depois que você marcar “Li a resposta inteira”.",
+        "attemptLimit": "O assistente já corrigiu esta prova {max} vezes. Para liberar mais, fale com a Tutoria.",
+        "allowanceExhausted": "As correções do contrato acabaram. Para corrigir provas novas, fale com a Tutoria.",
+        "nothingToCorrect": "Não há respostas abertas para corrigir: estão em branco ou já foram conferidas.",
+        "error": "Não foi possível falar com o assistente agora."
       }
     },
     "export": {
@@ -7770,10 +7797,11 @@
       "conditionsTitle": "Condições",
       "condition1": "Preço por aluno por mês.",
       "condition2": "Nada é cobrado além do contratado sem autorização da instituição.",
-      "condition3": "1 correção = 1 prova inteira de um aluno, com até 10 questões discursivas e até 3 tentativas de correção por dia, 7 no total.",
+      "condition3": "1 correção = 1 prova inteira de um aluno, com até 10 questões discursivas.",
       "condition4": "Esta simulação não é um contrato.",
       "contact": "servico@tutoria40.com.br · tutoria40.com.br",
-      "footer": "Simulação nº {number} · Página {page} de {pages}"
+      "footer": "Simulação nº {number} · Página {page} de {pages}",
+      "includedAttempts": "até {perDay} tentativas de correção por dia, {total} no total, por prova"
     },
     "typesShort": {
       "chatOnly": "Só Central",

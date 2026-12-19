@@ -223,7 +223,7 @@ export function Calculator() {
     router.push(`/universities/${institution.universityId}/edit?section=contract`);
   };
 
-  const pdfLabels = usePdfLabels();
+  const pdfLabels = usePdfLabels(catalog);
   const opened = openKey ? byKey.get(openKey) ?? null : null;
   const compared = compare.map((k) => byKey.get(k)).filter((x): x is PricingScenario => !!x);
   const negotiatedKeys = new Set(Object.entries(negotiated)
@@ -417,7 +417,7 @@ function defaultPdfScenarios(perStudent: PricingScenario, licensed: PricingScena
   return cheapest.key === perStudent.key ? [perStudent] : [cheapest, perStudent];
 }
 
-function usePdfLabels(): SimulationPdfLabels {
+function usePdfLabels(catalog: PricingCatalog | null): SimulationPdfLabels {
   const { t, int, type, scenarioTitle } = usePricingLabels();
   return {
     title: t('pdf.title'),
@@ -450,6 +450,10 @@ function usePdfLabels(): SimulationPdfLabels {
     includedCorrections: (count) => t('pdf.includedCorrections', { count }),
     includedCorrectionsUnlimited: t('pdf.includedCorrectionsUnlimited'),
     includedIntegrity: t('pdf.includedIntegrity'),
+    includedAttempts: (mode) => {
+      const limits = mode === 'PerStudentUnlimited' ? catalog?.perStudentCorrectionLimits : catalog?.licensedCorrectionLimits;
+      return limits ? t('pdf.includedAttempts', { perDay: limits.perDay, total: limits.total }) : null;
+    },
     compareTitle: t('calculator.compareTitle'),
     scheduleTitle: (scenario) => t('pdf.scheduleTitle', { scenario }),
     month: t('detail.month'),
