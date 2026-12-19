@@ -28,6 +28,7 @@ import type {
   CorrectionOverview,
   CorrectionSource,
   CorrectionTests,
+  UniversityUsage,
   UniversityCreate,
   UniversityUpdate,
   UniversityWithCourses,
@@ -748,6 +749,11 @@ class TutoriaAPIClient {
 
   async getCorrectionTests(id: number, source: CorrectionSource, quizKey: string): Promise<CorrectionTests> {
     return this.get(`/api/universities/${id}/corrections/tests`, { source, quizKey });
+  }
+
+  /** Contract usage (super admin, or the institution's staff with subscription:manage). */
+  async getUniversityUsage(id: number): Promise<UniversityUsage> {
+    return this.get(`/api/universities/${id}/usage`);
   }
 
   async resetCorrections(

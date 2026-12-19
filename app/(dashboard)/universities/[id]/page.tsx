@@ -59,6 +59,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Bot } from 'lucide-react';
+import { UsageCard } from '@/components/pricing/usage-card';
 import { PricingModeBadge } from '@/components/pricing/pricing-mode-badge';
 
 export default function UniversityDetailsPage() {
@@ -635,6 +636,7 @@ export default function UniversityDetailsPage() {
       <AdminOnly>
         {activeTab === 'institution' && (
           <div className="grid items-start gap-4 xl:grid-cols-2">
+            {isSuperAdmin && <UsageCard universityId={university.id} />}
             {isSuperAdmin && (
               <section aria-labelledby="institution-info-title" className="rounded-lg border bg-card p-4">
                 <h2 id="institution-info-title" className="mb-3 text-base font-semibold">{t('info.title')}</h2>

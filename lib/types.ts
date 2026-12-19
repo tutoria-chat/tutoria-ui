@@ -187,6 +187,54 @@ export interface CorrectionTests {
   tests: CorrectionTest[];
 }
 
+/** The institution's contract usage (GET api/universities/{id}/usage): counts only, no formula. */
+export type UsageAlertCode =
+  | 'corrections_low'
+  | 'corrections_very_low'
+  | 'corrections_empty'
+  | 'students_over_contract'
+  | 'pool_low'
+  | 'pool_very_low'
+  | 'pool_full';
+
+export interface UniversityUsage {
+  universityId: number;
+  pricingMode: PricingMode | null;
+  contract: {
+    startsAt: string;
+    endsAt: string;
+    lengthMonths: number;
+    chatOnlyStudents: number;
+    bothStudents: number;
+    gradingOnlyStudents: number;
+    priceChatOnly: number;
+    priceBoth: number;
+    priceGradingOnly: number;
+    monthlyTotal: number;
+  } | null;
+  chat: {
+    month: string;
+    dailyLimit: number;
+    messageLimitPerStudent: number | null;
+    capScope: MessageCapScope | null;
+    studentsUsing: number;
+    studentsContracted: number | null;
+    studentsAtLimit: number | null;
+    poolSize: number | null;
+    poolUsed: number | null;
+    renewsOn: string;
+  };
+  corrections: {
+    limits: CorrectionLimits;
+    maxOpenQuestions: number;
+    balance: { total: number; used: number; left: number } | null;
+    runOutDate: string | null;
+    runsOutAfterEnd: boolean;
+  };
+  /** Banner codes, most urgent first. */
+  alerts: UsageAlertCode[];
+}
+
 /** What an upload did with the corrections (POST api/grading-jobs). */
 export interface CorrectionRunSummary {
   testsAnalysed: number;

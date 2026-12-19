@@ -397,6 +397,14 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
     world.university.pricingMode = active?.pricingMode ?? 'PerStudentUnlimited';
     world.university.hasContract = !!active;
   };
+  // Contract usage (card on Assinatura / detail, dashboard banner): no contract, nothing to warn about by default.
+  api.get('/api/universities/:id/usage', ({ params }) => ({
+    universityId: Number(params[0]), pricingMode: null, contract: null,
+    chat: { month: '2026-12', dailyLimit: 75, messageLimitPerStudent: null, capScope: null, studentsUsing: 0,
+      studentsContracted: null, studentsAtLimit: null, poolSize: null, poolUsed: null, renewsOn: '2027-01-01' },
+    corrections: { limits: { perDay: 3, total: 7 }, maxOpenQuestions: 10, balance: null, runOutDate: null, runsOutAfterEnd: true },
+    alerts: [],
+  }));
   api.get('/api/universities/:id/contracts', () => world.contracts);
   api.post('/api/universities/:id/contracts', ({ body }) => {
     if (world.contracts.some((c) => c.status === 'active')) {

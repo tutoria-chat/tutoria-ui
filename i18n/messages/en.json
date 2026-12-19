@@ -6860,6 +6860,44 @@
       "chatOnly": "Support only",
       "both": "Support + grading",
       "gradingOnly": "Grading only"
+    },
+    "usage": {
+      "title": "Contract usage",
+      "loadError": "Could not load the contract usage.",
+      "contractLine": "{mode} · from {start} to {end}",
+      "noContract": "No contract: the daily message limit and the standard correction attempts apply.",
+      "pricesTitle": "Price per student per month",
+      "pricePerStudent": "{price} · {students} students",
+      "monthlyTotal": "Monthly total: {value}",
+      "chatTitle": "Tutor in {month}",
+      "studentsUsingOf": "{using} students used the tutor (contract: {contracted}).",
+      "studentsUsing": "{using} students used the tutor.",
+      "overContract": "More students are using the tutor than contracted. Nobody is blocked; talk to Tutoria to adjust the contract.",
+      "pool": "{used} of {size} messages used by the institution this month",
+      "poolLabel": "Institution messages this month",
+      "poolHelp": "Messages are shared by every student and renew on {date}.",
+      "perStudentLimit": "Up to {limit} messages per student per month, and {daily} per day.",
+      "atLimit": "{count, plural, =0 {No student reached this month's limit.} one {# student reached this month's limit; it renews on {date}.} other {# students reached this month's limit; it renews on {date}.}}",
+      "dailyOnly": "Up to {daily} messages per student per day.",
+      "correctionsTitle": "AI corrections",
+      "attempts": "1 correction = one student's whole test, with up to {max} open questions and up to {perDay} correction attempts a day, {total} in total.",
+      "balance": "{used} of {total} corrections used · {left} left",
+      "balanceLabel": "Contract corrections used",
+      "balanceEmpty": "The contract has no corrections left. Tests already started continue; for new tests, contact Tutoria.",
+      "projection": "At the current pace, they run out around {date}.",
+      "projectionAfterEnd": "At the current pace, they do not run out before the contract ends.",
+      "noBalance": "This contract does not count corrections.",
+      "banner": {
+        "corrections_low": "The contract's AI corrections are running low.",
+        "corrections_very_low": "Few AI corrections are left in the contract.",
+        "corrections_empty": "The contract's AI corrections are used up: new tests wait for more corrections.",
+        "students_over_contract": "More students are using the tutor than contracted.",
+        "pool_low": "This month's tutor messages are running low.",
+        "pool_very_low": "Few tutor messages are left this month.",
+        "pool_full": "This month's tutor messages are used up.",
+        "see": "See usage",
+        "close": "Close notice"
+      }
     }
   }
 }

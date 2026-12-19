@@ -63,6 +63,11 @@ Navigation follows the person's job, not the feature list (plan: `tutoria-guides
   Provas review: "Corrigir prova" (`review-correct-test.tsx`, Python `ai-correction`, up to 3 per test) drafts the whole
   test; each suggestion shows only after this reviewer's "Li a resposta inteira" (the API hides it). The PDF prints each
   option's attempt limits from the catalog (`licensedCorrectionLimits` / `perStudentCorrectionLimits`).
+- Usage (phase 5): `components/pricing/usage-card.tsx` ("Uso do contrato", `GET api/universities/{id}/usage`) on
+  Assinatura (staff with subscription:manage) and on the university detail `?section=institution` (super admin); counts
+  only ("X de Y"), never percentages or the formula. `components/layout/usage-banner.tsx` (in the dashboard layout, staff
+  with subscription:manage, not super admins) shows the most urgent `alerts` code; "Fechar" hides that code for 24 h
+  (localStorage `tutoria_usage_banner_dismissed`). `e2e/support/world.ts` answers usage with no contract and no alerts.
 
 ## Architecture Overview
 

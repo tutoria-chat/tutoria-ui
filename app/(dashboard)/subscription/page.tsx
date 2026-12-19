@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loading } from '@/components/ui/loading-spinner';
 import { useAuth } from '@/components/auth/auth-provider';
+import { UsageCard } from '@/components/pricing/usage-card';
 import { useFetch } from '@/lib/hooks';
 import { apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -134,6 +135,9 @@ export default function SubscriptionPage() {
         description={t('description')}
         breadcrumbs={breadcrumbs}
       />
+
+      {/* Contract usage (pricing v3): mode, prices, limits, corrections balance. */}
+      {user?.role !== 'super_admin' && user?.universityId ? <UsageCard universityId={user.universityId} /> : null}
 
       {/* Current Plan & Status */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

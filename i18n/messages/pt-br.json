@@ -7807,6 +7807,44 @@
       "chatOnly": "Só Central",
       "both": "Central + correção",
       "gradingOnly": "Só correção"
+    },
+    "usage": {
+      "title": "Uso do contrato",
+      "loadError": "Não foi possível carregar o uso do contrato.",
+      "contractLine": "{mode} · de {start} a {end}",
+      "noContract": "Sem contrato: vale o limite diário de mensagens e as tentativas de correção padrão.",
+      "pricesTitle": "Preço por aluno por mês",
+      "pricePerStudent": "{price} · {students} alunos",
+      "monthlyTotal": "Total por mês: {value}",
+      "chatTitle": "Tutor em {month}",
+      "studentsUsingOf": "{using} alunos usaram o tutor (contrato: {contracted}).",
+      "studentsUsing": "{using} alunos usaram o tutor.",
+      "overContract": "Mais alunos estão usando o tutor do que o contratado. Ninguém é bloqueado; fale com a Tutoria para ajustar o contrato.",
+      "pool": "{used} de {size} mensagens usadas pela instituição neste mês",
+      "poolLabel": "Mensagens da instituição neste mês",
+      "poolHelp": "As mensagens são compartilhadas por todos os alunos e renovam em {date}.",
+      "perStudentLimit": "Até {limit} mensagens por aluno por mês, e {daily} por dia.",
+      "atLimit": "{count, plural, =0 {Nenhum aluno chegou ao limite deste mês.} one {# aluno chegou ao limite deste mês; volta em {date}.} other {# alunos chegaram ao limite deste mês; voltam em {date}.}}",
+      "dailyOnly": "Até {daily} mensagens por aluno por dia.",
+      "correctionsTitle": "Correções com IA",
+      "attempts": "1 correção = a prova inteira de um aluno, com até {max} questões discursivas e até {perDay} tentativas de correção por dia, {total} no total.",
+      "balance": "{used} de {total} correções usadas · restam {left}",
+      "balanceLabel": "Correções do contrato usadas",
+      "balanceEmpty": "As correções do contrato acabaram. Provas já iniciadas continuam; para provas novas, fale com a Tutoria.",
+      "projection": "No ritmo atual, elas acabam por volta de {date}.",
+      "projectionAfterEnd": "No ritmo atual, elas não acabam antes do fim do contrato.",
+      "noBalance": "Sem contagem de correções neste contrato.",
+      "banner": {
+        "corrections_low": "As correções com IA do contrato estão acabando.",
+        "corrections_very_low": "Restam poucas correções com IA no contrato.",
+        "corrections_empty": "As correções com IA do contrato acabaram: provas novas esperam novas correções.",
+        "students_over_contract": "Mais alunos estão usando o tutor do que o contratado.",
+        "pool_low": "As mensagens do tutor deste mês estão acabando.",
+        "pool_very_low": "Restam poucas mensagens do tutor neste mês.",
+        "pool_full": "As mensagens do tutor deste mês acabaram.",
+        "see": "Ver o uso",
+        "close": "Fechar aviso"
+      }
     }
   }
 }
