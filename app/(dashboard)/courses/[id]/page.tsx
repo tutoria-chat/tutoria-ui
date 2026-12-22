@@ -468,7 +468,7 @@ export default function CourseDetailsPage() {
     if (!course?.universityId) return;
     setLoadingAvailable(true);
     try {
-      const all = await apiClient.getProfessorsByUniversity(course.universityId);
+      const all = await apiClient.getEveryProfessor(course.universityId);
       const assignedIds = new Set(professors.map(p => p.id));
       setAvailableProfessors(all.filter(p => !assignedIds.has(p.id)));
     } catch {

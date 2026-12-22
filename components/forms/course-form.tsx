@@ -103,7 +103,7 @@ export function CourseForm({ course, onSubmit, onCancel, isLoading = false, init
     const load = async () => {
       setLoadingProfessors(true);
       try {
-        setProfessors(await apiClient.getProfessorsByUniversity(Number(formData.universityId)));
+        setProfessors(await apiClient.getEveryProfessor(Number(formData.universityId)));
       } catch {
         // Non-critical: professor selection is optional
       } finally {

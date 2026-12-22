@@ -590,7 +590,8 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
       query.courseId
         ? world.professors.filter((p) => (p.professorCourseIds || []).includes(Number(query.courseId)))
         : world.professors,
-      query,
+      // Like the API: 10 by default, 100 at most, and `limit` is not a parameter.
+      { page: query.page, size: String(Math.min(100, Number(query.size || 10))) },
     );
   api.get('/api/users', usersHandler);
   api.get('/api/users/', usersHandler);

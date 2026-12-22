@@ -125,6 +125,20 @@ test('module pickers can be searched', async ({ page, as }) => {
   await searchAndPick(page, origin, 'Derivadas');
 });
 
+test('Equipe lists every professor, not only the first page of the API', async ({ page, as, world }) => {
+  await as('manager', { isAdmin: true });
+  const total = world.professors.length + 130;
+  for (let i = 1; i <= 130; i++) {
+    world.professors.push({ ...world.professors[0], userId: 7000 + i, id: 7000 + i, email: `prof${i}@uni.br`, firstName: 'Docente', lastName: `Número ${i}` });
+  }
+  await page.goto('/people?section=team');
+  await expect(page.getByText(String(total), { exact: true }).first()).toBeVisible();
+  // Searching from a later page still shows the match.
+  await page.getByRole('button', { name: /Próxim/ }).first().click();
+  await page.getByPlaceholder(/Buscar|Pesquisar/).last().fill('prof130@');
+  await expect(page.getByText('Docente Número 130')).toBeVisible();
+});
+
 test('no plain select lists records', () => {
   const records = /\b\w*(universit|institution|course|module|professor|student|user|exam|major)\w*(\?)?\s*(\.filter\([^\n]*\))?\.map\([^\n]*=>\s*\(?\s*<(SelectItem|option)\b/gi;
   const files = ['app', 'components'].flatMap((root) =>

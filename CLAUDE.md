@@ -99,7 +99,7 @@ Anything that lists records (institutions, disciplines, modules, people) is a se
 - `UniversityCombobox` and `CourseCombobox` search on the server. The API caps every page at 100 (and ignores `limit`),
   so a list loaded once and filtered in the browser misses records. Keep the picked label in state (`selectedLabel`).
 - `Combobox` is for lists already complete in memory (a discipline's modules); `getCoursesByUniversity` and
-  `getProfessorsByUniversity` read every page for the multi-selects.
+  `getEveryProfessor` read every page for the multi-selects and for tables that filter in the browser (Equipe).
 - Picking the current option again clears it unless `required` or `clearOptionLabel` is set: set one of them whenever
   empty means something wider ("whole institution").
 

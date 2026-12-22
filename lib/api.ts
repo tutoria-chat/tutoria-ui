@@ -1,4 +1,3 @@
-import { PAGINATION } from './constants';
 import type {
   ContractRequest,
   ContractTopUp,
@@ -685,10 +684,8 @@ class TutoriaAPIClient {
   }
 
   async getUsersByType(userType: 'student' | 'professor' | 'super_admin'): Promise<UserResponse[]> {
-    // Backend returns PaginatedResponse, extract items array
-    // Request all items by using maximum page size as a workaround
-    const response = await this.get<PaginatedResponse<UserResponse>>('/api/users/', { userType, page: 1, size: PAGINATION.MAX_PAGE_SIZE }, false);
-    return response.items;
+    return this.allPages((page, size) =>
+      this.get<PaginatedResponse<UserResponse>>('/api/users/', { userType, page, size }, false));
   }
 
   async getUser(userId: number): Promise<UserResponse> {
@@ -863,9 +860,9 @@ class TutoriaAPIClient {
     return this.allPages((page, size) => this.getCourses({ universityId, page, size }));
   }
 
-  /** Every professor of an institution (the multi-selects filter in the browser, so they need the whole list). */
-  async getProfessorsByUniversity(universityId: number): Promise<Professor[]> {
-    return this.allPages((page, size) => this.getProfessors({ universityId, page, size }));
+  /** Every professor of an institution, or of all of them when omitted (for screens that filter in the browser). */
+  async getEveryProfessor(universityId?: number): Promise<Professor[]> {
+    return this.allPages((page, size) => this.getProfessors({ ...(universityId ? { universityId } : {}), page, size }));
   }
 
   /** Reads a paginated list to the end: the API never returns more than 100 items per page. */
