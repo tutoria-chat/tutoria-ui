@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { CourseCombobox } from '@/components/courses/course-combobox';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,9 +13,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import {
   ChevronDown, ChevronRight, Link2, Plug, Plus, RefreshCw, Trash2, TriangleAlert,
 } from 'lucide-react';
@@ -24,7 +22,7 @@ import { CopyField } from '@/components/ui/copy-field';
 import { apiClient } from '@/lib/api';
 import { formatDateShort } from '@/lib/utils';
 import type {
-  BreadcrumbItem, Course, LtiContextMapping, LtiRegistration, LtiSetupInfo,
+  BreadcrumbItem, LtiContextMapping, LtiRegistration, LtiSetupInfo,
 } from '@/lib/types';
 import { toast } from 'sonner';
 
@@ -53,7 +51,6 @@ export function LtiSection() {
   // Course mapping state, keyed by registration id
   const [expanded, setExpanded] = useState<number | null>(null);
   const [contexts, setContexts] = useState<Record<number, LtiContextMapping[]>>({});
-  const [courses, setCourses] = useState<Course[]>([]);
 
   const breadcrumbs: BreadcrumbItem[] = [{ label: t('title'), isCurrentPage: true }];
 
@@ -76,18 +73,6 @@ export function LtiSection() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  // Courses are only needed for the mapping dropdown, so load them lazily.
-  useEffect(() => {
-    if (expanded === null || courses.length > 0) return;
-    const universityId = registrations.find(r => r.id === expanded)?.universityId;
-    if (!universityId) return;
-
-    apiClient
-      .getCoursesByUniversity(universityId)
-      .then(setCourses)
-      .catch(() => toast.error(t('coursesLoadError')));
-  }, [expanded, courses.length, registrations, t]);
 
   const toggleContexts = async (registration: LtiRegistration) => {
     if (expanded === registration.id) {
@@ -149,7 +134,7 @@ export function LtiSection() {
   };
 
   const handleMapCourse = async (registrationId: number, mappingId: number, courseId: string) => {
-    const value = courseId === 'none' ? null : Number(courseId);
+    const value = courseId ? Number(courseId) : null;
     try {
       const updated = await apiClient.setLtiContextCourse(registrationId, mappingId, value);
       setContexts(prev => ({
@@ -299,22 +284,16 @@ export function LtiSection() {
                               </p>
                             </div>
 
-                            <Select
-                              value={mapping.courseId ? String(mapping.courseId) : 'none'}
+                            <CourseCombobox
+                              className="w-full sm:w-64"
+                              aria-label={`${t('selectCourse')}: ${mapping.contextTitle || mapping.contextId}`}
+                              universityId={registration.universityId}
+                              clearOptionLabel={t('notLinked')}
+                              value={mapping.courseId ? String(mapping.courseId) : ''}
+                              selectedLabel={mapping.courseId ? mapping.courseName ?? undefined : undefined}
                               onValueChange={v => void handleMapCourse(registration.id, mapping.id, v)}
-                            >
-                              <SelectTrigger className="w-full sm:w-64">
-                                <SelectValue placeholder={t('selectCourse')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="none">{t('notLinked')}</SelectItem>
-                                {courses.map(course => (
-                                  <SelectItem key={course.id} value={String(course.id)}>
-                                    {course.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                              placeholder={t('notLinked')}
+                            />
                           </div>
                         ))}
                       </div>

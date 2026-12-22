@@ -2662,6 +2662,15 @@
       "title": "This page is not available for your role",
       "body": "If you need it, ask your institution manager for access.",
       "home": "Back to home"
+    },
+    "coursePicker": {
+      "placeholder": "Choose the course",
+      "search": "Search course…",
+      "empty": "No course found."
+    },
+    "modulePicker": {
+      "search": "Search module…",
+      "empty": "No module found."
     }
   },
   "errors": {

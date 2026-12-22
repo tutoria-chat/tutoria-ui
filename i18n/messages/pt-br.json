@@ -2662,6 +2662,15 @@
       "title": "Esta página não está disponível para o seu perfil",
       "body": "Se você precisa dela, peça acesso ao gestor da sua instituição.",
       "home": "Voltar ao início"
+    },
+    "coursePicker": {
+      "placeholder": "Escolha a disciplina",
+      "search": "Buscar disciplina…",
+      "empty": "Nenhuma disciplina encontrada."
+    },
+    "modulePicker": {
+      "search": "Buscar módulo…",
+      "empty": "Nenhum módulo encontrado."
     }
   },
   "errors": {

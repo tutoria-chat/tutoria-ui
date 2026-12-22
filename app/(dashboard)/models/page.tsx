@@ -30,6 +30,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { Switch } from '@/components/ui/switch';
 import { SectionNav } from '@/components/layout/section-nav';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -1027,14 +1028,12 @@ function UniversityOverridesTab() {
     return key ? tCourseTypes(`${key}.name`) : enumValue;
   };
 
-  const { data: universities } = useFetch<{ items: { id: number; name: string }[] }>('/api/universities/?page=1&size=100');
   const { data: courseTypeModels, loading } = useFetch<CourseTypeModel[]>(
     selectedUniversityId
       ? `/api/course-type-models/university/${selectedUniversityId}`
       : null
   );
 
-  const univList = universities?.items || [];
   const models = courseTypeModels || [];
 
   const columns: TableColumn<CourseTypeModel>[] = [
@@ -1072,15 +1071,11 @@ function UniversityOverridesTab() {
   return (
     <div className="space-y-4">
       <div className="w-[300px]">
-        <Combobox
-          options={univList.map(u => ({
-            value: u.id.toString(),
-            label: u.name,
-          }))}
+        <UniversityCombobox
           value={selectedUniversityId}
           onValueChange={setSelectedUniversityId}
           placeholder={t('selectUniversity')}
-          searchPlaceholder={t('searchUniversity') ?? undefined}
+          searchPlaceholder={t('searchUniversity')}
         />
       </div>
 

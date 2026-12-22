@@ -2662,6 +2662,15 @@
       "title": "Esta página no está disponible para su perfil",
       "body": "Si la necesita, pida acceso al gestor de su institución.",
       "home": "Volver al inicio"
+    },
+    "coursePicker": {
+      "placeholder": "Elige la asignatura",
+      "search": "Buscar asignatura…",
+      "empty": "Ninguna asignatura encontrada."
+    },
+    "modulePicker": {
+      "search": "Buscar módulo…",
+      "empty": "Ningún módulo encontrado."
     }
   },
   "errors": {

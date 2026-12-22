@@ -10,6 +10,7 @@ import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/for
 import { Badge } from '@/components/ui/badge';
 import { Stepper, type Step } from '@/components/ui/stepper';
 import { useAuth } from '@/components/auth/auth-provider';
+import { CourseCombobox } from '@/components/courses/course-combobox';
 import { apiClient, ApiError } from '@/lib/api';
 import { Bot, FileText, Lightbulb, Sparkles, Loader2, Cpu, ChevronLeft, ChevronRight, Languages } from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,9 +44,9 @@ export function ModuleFormStepped({ module, courseId, onSubmit, onCancel, isLoad
     tutorLanguage: module?.tutorLanguage || 'pt-br',
     courseType: module?.courseType as CourseType | undefined,
   });
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [selectedCourse, setSelectedCourse] = useState<Pick<Course, 'id' | 'name' | 'universityId' | 'universityName'> | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [loadingCourses, setLoadingCourses] = useState(false);
+  const [loadingCourse, setLoadingCourse] = useState(false);
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const [remainingImprovements, setRemainingImprovements] = useState<number | null>(null);
   // Course type selection - backend handles AI model selection based on this
@@ -85,26 +86,16 @@ export function ModuleFormStepped({ module, courseId, onSubmit, onCancel, isLoad
     }
   ];
 
-  // Load courses for the user
+  // A fixed course (from the URL or the module) is loaded by id; otherwise the picker hands it over.
+  const fixedCourseId = module?.courseId || courseId;
   useEffect(() => {
-    loadCourses();
-  }, []);
-
-  const loadCourses = async () => {
-    setLoadingCourses(true);
-    try {
-      const params: Record<string, string | number> = { limit: 1000 };
-      if (user?.universityId && user.role !== 'super_admin') {
-        params.universityId = user.universityId;
-      }
-      const response = await apiClient.getCourses(params);
-      setCourses(response.items);
-    } catch (error) {
-      console.error('Failed to load courses:', error);
-    } finally {
-      setLoadingCourses(false);
-    }
-  };
+    if (!fixedCourseId) return;
+    setLoadingCourse(true);
+    apiClient.getCourse(fixedCourseId)
+      .then(setSelectedCourse)
+      .catch((error) => console.error('Failed to load course:', error))
+      .finally(() => setLoadingCourse(false));
+  }, [fixedCourseId]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -255,7 +246,6 @@ export function ModuleFormStepped({ module, courseId, onSubmit, onCancel, isLoad
     }
   };
 
-  const selectedCourse = courses.find(c => c.id === Number(formData.courseId));
   const universityId = module?.universityId || selectedCourse?.universityId;
 
   return (
@@ -380,7 +370,7 @@ export function ModuleFormStepped({ module, courseId, onSubmit, onCancel, isLoad
                     {courseId || module ? (
                       <div className="flex items-center space-x-2">
                         <Input
-                          value={loadingCourses
+                          value={loadingCourse
                             ? t('loadingCourses')
                             : selectedCourse
                               ? `${selectedCourse.name} (${selectedCourse.universityName})`
@@ -394,21 +384,19 @@ export function ModuleFormStepped({ module, courseId, onSubmit, onCancel, isLoad
                         <Badge variant="secondary">{module ? t('courseCannotChange') : t('coursePreselected')}</Badge>
                       </div>
                     ) : (
-                      <select
+                      <CourseCombobox
                         id="courseId"
-                        value={String(formData.courseId)}
-                        onChange={(e) => handleInputChange('courseId', e.target.value)}
-                        disabled={isLoading || loadingCourses}
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         required
-                      >
-                        <option value="">{loadingCourses ? t('loadingCourses') : t('selectCourse')}</option>
-                        {courses.map((course) => (
-                          <option key={course.id} value={String(course.id)}>
-                            {course.name}
-                          </option>
-                        ))}
-                      </select>
+                        universityId={user?.role !== 'super_admin' ? user?.universityId : undefined}
+                        value={String(formData.courseId)}
+                        selectedLabel={selectedCourse?.name}
+                        onValueChange={(value, option) => {
+                          setSelectedCourse(option?.data ?? null);
+                          handleInputChange('courseId', value);
+                        }}
+                        disabled={isLoading}
+                        placeholder={t('selectCourse')}
+                      />
                     )}
                     {errors.courseId && <FormMessage>{errors.courseId}</FormMessage>}
                   </FormItem>

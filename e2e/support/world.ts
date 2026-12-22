@@ -30,6 +30,13 @@ export interface World {
   nextId: number;
 }
 
+/** Institutions and courses page like the API: `search` on name/code, never more than 100 per page. */
+export function searchPage(items: any[], query: Record<string, string>) {
+  const term = (query.search ?? '').toLowerCase();
+  const found = items.filter((i) => !term || `${i.name} ${i.code ?? ''}`.toLowerCase().includes(term));
+  return paginate(found, { ...query, size: String(Math.min(100, Number(query.size || 10))) });
+}
+
 function paginate<T>(items: T[], query: Record<string, string>) {
   const page = Number(query.page || 1);
   const size = Number(query.size || query.pageSize || query.limit || 20);
@@ -285,8 +292,8 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
     Number(params[0]) === world.university.id
       ? { ...world.university, courses: world.courses }
       : notFound('University'));
-  api.get('/api/universities/', ({ query }) => paginate([world.university], query));
-  api.get('/api/universities', ({ query }) => paginate([world.university], query));
+  api.get('/api/universities/', ({ query }) => searchPage([world.university], query));
+  api.get('/api/universities', ({ query }) => searchPage([world.university], query));
   api.get('/api/universities/:id/majors', () => world.university.majors);
   api.get('/api/universities/:id/grade-push', { universityId: UNIVERSITY_ID, url: null, enabled: false, hasSecret: false, secretHint: null });
   api.put('/api/universities/:id/settings/course-creation', ({ body }) => {
@@ -442,8 +449,8 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   });
 
   // ---- courses
-  api.get('/api/courses/', ({ query }) => paginate(world.courses, query));
-  api.get('/api/courses', ({ query }) => paginate(world.courses, query));
+  api.get('/api/courses/', ({ query }) => searchPage(world.courses, query));
+  api.get('/api/courses', ({ query }) => searchPage(world.courses, query));
   api.get('/api/courses/:id', ({ params }) => courseDetail(world, Number(params[0])) ?? notFound('Course'));
   api.post('/api/courses/', ({ body }) => {
     const course = { id: world.nextId++, universityId: UNIVERSITY_ID, universityName: 'Uniteste', createdAt: NOW, updatedAt: NOW, modulesCount: 0, professorsCount: 0, studentsCount: 0, deactivatedAt: null, majors: [], ...body };

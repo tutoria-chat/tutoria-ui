@@ -248,7 +248,7 @@ test.describe('module outline and panel', () => {
     await page.locator('#module-card-32').getByRole('button', { name: 'Adicionar' }).click();
     await page.getByRole('menuitem', { name: 'Tarefa' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nova Tarefa' });
-    await expect(dialog.getByLabel('Módulo')).toHaveValue('32');
+    await expect(dialog.getByRole('combobox', { name: 'Módulo' })).toContainText('Derivadas');
     await expect(page).toHaveURL(/tab=assignments/);
     void api;
   });

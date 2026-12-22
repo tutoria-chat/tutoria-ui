@@ -93,6 +93,16 @@ This is a Next.js 15 application with App Router using TypeScript and Tailwind C
 - Utility-first CSS with Tailwind and custom utility functions
 - Path aliases configured: `@/` maps to project root
 
+### Pickers
+Anything that lists records (institutions, disciplines, modules, people) is a searchable combobox, never a plain
+`Select`/`<select>`; those are for short fixed lists (role, language, status). `e2e/pickers.spec.ts` fails otherwise.
+- `UniversityCombobox` and `CourseCombobox` search on the server. The API caps every page at 100 (and ignores `limit`),
+  so a list loaded once and filtered in the browser misses records. Keep the picked label in state (`selectedLabel`).
+- `Combobox` is for lists already complete in memory (a discipline's modules); `getCoursesByUniversity` and
+  `getProfessorsByUniversity` read every page for the multi-selects.
+- Picking the current option again clears it unless `required` or `clearOptionLabel` is set: set one of them whenever
+  empty means something wider ("whole institution").
+
 ### Loading States
 **IMPORTANT**: Always use the custom `LoadingSpinner` component for loading states in pages.
 

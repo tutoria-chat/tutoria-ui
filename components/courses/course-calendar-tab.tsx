@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { CalendarImportDialog } from './calendar-import-dialog';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -106,6 +107,7 @@ interface CourseCalendarTabProps {
 export function CourseCalendarTab({ courseId, modules, canManage, onGoToAssignments }: CourseCalendarTabProps) {
   const t = useTranslations('courses.detail.calendarTab');
   const tCommon = useTranslations('common');
+  const tPicker = useTranslations('common.modulePicker');
 
   const [events, setEvents] = useState<CourseEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -530,17 +532,19 @@ export function CourseCalendarTab({ courseId, modules, canManage, onGoToAssignme
                 {!linkingAssignment && (
                   <>
                     <div>
-                      <label className="mb-1 block text-sm font-medium">{t('form.module')}</label>
-                      <select
-                        value={form.moduleId}
-                        onChange={(e) => setForm((f) => ({ ...f, moduleId: e.target.value }))}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                      >
-                        <option value="">{t('form.allModules')}</option>
-                        {modules.map((m) => (
-                          <option key={m.id} value={m.id}>{m.name}</option>
-                        ))}
-                      </select>
+                      <label htmlFor="event-module" className="mb-1 block text-sm font-medium">{t('form.module')}</label>
+                      <Combobox
+                        id="event-module"
+                        required
+                        options={[
+                          { value: 'all', label: t('form.allModules') },
+                          ...modules.map((m) => ({ value: String(m.id), label: m.name })),
+                        ]}
+                        value={form.moduleId ? String(form.moduleId) : 'all'}
+                        onValueChange={(v) => setForm((f) => ({ ...f, moduleId: v === 'all' ? '' : v }))}
+                        searchPlaceholder={tPicker('search')}
+                        emptyMessage={tPicker('empty')}
+                      />
                     </div>
 
                     <div>

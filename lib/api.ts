@@ -860,8 +860,23 @@ class TutoriaAPIClient {
   }
 
   async getCoursesByUniversity(universityId: number): Promise<Course[]> {
-    const response = await this.get<PaginatedResponse<Course>>(`/api/courses/`, { universityId, size: PAGINATION.MAX_PAGE_SIZE });
-    return response.items;
+    return this.allPages((page, size) => this.getCourses({ universityId, page, size }));
+  }
+
+  /** Every professor of an institution (the multi-selects filter in the browser, so they need the whole list). */
+  async getProfessorsByUniversity(universityId: number): Promise<Professor[]> {
+    return this.allPages((page, size) => this.getProfessors({ universityId, page, size }));
+  }
+
+  /** Reads a paginated list to the end: the API never returns more than 100 items per page. */
+  private async allPages<T>(fetchPage: (page: number, size: number) => Promise<PaginatedResponse<T>>): Promise<T[]> {
+    const size = 100;
+    const items: T[] = [];
+    for (let page = 1; ; page++) {
+      const response = await fetchPage(page, size);
+      items.push(...response.items);
+      if (response.items.length === 0 || items.length >= response.total) return items;
+    }
   }
 
   // Course lifecycle (duration timer, auto-removal, "not in use")

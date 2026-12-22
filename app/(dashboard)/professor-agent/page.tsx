@@ -11,12 +11,14 @@ import type { ProfessorAgent, ProfessorAgentFile } from '@/lib/types';
 import { openStaffWidget, staffWidgetUrl } from '@/lib/staff-widget';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/components/auth/auth-provider';
-import { useFetch } from '@/lib/hooks';
 import { Combobox } from '@/components/ui/combobox';
-import type { PaginatedResponse, University } from '@/lib/types';
+import { UniversityCombobox, fetchUniversityOptions } from '@/components/universities/university-combobox';
 import { ExternalLink, Bot, Upload, Trash2, FileText, FlaskConical } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+
+/** The system institution and the B2C student-app tenant have no classes to look at. */
+const NO_CLASSES_CODES = ['SYSTEM', 'TUTORIA-ESTUDANTES'];
 
 export default function ProfessorAgentPage() {
   const t = useTranslations('professorAgent');
@@ -31,15 +33,9 @@ export default function ProfessorAgentPage() {
   const isSuperAdmin = user?.userType === 'super_admin';
   // Which institution the agent opens in: super admins pick any; staff linked to
   // several institutions pick one of theirs.
-  const { data: allUniversities } = useFetch<PaginatedResponse<University>>(
-    isSuperAdmin ? '/api/universities/?size=100' : null
-  );
-  const universityOptions = isSuperAdmin
-    ? (allUniversities?.items ?? [])
-        // The system institution and the B2C student-app tenant have no classes to look at.
-        .filter((u) => u.code !== 'SYSTEM' && u.code !== 'TUTORIA-ESTUDANTES')
-        .map((u) => ({ value: String(u.id), label: u.name }))
-    : (user?.universities ?? []).map((u) => ({ value: String(u.id), label: u.name }));
+  const universityOptions = (user?.universities ?? []).map((u) => ({ value: String(u.id), label: u.name }));
+  // Super admins: the picker searches every institution on the server, so the page only keeps the open one.
+  const [adminUniversity, setAdminUniversity] = useState<{ id: string; name: string } | null>(null);
   // Remember the last institution picked.
   const [universityId, setUniversityIdState] = useState<string>(() =>
     typeof window !== 'undefined' ? localStorage.getItem('tutoria_agent_university') || '' : ''
@@ -51,11 +47,29 @@ export default function ProfessorAgentPage() {
   };
   const homeId = user?.universityId ? String(user.universityId) : '';
   const pickedIsValid = !!universityId && universityOptions.some((o) => o.value === universityId);
-  const effectiveUniversityId = pickedIsValid
-    ? universityId
-    : isSuperAdmin
-      ? universityOptions[0]?.value ?? ''
+  const effectiveUniversityId = isSuperAdmin
+    ? adminUniversity?.id ?? ''
+    : pickedIsValid
+      ? universityId
       : homeId || universityOptions[0]?.value || '';
+
+  // Super admins open in the institution used last, or in the first one of the list.
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    let cancelled = false;
+    const openIn = (u?: { id: number; name: string }) => {
+      if (!cancelled && u) setAdminUniversity((current) => current ?? { id: String(u.id), name: u.name });
+    };
+    const openFirst = async () => {
+      const { items } = await fetchUniversityOptions('', 1);
+      openIn(items.find((o) => !NO_CLASSES_CODES.includes(o.data.code))?.data);
+    };
+    const saved = Number(localStorage.getItem('tutoria_agent_university'));
+    (saved ? apiClient.getUniversity(saved).then(openIn, openFirst) : openFirst())
+      .catch((err) => console.error('Failed to load institutions:', err));
+    return () => { cancelled = true; };
+  }, [isSuperAdmin]);
+
   // The widget is embedded here so staff never leave the dashboard. Built on the
   // client (it carries the dashboard token, which the widget strips from its URL).
   const { resolvedTheme } = useTheme();
@@ -146,7 +160,24 @@ export default function ProfessorAgentPage() {
       description={t('description')}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          {universityOptions.length > 1 && (
+          {isSuperAdmin && (
+            <div className="w-64">
+              <UniversityCombobox
+                required
+                excludeCodes={NO_CLASSES_CODES}
+                value={effectiveUniversityId}
+                selectedLabel={adminUniversity?.name}
+                onValueChange={(val, option) => {
+                  if (!val || !option) return;
+                  setAdminUniversity({ id: val, name: option.label });
+                  setUniversityId(val);
+                }}
+                placeholder={t('open.universityPlaceholder')}
+                aria-label={t('open.universityPlaceholder')}
+              />
+            </div>
+          )}
+          {!isSuperAdmin && universityOptions.length > 1 && (
             <div className="w-64">
               <Combobox
                 options={universityOptions}

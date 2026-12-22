@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -77,6 +78,7 @@ export function CourseAssignmentsTab({
 }: CourseAssignmentsTabProps) {
   const t = useTranslations('assignments');
   const tCommon = useTranslations('common');
+  const tPicker = useTranslations('common.modulePicker');
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -381,15 +383,18 @@ export function CourseAssignmentsTab({
             {modules.length > 0 && (
               <div>
                 <label htmlFor="assignment-module" className="block text-sm font-medium mb-1">{t('fieldModule')}</label>
-                <select
+                <Combobox
                   id="assignment-module"
+                  required
+                  options={[
+                    { value: NO_MODULE, label: t('fieldModuleNone') },
+                    ...modules.map((m) => ({ value: String(m.id), label: m.name })),
+                  ]}
                   value={moduleId}
-                  onChange={(e) => setModuleId(e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value={NO_MODULE}>{t('fieldModuleNone')}</option>
-                  {modules.map((m) => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
-                </select>
+                  onValueChange={setModuleId}
+                  searchPlaceholder={tPicker('search')}
+                  emptyMessage={tPicker('empty')}
+                />
                 <p className="mt-1 text-xs text-muted-foreground">{t('fieldModuleHelp')}</p>
               </div>
             )}
