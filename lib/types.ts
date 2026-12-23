@@ -2369,6 +2369,8 @@ export interface ExamAttemptReview {
   approvedByName: string | null;
   releasedAt: string | null;
   releasedByName: string | null;
+  /** "Corrigir prova" requests used since the last super admin reset. */
+  assistantRequestsUsed: number;
   reviewedCount: number;
   questionCount: number;
   /** Sum of the points given so far. */

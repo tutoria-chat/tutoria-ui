@@ -314,6 +314,7 @@ export function ReviewAttemptPanel({
             key={review.id}
             examId={examId}
             attemptId={review.id}
+            requestsUsed={review.assistantRequestsUsed ?? 0}
             questions={questions}
             beforeRequest={async () => {
               await Promise.all([...flushers.current.values()].map((f) => f()));

@@ -112,7 +112,7 @@ const DRAFT = { summary: 'Fala da taxa de variação.', covered: ['taxa'], missi
 function review(drafted: boolean) {
   return {
     ...SUMMARY, examId: EXAM_ID, examTitle: 'Prova 1', reviewerComment: null, approvedByName: null, releasedByName: null,
-    currentScore: 0, events: [],
+    currentScore: 0, events: [], assistantRequestsUsed: drafted ? 1 : 0,
     questions: EXAM.questions.map((q) => ({
       questionId: q.id, position: q.position, type: q.type, text: q.text, points: q.points, options: null,
       correctOptionIndex: null, expectedAnswer: q.expectedAnswer,
@@ -148,6 +148,26 @@ test.describe('Provas: Corrigir prova', () => {
     // The per-answer route is gone: nothing asks the assistant one answer at a time.
     expect(api.callsTo('POST', /ai-draft$/)).toHaveLength(0);
     await expect(page.getByRole('button', { name: 'Corrigir de novo' })).toBeEnabled();
+  });
+
+  test('the button follows the server count, so a reset opens it again', async ({ page, as, api }) => {
+    let used = 3;
+    await as('professor');
+    api.get(`/api/exams/${EXAM_ID}`, EXAM);
+    api.get(`/api/exams/${EXAM_ID}/attempts`, [SUMMARY]);
+    api.get(`/api/exams/${EXAM_ID}/appeals`, []);
+    // The answers were drafted 3 times in all; only the server knows about the reset.
+    api.get(`/api/exams/${EXAM_ID}/attempts/${ATTEMPT_ID}/review`, () => {
+      const r = review(true);
+      return { ...r, assistantRequestsUsed: used, questions: r.questions.map((q) => ({ ...q, answer: { ...q.answer, aiDraftCount: 3, aiDraftsLeft: 0 } })) };
+    });
+    await page.goto(`/provas/${EXAM_ID}/revisao?attempt=${ATTEMPT_ID}`);
+    await expect(page.getByText('3 de 3 correções do assistente usadas nesta prova')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Corrigir de novo' })).toBeDisabled();
+    used = 0;
+    await page.reload();
+    await expect(page.getByText('0 de 3 correções do assistente usadas nesta prova')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Corrigir prova' })).toBeEnabled();
   });
 
   test('the limit and an empty balance are explained', async ({ page, as, api }) => {

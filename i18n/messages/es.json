@@ -2492,6 +2492,7 @@
     "buttons": {
       "save": "Guardar",
       "cancel": "Cancelar",
+      "confirm": "Confirmar",
       "delete": "Eliminar",
       "edit": "Editar",
       "view": "Ver",

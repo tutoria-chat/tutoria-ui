@@ -225,6 +225,14 @@ test.describe('Contrato e preço', () => {
     await expect(page.getByRole('button', { name: 'Editar à mão: Valor por mês' })).toContainText('R$ 15.600,00');
   });
 
+  test('a new contract starts on the Brazilian day, also after 21:00', async ({ page, as }) => {
+    await as('super_admin');
+    await page.clock.setFixedTime(new Date('2026-12-23T02:44:00Z')); // 22/12, 23:44 in Brasília
+    await page.goto(`/universities/${UNIVERSITY_ID}/edit?section=contract`);
+    await page.getByRole('button', { name: 'Novo contrato' }).click();
+    await expect(page.getByLabel('Início do contrato')).toHaveValue('2026-12-22');
+  });
+
   test('ending a contract asks first and returns the institution to no contract', async ({ page, as, api, world }) => {
     await as('super_admin');
     world.contracts.push({
@@ -238,6 +246,8 @@ test.describe('Contrato e preço', () => {
     world.university.pricingMode = 'PerStudentUnlimited';
     world.university.hasContract = true;
     await page.goto(`/universities/${UNIVERSITY_ID}/edit?section=contract`);
+    // Stored at midnight UTC; the screen must not show the day before.
+    await expect(page.getByText(/01\/08\/2026 a 01\/02\/2027/)).toBeVisible();
     await page.getByRole('button', { name: 'Encerrar contrato' }).click();
     await page.getByRole('textbox', { name: 'Motivo (opcional)' }).fill('Fim do piloto');
     await page.getByRole('dialog').getByRole('button', { name: 'Encerrar contrato' }).click();

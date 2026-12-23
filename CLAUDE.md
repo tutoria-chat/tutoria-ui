@@ -57,10 +57,11 @@ Navigation follows the person's job, not the feature list (plan: `tutoria-guides
 - "Usar no contrato" passes the chosen option through sessionStorage `tutoria_contract_prefill`. Contract derived fields
   follow the engine until edited by hand (manual lock, "Voltar ao automático", "Recalcular tudo"); 400 `below_minimum`
   / `setup_override_required` open a confirm dialog and resend with the confirmation (the API audits it).
+- Contract start/end are calendar days stored at midnight UTC: format them with `timeZone: 'UTC'`; timestamps stay local.
 - e2e: `e2e/support/pricing-engine.ts` is a TEST-ONLY copy of the formula so the mocked API answers like the real one.
 - Corrections (1 = one student's whole test): `?section=grading` shows `components/universities/corrections-card.tsx`
   (limits of the mode, Licensed balance, tests per quiz, "Zerar" with a reason → `api/universities/{id}/corrections/reset`).
-  Provas review: "Corrigir prova" (`review-correct-test.tsx`, Python `ai-correction`, up to 3 per test) drafts the whole
+  Provas review: "Corrigir prova" (`review-correct-test.tsx`, Python `ai-correction`, up to 3 per test, count = the API's `assistantRequestsUsed`) drafts the whole
   test; each suggestion shows only after this reviewer's "Li a resposta inteira" (the API hides it). The PDF prints each
   option's attempt limits from the catalog (`licensedCorrectionLimits` / `perStudentCorrectionLimits`).
 - Usage (phase 5): `components/pricing/usage-card.tsx` ("Uso do contrato", `GET api/universities/{id}/usage`) on

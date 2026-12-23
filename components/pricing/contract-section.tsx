@@ -42,7 +42,9 @@ export function ContractSection({ universityId }: { universityId: number }) {
   const [ending, setEnding] = useState(false);
   const [endReason, setEndReason] = useState('');
   const [topUp, setTopUp] = useState({ quantity: '', note: '' });
-  const date = new Intl.DateTimeFormat(locale === 'pt-br' ? 'pt-BR' : locale, { dateStyle: 'short' });
+  // Contract dates are calendar days stored at midnight UTC: read them in UTC, or Brazil sees the day before.
+  const date = new Intl.DateTimeFormat(locale === 'pt-br' ? 'pt-BR' : locale, { dateStyle: 'short', timeZone: 'UTC' });
+  const moment = new Intl.DateTimeFormat(locale === 'pt-br' ? 'pt-BR' : locale, { dateStyle: 'short' });
 
   const load = useCallback(async () => {
     try {
@@ -194,7 +196,7 @@ export function ContractSection({ universityId }: { universityId: number }) {
                       {active.topUps.map((u) => (
                         <li key={u.id} className="flex justify-between gap-2 py-1.5">
                           <span>{t('contract.topUpRow', { count: int(u.quantity), price: brl(u.priceBRL) })}{u.note ? ` · ${u.note}` : ''}</span>
-                          <span className="text-muted-foreground">{u.createdAt ? date.format(new Date(u.createdAt)) : ''}</span>
+                          <span className="text-muted-foreground">{u.createdAt ? moment.format(new Date(u.createdAt)) : ''}</span>
                         </li>
                       ))}
                     </ul>
@@ -215,7 +217,7 @@ export function ContractSection({ universityId }: { universityId: number }) {
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="flex items-center gap-2"><PricingModeBadge mode={c.pricingMode} hasContract />
                     {t('contract.period', { start: date.format(new Date(c.startsAt)), end: date.format(new Date(c.endsAt)) })}</span>
-                  <span className="text-muted-foreground">{brl(c.monthlyTotal)} · {t('contract.endedOn', { date: c.endedAt ? date.format(new Date(c.endedAt)) : '—' })}</span>
+                  <span className="text-muted-foreground">{brl(c.monthlyTotal)} · {t('contract.endedOn', { date: c.endedAt ? moment.format(new Date(c.endedAt)) : '—' })}</span>
                 </li>
               ))}
             </ul>
@@ -581,7 +583,8 @@ function DerivedField({ label, auto, autoText, manual, display, onChange, prefix
 }
 
 function initialState(base: UniversityContract | null, prefill: ContractPrefill | null) {
-  const today = new Date().toISOString().slice(0, 10);
+  // Brasília's day (en-CA writes yyyy-mm-dd); UTC is already tomorrow after 21:00.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   if (prefill) {
     const manual: Manual = {};
     if (prefill.negotiated?.chatOnly != null) manual.priceChatOnly = prefill.negotiated.chatOnly;

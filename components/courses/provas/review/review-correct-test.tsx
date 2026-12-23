@@ -7,7 +7,7 @@
  * At an education institution each suggestion stays hidden until this reviewer ticks
  * "Li a resposta inteira" on that answer (CNE/CP 1/2026): nothing here shows a draft.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from './review-toast';
@@ -21,6 +21,8 @@ export const REQUESTS_PER_TEST = 3;
 interface ReviewCorrectTestProps {
   examId: number;
   attemptId: number;
+  /** Requests already used since the last super admin reset (the server's count). */
+  requestsUsed: number;
   questions: ExamReviewQuestion[];
   /** Flush unsaved points/comments before the attempt is reloaded. */
   beforeRequest: () => Promise<void>;
@@ -28,14 +30,10 @@ interface ReviewCorrectTestProps {
   onDone: () => void;
 }
 
-export function ReviewCorrectTest({ examId, attemptId, questions, beforeRequest, onDone }: ReviewCorrectTestProps) {
+export function ReviewCorrectTest({ examId, attemptId, requestsUsed, questions, beforeRequest, onDone }: ReviewCorrectTestProps) {
   const t = useTranslations('provas.review.correctTest');
-  // Every request drafts every unticked answer, so the busiest answer tells how many were used.
-  const initialUsed = Math.min(
-    REQUESTS_PER_TEST,
-    Math.max(0, ...questions.filter((q) => q.type === 'open').map((q) => q.answer.aiDraftCount ?? 0)),
-  );
-  const [used, setUsed] = useState(initialUsed);
+  const [used, setUsed] = useState(requestsUsed);
+  useEffect(() => setUsed(requestsUsed), [requestsUsed]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
