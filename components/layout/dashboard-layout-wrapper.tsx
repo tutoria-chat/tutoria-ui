@@ -7,6 +7,7 @@ import { Sidebar } from '@/components/layout/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ImpersonationBanner } from '@/components/auth/impersonate-dialog';
+import { UsageBanner } from '@/components/layout/usage-banner';
 import { RouteAccessGuard } from '@/components/auth/route-access-guard';
 
 export function DashboardLayoutWrapper({
@@ -76,6 +77,7 @@ export function DashboardLayoutWrapper({
           )}
         >
           <ImpersonationBanner />
+          <UsageBanner />
 
           {/* Header */}
           <Header

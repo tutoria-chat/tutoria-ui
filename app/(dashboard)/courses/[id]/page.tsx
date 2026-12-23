@@ -45,6 +45,7 @@ import { ModulePanel, MODULE_PANEL_TABS, type ModulePanelTab } from '@/component
 import { CreateModuleDialog } from '@/components/modules/create-module-dialog';
 import { SectionNav } from '@/components/layout/section-nav';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/shared/data-table';
@@ -467,9 +468,9 @@ export default function CourseDetailsPage() {
     if (!course?.universityId) return;
     setLoadingAvailable(true);
     try {
-      const response = await apiClient.getProfessors({ universityId: course.universityId, size: 200 });
+      const all = await apiClient.getEveryProfessor(course.universityId);
       const assignedIds = new Set(professors.map(p => p.id));
-      setAvailableProfessors(response.items.filter(p => !assignedIds.has(p.id)));
+      setAvailableProfessors(all.filter(p => !assignedIds.has(p.id)));
     } catch {
       toast.error(tProfTab('addModal.loadError'));
     } finally {
@@ -556,8 +557,19 @@ export default function CourseDetailsPage() {
     if (!gradingFile) return;
     setIsGradingUploading(true);
     try {
-      await apiClient.createGradingJob(parseInt(courseId), gradingFile, gradingCriteria);
+      const job = await apiClient.createGradingJob(parseInt(courseId), gradingFile, gradingCriteria);
       toast.success(tGrading('uploadSuccess'));
+      // Corrections (1 = one student's whole test): tell what was left out and why.
+      const c = job.corrections;
+      if (c && c.skipped.length > 0) {
+        const limited = c.skipped.filter((k) => k.reason === 'correction_attempt_limit').length;
+        const noBalance = c.skipped.length - limited;
+        if (limited > 0) toast.warning(tGrading('skippedAttemptLimit', { count: limited }));
+        if (noBalance > 0) toast.warning(tGrading('skippedNoBalance', { count: noBalance }));
+      }
+      if (c && c.answersOverQuestionLimit > 0) {
+        toast.info(tGrading('overQuestionLimit', { count: c.answersOverQuestionLimit, max: c.maxOpenQuestions }));
+      }
       setGradingFile(null);
       if (gradingFileInputRef.current) gradingFileInputRef.current.value = '';
       loadGradingJobs();
@@ -1337,15 +1349,19 @@ export default function CourseDetailsPage() {
               outlineModules.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor="bank-module" className="text-sm text-muted-foreground">{tWorkspace('bank.originModule')}</label>
-                  <select
+                  <Combobox
                     id="bank-module"
-                    value={bankModuleId ?? ''}
-                    onChange={(e) => setBankModuleId(e.target.value ? Number(e.target.value) : null)}
-                    className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <option value="">{tWorkspace('bank.allModules')}</option>
-                    {outlineModules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                  </select>
+                    required
+                    className="h-9 w-64"
+                    options={[
+                      { value: 'all', label: tWorkspace('bank.allModules') },
+                      ...outlineModules.map((m) => ({ value: String(m.id), label: m.name })),
+                    ]}
+                    value={bankModuleId ? String(bankModuleId) : 'all'}
+                    onValueChange={(v) => setBankModuleId(v === 'all' ? null : Number(v))}
+                    searchPlaceholder={tCommon('modulePicker.search')}
+                    emptyMessage={tCommon('modulePicker.empty')}
+                  />
                   {(user?.role === 'super_admin' || !!limits?.hasAIQuizzes) && bankModuleId && (
                     <Button size="sm" variant="outline" disabled={generatingBank} onClick={() => generateFromModule(bankModuleId)}>
                       {generatingBank ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}

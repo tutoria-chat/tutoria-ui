@@ -1,14 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
 import { TitleBadge } from '@/components/students/title-badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Combobox } from '@/components/ui/combobox';
+import { CourseCombobox } from '@/components/courses/course-combobox';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
 import { AddStudentDialog } from '@/components/students/add-student-dialog';
 import { DataTable } from '@/components/shared/data-table';
 import {
@@ -25,7 +25,7 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { apiClient, ApiError } from '@/lib/api';
 import { ACCEPTED_IMPORT_ACCEPT, isAcceptedImportFile, translateImportError } from '@/lib/student-import-errors';
 import { useFetch } from '@/lib/hooks';
-import type { Course, Student, StudentImportResult, StudentMassUnenrollResult, StudentImportJob, University, PaginatedResponse, TableColumn, UniversityLimits } from '@/lib/types';
+import type { Student, StudentImportResult, StudentMassUnenrollResult, StudentImportJob, PaginatedResponse, TableColumn, UniversityLimits } from '@/lib/types';
 import { toast } from 'sonner';
 import { formatDateShort } from '@/lib/utils';
 
@@ -40,6 +40,11 @@ export function StudentsSection() {
   // Filters
   const [selectedUniversityId, setSelectedUniversityId] = useState<number | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  const [selectedCourseName, setSelectedCourseName] = useState<string | undefined>();
+  const selectCourse = (id: number | null, name?: string) => {
+    setSelectedCourseId(id);
+    setSelectedCourseName(id ? name : undefined);
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -68,35 +73,6 @@ export function StudentsSection() {
 
   // Auto-set universityId for non-super-admins
   const effectiveUniversityId = isSuperAdmin ? selectedUniversityId : user?.universityId ?? null;
-
-  // Fetch universities list (super admin only)
-  const { data: universitiesResponse } = useFetch<PaginatedResponse<University>>(
-    isSuperAdmin ? '/api/universities/?size=100' : null
-  );
-  const universities = universitiesResponse?.items || [];
-
-  // Fetch courses for filter
-  const [courses, setCourses] = useState<Course[]>([]);
-  const loadCourses = useCallback(async () => {
-    try {
-      if (effectiveUniversityId) {
-        const data = await apiClient.getCoursesByUniversity(effectiveUniversityId);
-        setCourses(data);
-      } else if (!isSuperAdmin && user?.universityId) {
-        const data = await apiClient.getCoursesByUniversity(user.universityId);
-        setCourses(data);
-      } else {
-        const response = await apiClient.getCourses({ size: 100 });
-        setCourses(response.items);
-      }
-    } catch (error) {
-      console.error('Failed to load courses:', error);
-    }
-  }, [effectiveUniversityId, isSuperAdmin, user]);
-
-  useEffect(() => {
-    loadCourses();
-  }, [loadCourses]);
 
   // Build students API URL
   const buildStudentsUrl = () => {
@@ -337,7 +313,9 @@ export function StudentsSection() {
           open={isAddStudentOpen}
           onOpenChange={setIsAddStudentOpen}
           courseId={selectedCourseId}
-          courseOptions={courses.map((c) => ({ id: c.id, name: c.name }))}
+          courseName={selectedCourseName}
+          pickCourse
+          universityId={effectiveUniversityId}
           onAdded={() => setRefreshKey((k) => k + 1)}
         />
 
@@ -372,41 +350,31 @@ export function StudentsSection() {
               <div className="flex items-center gap-4">
                 <div className="flex-1">
                   <label id="students-filter-university" className="block text-sm font-medium mb-2">{tList('filterByUniversity')}</label>
-                  <Combobox
+                  <UniversityCombobox
                     aria-labelledby="students-filter-university"
-                    options={[
-                      { value: 'all', label: tList('allUniversities') },
-                      ...universities.map((uni) => ({
-                        value: uni.id.toString(),
-                        label: uni.name,
-                      })),
-                    ]}
-                    value={selectedUniversityId?.toString() || 'all'}
+                    clearOptionLabel={tList('allUniversities')}
+                    value={selectedUniversityId?.toString() ?? ''}
                     onValueChange={(val) => {
-                      setSelectedUniversityId(val === 'all' || !val ? null : parseInt(val));
-                      setSelectedCourseId(null);
+                      setSelectedUniversityId(val ? parseInt(val) : null);
+                      selectCourse(null);
                       setPage(1);
                     }}
-                    placeholder={tList('filterByUniversityPlaceholder')}
+                    placeholder={tList('allUniversities')}
                   />
                 </div>
                 <div className="flex-1">
                   <label id="students-filter-course" className="block text-sm font-medium mb-2">{tList('filterByCourse')}</label>
-                  <Combobox
+                  <CourseCombobox
                     aria-labelledby="students-filter-course"
-                    options={[
-                      { value: 'all', label: tList('allCourses') },
-                      ...courses.map((course) => ({
-                        value: course.id.toString(),
-                        label: course.name,
-                      })),
-                    ]}
-                    value={selectedCourseId?.toString() || 'all'}
-                    onValueChange={(val) => {
-                      setSelectedCourseId(val === 'all' || !val ? null : parseInt(val));
+                    universityId={effectiveUniversityId}
+                    clearOptionLabel={tList('allCourses')}
+                    value={selectedCourseId?.toString() ?? ''}
+                    selectedLabel={selectedCourseName}
+                    onValueChange={(val, option) => {
+                      selectCourse(val ? parseInt(val) : null, option?.label);
                       setPage(1);
                     }}
-                    placeholder={tList('filterByCoursePlaceholder')}
+                    placeholder={tList('allCourses')}
                   />
                 </div>
               </div>
@@ -418,21 +386,17 @@ export function StudentsSection() {
         {!isSuperAdmin && (
           <div className="flex items-center gap-4">
             <div className="w-64">
-              <Combobox
+              <CourseCombobox
                 aria-label={tList('filterByCourse')}
-                options={[
-                  { value: 'all', label: tList('allCourses') },
-                  ...courses.map((course) => ({
-                    value: course.id.toString(),
-                    label: course.name,
-                  })),
-                ]}
-                value={selectedCourseId?.toString() || 'all'}
-                onValueChange={(val) => {
-                  setSelectedCourseId(val === 'all' || !val ? null : parseInt(val));
+                universityId={effectiveUniversityId}
+                clearOptionLabel={tList('allCourses')}
+                value={selectedCourseId?.toString() ?? ''}
+                selectedLabel={selectedCourseName}
+                onValueChange={(val, option) => {
+                  selectCourse(val ? parseInt(val) : null, option?.label);
                   setPage(1);
                 }}
-                placeholder={tList('filterByCoursePlaceholder')}
+                placeholder={tList('allCourses')}
               />
             </div>
           </div>
@@ -494,22 +458,15 @@ export function StudentsSection() {
             <div className="space-y-4 py-4">
               {/* Course Select */}
               <div>
-                <label className="block text-sm font-medium mb-2">{tImport('selectCourse')}</label>
-                <Select
-                  value={importCourseId?.toString() || ''}
-                  onValueChange={(val) => setImportCourseId(parseInt(val))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={tImport('selectCoursePlaceholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((course) => (
-                      <SelectItem key={course.id} value={course.id.toString()}>
-                        {course.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <label htmlFor="import-course" className="block text-sm font-medium mb-2">{tImport('selectCourse')}</label>
+                <CourseCombobox
+                  id="import-course"
+                  required
+                  universityId={effectiveUniversityId}
+                  value={importCourseId?.toString() ?? ''}
+                  onValueChange={(val) => setImportCourseId(val ? parseInt(val) : null)}
+                  placeholder={tImport('selectCoursePlaceholder')}
+                />
               </div>
 
               {/* File Upload */}
@@ -621,23 +578,16 @@ export function StudentsSection() {
             <div className="space-y-4 py-4">
               {/* Scope */}
               <div>
-                <label className="block text-sm font-medium mb-2">{tUnenroll('scope')}</label>
-                <Select
-                  value={unenrollCourseId?.toString() || 'all'}
-                  onValueChange={(val) => setUnenrollCourseId(val === 'all' ? null : parseInt(val))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{tUnenroll('wholeInstitution')}</SelectItem>
-                    {courses.map((course) => (
-                      <SelectItem key={course.id} value={course.id.toString()}>
-                        {course.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <label htmlFor="unenroll-course" className="block text-sm font-medium mb-2">{tUnenroll('scope')}</label>
+                {/* Empty = the whole institution: only its own item may clear the course. */}
+                <CourseCombobox
+                  id="unenroll-course"
+                  universityId={effectiveUniversityId}
+                  clearOptionLabel={tUnenroll('wholeInstitution')}
+                  value={unenrollCourseId?.toString() ?? ''}
+                  onValueChange={(val) => setUnenrollCourseId(val ? parseInt(val) : null)}
+                  placeholder={tUnenroll('wholeInstitution')}
+                />
                 {isSuperAdmin && !unenrollCourseId && !effectiveUniversityId && (
                   <p className="text-xs text-destructive mt-1">{tUnenroll('selectUniversityFirst')}</p>
                 )}

@@ -49,7 +49,7 @@ test.describe('AI models', () => {
 test.describe('institution edit', () => {
   test('details and plan are saved together; AI grading has its own section', async ({ page, as, api }) => {
     api.get('/api/universities/:id/grading-mode', { universityId: UNIVERSITY_ID, institutionType: 'university', gradingMode: 'feedback', educationInstitution: true });
-    api.get('/api/universities/:id/grading-limits', { dailyLimit: 3, totalLimit: 10, quizzes: [], extras: [] });
+    api.get('/api/universities/:id/corrections', { pricingMode: null, limits: { perDay: 3, total: 7 }, balance: null, quizzes: [] });
     api.put('/api/universities/:id', ({ body }) => body);
     await as('super_admin');
     await page.goto(`/universities/${UNIVERSITY_ID}/edit`);
@@ -69,6 +69,6 @@ test.describe('institution edit', () => {
 
     await page.goto(`/universities/${UNIVERSITY_ID}/edit?section=grading`);
     await expect(page.getByRole('button', { name: 'Salvar alterações' })).toHaveCount(0);
-    await expect(page.getByText(/Limites de reanálise/)).toBeVisible();
+    await expect(page.getByText('Correções com IA')).toBeVisible();
   });
 });

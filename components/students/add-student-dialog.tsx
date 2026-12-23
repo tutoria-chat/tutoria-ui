@@ -22,17 +22,20 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Combobox } from '@/components/ui/combobox';
+import { CourseCombobox } from '@/components/courses/course-combobox';
 import { apiClient, ApiError } from '@/lib/api';
 import { translateImportError } from '@/lib/student-import-errors';
 
 interface AddStudentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Fixed course (course page). Omit to let the user pick one from courseOptions (students page). */
+  /** The course (course page), or the one the picker starts on (students page). */
   courseId?: number | null;
   courseName?: string;
-  courseOptions?: { id: number; name: string }[];
+  /** Let the user pick the course (students page); courseName then labels the starting one. */
+  pickCourse?: boolean;
+  /** Institution whose courses the picker lists. */
+  universityId?: number | null;
   onAdded?: () => void;
 }
 
@@ -42,12 +45,12 @@ function csvCell(value: string): string {
 
 const EMPTY = { firstName: '', lastName: '', email: '', matricula: '' };
 
-export function AddStudentDialog({ open, onOpenChange, courseId, courseName, courseOptions, onAdded }: AddStudentDialogProps) {
+export function AddStudentDialog({ open, onOpenChange, courseId, courseName, pickCourse = false, universityId, onAdded }: AddStudentDialogProps) {
   const t = useTranslations('students.add');
   const tImport = useTranslations('students.import');
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
-  const fixedCourse = courseOptions === undefined;
+  const fixedCourse = !pickCourse;
   const [pickedCourseId, setPickedCourseId] = useState<number | null>(courseId ?? null);
   useEffect(() => {
     if (open) setPickedCourseId(courseId ?? null);
@@ -119,18 +122,21 @@ export function AddStudentDialog({ open, onOpenChange, courseId, courseName, cou
             {t('title')}
           </DialogTitle>
           <DialogDescription>
-            {courseName ? t('descriptionCourse', { course: courseName }) : t('description')}
+            {fixedCourse && courseName ? t('descriptionCourse', { course: courseName }) : t('description')}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
           {!fixedCourse && (
             <div className="space-y-1.5">
-              <Label>
+              <Label htmlFor="add-student-course">
                 {t('course')}
                 <span className="text-destructive"> *</span>
               </Label>
-              <Combobox
-                options={(courseOptions ?? []).map((c) => ({ value: c.id.toString(), label: c.name }))}
+              <CourseCombobox
+                id="add-student-course"
+                required
+                universityId={universityId}
+                selectedLabel={pickedCourseId && pickedCourseId === courseId ? courseName : undefined}
                 value={pickedCourseId?.toString() ?? ''}
                 onValueChange={(val) => setPickedCourseId(val ? parseInt(val) : null)}
                 placeholder={t('coursePlaceholder')}

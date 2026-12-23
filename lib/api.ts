@@ -1,5 +1,13 @@
-import { PAGINATION } from './constants';
 import type {
+  ContractRequest,
+  ContractTopUp,
+  PricingCatalog,
+  PricingSimulation,
+  PricingSimulationSummary,
+  SaveSimulationRequest,
+  SimulateRequest,
+  SimulationResult,
+  UniversityContract,
   CourseAssistant,
   MfaStatus,
   MfaSetup,
@@ -16,7 +24,10 @@ import type {
   UserResponse,
   University,
   GradingModeSettings,
-  GradingLimits,
+  CorrectionOverview,
+  CorrectionSource,
+  CorrectionTests,
+  UniversityUsage,
   UniversityCreate,
   UniversityUpdate,
   UniversityWithCourses,
@@ -146,7 +157,7 @@ import type {
   ExamAttemptReview,
   ExamReviewQuestion,
   ExamQuestionReviewRequest,
-  ExamAiDraftResponse,
+  ExamAiCorrectionResponse,
   ExamSendToBankResponse,
   ExamAssistantReport,
   ExamAppeal,
@@ -673,10 +684,8 @@ class TutoriaAPIClient {
   }
 
   async getUsersByType(userType: 'student' | 'professor' | 'super_admin'): Promise<UserResponse[]> {
-    // Backend returns PaginatedResponse, extract items array
-    // Request all items by using maximum page size as a workaround
-    const response = await this.get<PaginatedResponse<UserResponse>>('/api/users/', { userType, page: 1, size: PAGINATION.MAX_PAGE_SIZE }, false);
-    return response.items;
+    return this.allPages((page, size) =>
+      this.get<PaginatedResponse<UserResponse>>('/api/users/', { userType, page, size }, false));
   }
 
   async getUser(userId: number): Promise<UserResponse> {
@@ -730,24 +739,83 @@ class TutoriaAPIClient {
     return this.get(`/api/universities/${id}/grading-mode`);
   }
 
-  async getGradingLimits(id: number): Promise<GradingLimits> {
-    return this.get(`/api/universities/${id}/grading-limits`);
+  // Corrections (pricing v3, super admin): per-test limits of the mode, Licensed balance, usage, reset.
+  async getUniversityCorrections(id: number): Promise<CorrectionOverview> {
+    return this.get(`/api/universities/${id}/corrections`);
   }
 
-  async updateGradingLimits(id: number, data: { dailyLimit: number; totalLimit: number }): Promise<void> {
-    await this.put(`/api/universities/${id}/grading-limits`, data);
+  async getCorrectionTests(id: number, source: CorrectionSource, quizKey: string): Promise<CorrectionTests> {
+    return this.get(`/api/universities/${id}/corrections/tests`, { source, quizKey });
   }
 
-  async grantGradingExtra(id: number, data: { externalCourseId: number; quizCmid: number; extraReanalyses: number; priceBRL: number; note?: string }): Promise<{ id: number }> {
-    return this.post(`/api/universities/${id}/grading-limits/extras`, data);
+  /** Contract usage (super admin, or the institution's staff with subscription:manage). */
+  async getUniversityUsage(id: number): Promise<UniversityUsage> {
+    return this.get(`/api/universities/${id}/usage`);
   }
 
-  async deleteGradingExtra(id: number, extraId: number): Promise<void> {
-    await this.delete(`/api/universities/${id}/grading-limits/extras/${extraId}`);
+  async resetCorrections(
+    id: number,
+    data: { source: CorrectionSource; quizKey: string; attemptKey?: string | null; reason: string },
+  ): Promise<{ reset: number }> {
+    return this.post(`/api/universities/${id}/corrections/reset`, data);
   }
 
   async updateGradingMode(id: number, data: GradingModeUpdateRequest): Promise<GradingModeSettings> {
     return this.put(`/api/universities/${id}/grading-mode`, data);
+  }
+
+  // ---- Pricing v3 (super admin): the Calculadora and contracts. Prices always come from the API. ----
+
+  async getPricingCatalog(): Promise<PricingCatalog> {
+    return this.get('/api/pricing/catalog');
+  }
+
+  async simulatePricing(data: SimulateRequest, includeInternal = false): Promise<SimulationResult> {
+    return this.post(`/api/pricing/simulate${includeInternal ? '?includeInternal=true' : ''}`, data);
+  }
+
+  async getPricingSimulations(params?: { search?: string; page?: number; size?: number }): Promise<PaginatedResponse<PricingSimulationSummary>> {
+    return this.get('/api/pricing/simulations', params);
+  }
+
+  async getPricingSimulation(id: number, includeInternal = false): Promise<PricingSimulation> {
+    return this.get(`/api/pricing/simulations/${id}`, includeInternal ? { includeInternal: true } : undefined);
+  }
+
+  async createPricingSimulation(data: SaveSimulationRequest): Promise<PricingSimulation> {
+    return this.post('/api/pricing/simulations', data);
+  }
+
+  async updatePricingSimulation(id: number, data: SaveSimulationRequest): Promise<PricingSimulation> {
+    return this.put(`/api/pricing/simulations/${id}`, data);
+  }
+
+  async duplicatePricingSimulation(id: number): Promise<PricingSimulation> {
+    return this.post(`/api/pricing/simulations/${id}/duplicate`);
+  }
+
+  async deletePricingSimulation(id: number): Promise<void> {
+    await this.delete(`/api/pricing/simulations/${id}`);
+  }
+
+  async getUniversityContracts(universityId: number): Promise<UniversityContract[]> {
+    return this.get(`/api/universities/${universityId}/contracts`);
+  }
+
+  async createUniversityContract(universityId: number, data: ContractRequest): Promise<UniversityContract> {
+    return this.post(`/api/universities/${universityId}/contracts`, data);
+  }
+
+  async updateUniversityContract(universityId: number, contractId: number, data: ContractRequest): Promise<UniversityContract> {
+    return this.put(`/api/universities/${universityId}/contracts/${contractId}`, data);
+  }
+
+  async endUniversityContract(universityId: number, contractId: number, reason?: string): Promise<UniversityContract> {
+    return this.post(`/api/universities/${universityId}/contracts/${contractId}/end`, { reason: reason || null });
+  }
+
+  async addContractCorrections(universityId: number, contractId: number, quantity: number, note?: string): Promise<ContractTopUp> {
+    return this.post(`/api/universities/${universityId}/contracts/${contractId}/top-ups`, { quantity, note: note || null });
   }
 
   // Course endpoints
@@ -789,8 +857,23 @@ class TutoriaAPIClient {
   }
 
   async getCoursesByUniversity(universityId: number): Promise<Course[]> {
-    const response = await this.get<PaginatedResponse<Course>>(`/api/courses/`, { universityId, size: PAGINATION.MAX_PAGE_SIZE });
-    return response.items;
+    return this.allPages((page, size) => this.getCourses({ universityId, page, size }));
+  }
+
+  /** Every professor of an institution, or of all of them when omitted (for screens that filter in the browser). */
+  async getEveryProfessor(universityId?: number): Promise<Professor[]> {
+    return this.allPages((page, size) => this.getProfessors({ ...(universityId ? { universityId } : {}), page, size }));
+  }
+
+  /** Reads a paginated list to the end: the API never returns more than 100 items per page. */
+  private async allPages<T>(fetchPage: (page: number, size: number) => Promise<PaginatedResponse<T>>): Promise<T[]> {
+    const size = 100;
+    const items: T[] = [];
+    for (let page = 1; ; page++) {
+      const response = await fetchPage(page, size);
+      items.push(...response.items);
+      if (response.items.length === 0 || items.length >= response.total) return items;
+    }
   }
 
   // Course lifecycle (duration timer, auto-removal, "not in use")
@@ -1054,18 +1137,10 @@ class TutoriaAPIClient {
     return this.post(`/api/exams/${examId}/release`, attemptIds ? { attemptIds } : {});
   }
 
-  /** Python: assistant help for one open answer (max 3 per answer; without regenerate the stored one is free). */
-  async requestExamAiDraft(
-    examId: number,
-    attemptId: number,
-    questionId: number,
-    regenerate: boolean,
-  ): Promise<ExamAiDraftResponse> {
-    return this.post(
-      `/exams/${examId}/attempts/${attemptId}/questions/${questionId}/ai-draft`,
-      { regenerate },
-      { usePythonAPI: true },
-    );
+  /** Python "Corrigir prova": the assistant drafts every open answer of the attempt (first 10). 1 correction
+   *  per test, up to 3 requests; 429 correction_attempt_limit | correction_allowance_exhausted. */
+  async requestExamAiCorrection(examId: number, attemptId: number): Promise<ExamAiCorrectionResponse> {
+    return this.post(`/exams/${examId}/attempts/${attemptId}/ai-correction`, {}, { usePythonAPI: true });
   }
 
   /** Guarded score: agreement between the assistant's suggestions and the professors' grades. */

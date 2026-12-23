@@ -73,40 +73,14 @@ export function TeamSection() {
   const loadProfessors = async () => {
     setLoading(true);
     try {
-      // Build query params - filter by university for non-super-admin users
-      const params: Record<string, string | number> = {
-        userType: 'professor',
-        limit: 1000
-      };
+      // Super admins see every institution; everyone else only their own.
+      const universityId = currentUser?.userType !== 'super_admin' ? currentUser?.universityId : undefined;
 
-      // If user is a professor (not super admin), only fetch professors from their university
-      if (currentUser?.universityId && currentUser.userType !== 'super_admin') {
-        params.universityId = currentUser.universityId;
-      }
-
-      // Fetch professors and agent statuses in parallel
-      const [professorsResponse, agentStatusResponse] = await Promise.all([
-        apiClient.get<{ items: UserResponse[] }>('/api/users/', params, false), // false = use Management API
+      // The table searches, sorts and pages in the browser, so it needs the whole list.
+      const [profs, agentStatusResponse] = await Promise.all([
+        apiClient.getEveryProfessor(universityId),
         apiClient.getProfessorAgentStatus(currentUser?.universityId)
       ]);
-
-      // Map UserResponse to Professor interface
-      const profs: Professor[] = professorsResponse.items.map((user: UserResponse) => ({
-        id: user.userId,
-        username: user.username,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        isActive: user.isActive,
-        isAdmin: user.isAdmin || false,
-        universityId: user.universityId || 0,
-        universityName: user.universityName,
-        createdAt: user.createdAt || new Date().toISOString(),
-        updatedAt: user.updatedAt || new Date().toISOString(),
-        lastLoginAt: user.lastLoginAt,
-        languagePreference: user.languagePreference,
-        themePreference: user.themePreference,
-      }));
 
       setProfessors(profs);
       setAgentStatuses(agentStatusResponse);
@@ -559,14 +533,14 @@ export function TeamSection() {
           search={{
             value: searchTerm,
             placeholder: t('searchPlaceholder') || 'Search professors...',
-            onSearchChange: setSearchTerm
+            onSearchChange: (term) => { setSearchTerm(term); setPage(1); }
           }}
           pagination={{
             page,
             limit,
             total: sortedProfessors.length,
             onPageChange: setPage,
-            onLimitChange: setLimit
+            onLimitChange: (size) => { setLimit(size); setPage(1); }
           }}
           sorting={{
             column: sortColumn,

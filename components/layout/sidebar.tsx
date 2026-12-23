@@ -28,8 +28,7 @@ import {
   Plug,
   Sparkles,
   UserCog,
-  Settings2,
-} from 'lucide-react';
+  Settings2, Calculator } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -146,6 +145,7 @@ export function buildNavSections(user: User, t: (key: string, values?: Record<st
         { key: 'models', label: t('aiModels'), href: '/models', icon: Bot },
         { key: 'plans', label: t('plans'), href: '/admin/plans', icon: Receipt },
         { key: 'subscriptions', label: t('subscriptions'), href: '/admin/subscriptions', icon: CreditCard },
+        { key: 'calculator', label: t('calculator'), href: '/admin/calculator', icon: Calculator },
         { key: 'permissions', label: t('permissions'), href: '/admin/permissions', icon: Shield },
         { key: 'audit', label: t('auditLogs'), href: '/audit-logs', icon: ClipboardList },
         { key: 'superAdmins', label: t('superAdmins'), href: '/admin/super-admins', icon: Shield },

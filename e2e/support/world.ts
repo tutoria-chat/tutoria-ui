@@ -1,5 +1,6 @@
 import { formField, type MockApi } from './mock-api';
 import { UNIVERSITY_ID, meResponse, type TestUser } from './auth';
+import { CATALOG, simulate, type SimInput } from './pricing-engine';
 
 /**
  * A small, fictional institution held in memory. Handlers registered by `installWorld`
@@ -23,7 +24,17 @@ export interface World {
   quizzes: any[];
   /** Items of the corrections inbox (exam attempts to review, appeals). */
   corrections: any[];
+  /** Contracts of the institution ("Contrato e preço") and Calculadora simulations. */
+  contracts: any[];
+  simulations: any[];
   nextId: number;
+}
+
+/** Institutions and courses page like the API: `search` on name/code, never more than 100 per page. */
+export function searchPage(items: any[], query: Record<string, string>) {
+  const term = (query.search ?? '').toLowerCase();
+  const found = items.filter((i) => !term || `${i.name} ${i.code ?? ''}`.toLowerCase().includes(term));
+  return paginate(found, { ...query, size: String(Math.min(100, Number(query.size || 10))) });
 }
 
 function paginate<T>(items: T[], query: Record<string, string>) {
@@ -55,6 +66,8 @@ export function createWorld(): World {
     hasTutorChat: true,
     hasExams: true,
     dailyChatMessageLimit: 75,
+    pricingMode: 'PerStudentUnlimited',
+    hasContract: false,
     institutionType: 'university',
     gradingMode: 'feedback',
     maxCourses: 20,
@@ -149,6 +162,8 @@ export function createWorld(): World {
       { kind: 'exam_attempt', examId: 40, examTitle: 'Prova 1', courseId: 14, courseName: 'Cálculo I', attemptId: 401, appealId: null, studentName: 'Ana Teste', matricula: 'E2E001', submittedAt: '2026-11-30T13:00:00Z', reviewedCount: 1, questionCount: 3 },
       { kind: 'appeal', examId: 40, examTitle: 'Prova 1', courseId: 14, courseName: 'Cálculo I', attemptId: 402, appealId: 7, studentName: 'Bruno Teste', matricula: 'E2E002', submittedAt: '2026-11-30T15:00:00Z', reviewedCount: null, questionCount: null },
     ],
+    contracts: [],
+    simulations: [],
     nextId: 1000,
   };
 }
@@ -277,8 +292,8 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
     Number(params[0]) === world.university.id
       ? { ...world.university, courses: world.courses }
       : notFound('University'));
-  api.get('/api/universities/', ({ query }) => paginate([world.university], query));
-  api.get('/api/universities', ({ query }) => paginate([world.university], query));
+  api.get('/api/universities/', ({ query }) => searchPage([world.university], query));
+  api.get('/api/universities', ({ query }) => searchPage([world.university], query));
   api.get('/api/universities/:id/majors', () => world.university.majors);
   api.get('/api/universities/:id/grade-push', { universityId: UNIVERSITY_ID, url: null, enabled: false, hasSecret: false, secretHint: null });
   api.put('/api/universities/:id/settings/course-creation', ({ body }) => {
@@ -288,9 +303,154 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
   api.get('/api/universities/:id/api-keys', []);
   api.get('/api/universities/:id/api-keys/setup-info', { universityId: UNIVERSITY_ID, universityName: 'Uniteste', enabled: true });
 
+  // ---- pricing v3 (Calculadora, contracts). The mock answers with a test-only copy of the API's engine.
+  api.get('/api/pricing/catalog', CATALOG);
+  api.post('/api/pricing/simulate', ({ body, query }) => simulate(body as SimInput, query.includeInternal === 'true'));
+  const simulationSummary = (x: any) => ({
+    id: x.id, number: x.number, institutionName: x.institutionName, universityId: x.universityId, pricingVersion: 'v3',
+    createdByName: 'Admin Teste', createdAt: x.createdAt, updatedAt: x.updatedAt,
+  });
+  const saveSimulation = (target: any, body: any) => {
+    const name = (body.institutionName || '').trim() || (body.universityId === world.university.id ? world.university.name : '');
+    if (!name) return { status: 400, json: { code: 'institution_required', message: 'Informe a instituição.' } };
+    Object.assign(target, {
+      institutionName: name, universityId: body.universityId ?? null, input: body.input,
+      results: simulate(body.input), selectedScenarios: body.selectedScenarios ?? [], updatedAt: NOW,
+    });
+    return null;
+  };
+  api.get('/api/pricing/simulations', ({ query }) => {
+    const term = (query.search || '').toLowerCase();
+    const items = world.simulations
+      .filter((x) => !term || x.institutionName.toLowerCase().includes(term) || String(x.number) === term)
+      .map(simulationSummary);
+    return paginate(items, query);
+  });
+  api.get('/api/pricing/simulations/:id', ({ params }) =>
+    world.simulations.find((x) => x.id === Number(params[0])) ?? notFound('Simulation'));
+  api.post('/api/pricing/simulations', ({ body }) => {
+    const sim: any = { id: world.nextId++, number: world.simulations.length + 1, createdAt: NOW };
+    const refused = saveSimulation(sim, body);
+    if (refused) return refused;
+    world.simulations.push(sim);
+    return { status: 201, json: sim };
+  });
+  api.put('/api/pricing/simulations/:id', ({ params, body }) => {
+    const sim = world.simulations.find((x) => x.id === Number(params[0]));
+    if (!sim) return notFound('Simulation');
+    return saveSimulation(sim, body) ?? sim;
+  });
+  api.post('/api/pricing/simulations/:id/duplicate', ({ params }) => {
+    const source = world.simulations.find((x) => x.id === Number(params[0]));
+    if (!source) return notFound('Simulation');
+    const copy = { ...structuredClone(source), id: world.nextId++, number: world.simulations.length + 1 };
+    world.simulations.push(copy);
+    return { status: 201, json: copy };
+  });
+  api.delete('/api/pricing/simulations/:id', ({ params }) => {
+    world.simulations = world.simulations.filter((x) => x.id !== Number(params[0]));
+    return { status: 204, text: '' };
+  });
+
+  const contractFrom = (body: any, base: any) => {
+    const input = {
+      chatOnlyStudents: body.chatOnlyStudents, bothStudents: body.bothStudents, gradingOnlyStudents: body.gradingOnlyStudents,
+      lengthMonths: body.lengthMonths, setupFee: body.setupFee, chargeSetup: body.chargeSetup,
+    };
+    const key = body.pricingMode === 'Licensed'
+      ? `licensed:${body.messageLimitPerStudent ?? '-'}:${body.correctionsPerStudentPerYear ?? '-'}`
+      : 'per_student';
+    const manual: string[] = body.manualFields ?? [];
+    const negotiated = {
+      chatOnly: manual.includes('priceChatOnly') ? body.priceChatOnly : null,
+      both: manual.includes('priceBoth') ? body.priceBoth : null,
+      gradingOnly: manual.includes('priceGradingOnly') ? body.priceGradingOnly : null,
+    };
+    const result = simulate({ ...input, negotiated: { [key]: negotiated } }, true);
+    const sc = key === 'per_student' ? result.perStudent : result.licensed.find((x: any) => x.key === key);
+    if (!sc) return { status: 400, json: { code: 'invalid_pricing_input', message: 'Opção inválida.' } };
+    if (sc.anyBelowMinimum && !body.confirmBelowMinimum) {
+      return { status: 400, json: { code: 'below_minimum', message: 'O preço negociado está abaixo do mínimo.' } };
+    }
+    if ((!body.chargeSetup || body.setupFee !== 10000) && !body.confirmSetupOverride) {
+      return { status: 400, json: { code: 'setup_override_required', message: 'A implantação foi alterada.' } };
+    }
+    const startsAt = `${(body.startsAt || '2026-12-01').slice(0, 10)}T00:00:00Z`;
+    const end = new Date(startsAt);
+    end.setUTCMonth(end.getUTCMonth() + body.lengthMonths);
+    return {
+      ...base,
+      universityId: world.university.id,
+      pricingMode: body.pricingMode,
+      status: 'active',
+      chatOnlyStudents: body.chatOnlyStudents, bothStudents: body.bothStudents, gradingOnlyStudents: body.gradingOnlyStudents,
+      messageLimitPerStudent: sc.messageLimit, messageCapScope: sc.messageLimit ? body.messageCapScope : 'student',
+      correctionsPerStudentPerYear: sc.correctionsPerYear, lengthMonths: body.lengthMonths,
+      startsAt, endsAt: end.toISOString(),
+      priceChatOnly: sc.prices.chatOnly, priceBoth: sc.prices.both, priceGradingOnly: sc.prices.gradingOnly,
+      monthlyTotal: manual.includes('monthlyTotal') ? body.monthlyTotal : sc.monthlyTotal,
+      contractTotal: manual.includes('contractTotal') ? body.contractTotal : sc.contractTotal,
+      setupFee: body.setupFee, chargeSetup: body.chargeSetup,
+      correctionsIncluded: manual.includes('correctionsIncluded') ? body.correctionsIncluded : sc.correctionsIncluded,
+      correctionsTopUps: base.correctionsTopUps ?? 0,
+      manualFields: manual,
+      belowMinimumConfirmed: !!body.confirmBelowMinimum, setupOverrideConfirmed: !!body.confirmSetupOverride,
+      billingNote: body.billingNote ?? null, updatedAt: NOW, endedAt: null, endReason: null,
+      topUps: base.topUps ?? [],
+    };
+  };
+  const syncMode = () => {
+    const active = world.contracts.find((c) => c.status === 'active');
+    world.university.pricingMode = active?.pricingMode ?? 'PerStudentUnlimited';
+    world.university.hasContract = !!active;
+  };
+  // Contract usage (card on Assinatura / detail, dashboard banner): no contract, nothing to warn about by default.
+  api.get('/api/universities/:id/usage', ({ params }) => ({
+    universityId: Number(params[0]), pricingMode: null, contract: null,
+    chat: { month: '2026-12', dailyLimit: 75, messageLimitPerStudent: null, capScope: null, studentsUsing: 0,
+      studentsContracted: null, studentsAtLimit: null, poolSize: null, poolUsed: null, renewsOn: '2027-01-01' },
+    corrections: { limits: { perDay: 3, total: 7 }, maxOpenQuestions: 10, balance: null, runOutDate: null, runsOutAfterEnd: true },
+    alerts: [],
+  }));
+  api.get('/api/universities/:id/contracts', () => world.contracts);
+  api.post('/api/universities/:id/contracts', ({ body }) => {
+    if (world.contracts.some((c) => c.status === 'active')) {
+      return { status: 409, json: { code: 'active_contract_exists', message: 'Já existe um contrato ativo.' } };
+    }
+    const contract: any = contractFrom(body, { id: world.nextId++, createdAt: NOW, topUps: [] });
+    if (contract.status !== 'active') return contract;
+    world.contracts.push(contract);
+    syncMode();
+    return { status: 201, json: contract };
+  });
+  api.put('/api/universities/:id/contracts/:contractId', ({ params, body }) => {
+    const index = world.contracts.findIndex((c) => c.id === Number(params[1]));
+    if (index < 0) return notFound('Contract');
+    const next: any = contractFrom(body, world.contracts[index]);
+    if (next.status !== 'active') return next;
+    world.contracts[index] = next;
+    syncMode();
+    return next;
+  });
+  api.post('/api/universities/:id/contracts/:contractId/end', ({ params, body }) => {
+    const contract = world.contracts.find((c) => c.id === Number(params[1]));
+    if (!contract) return notFound('Contract');
+    Object.assign(contract, { status: 'ended', endedAt: NOW, endReason: body?.reason ?? null });
+    syncMode();
+    return contract;
+  });
+  api.post('/api/universities/:id/contracts/:contractId/top-ups', ({ params, body }) => {
+    const contract = world.contracts.find((c) => c.id === Number(params[1]));
+    if (!contract) return notFound('Contract');
+    const row = { id: world.nextId++, kind: 'corrections', quantity: body.quantity, priceBRL: body.quantity * 0.8, note: body.note ?? null, grantedByUserId: 1, createdAt: NOW };
+    contract.topUps = [row, ...(contract.topUps ?? [])];
+    contract.correctionsTopUps = (contract.correctionsTopUps ?? 0) + body.quantity;
+    return { status: 201, json: row };
+  });
+
   // ---- courses
-  api.get('/api/courses/', ({ query }) => paginate(world.courses, query));
-  api.get('/api/courses', ({ query }) => paginate(world.courses, query));
+  api.get('/api/courses/', ({ query }) => searchPage(world.courses, query));
+  api.get('/api/courses', ({ query }) => searchPage(world.courses, query));
   api.get('/api/courses/:id', ({ params }) => courseDetail(world, Number(params[0])) ?? notFound('Course'));
   api.post('/api/courses/', ({ body }) => {
     const course = { id: world.nextId++, universityId: UNIVERSITY_ID, universityName: 'Uniteste', createdAt: NOW, updatedAt: NOW, modulesCount: 0, professorsCount: 0, studentsCount: 0, deactivatedAt: null, majors: [], ...body };
@@ -430,7 +590,8 @@ export function installWorld(api: MockApi, world: World, user: TestUser): void {
       query.courseId
         ? world.professors.filter((p) => (p.professorCourseIds || []).includes(Number(query.courseId)))
         : world.professors,
-      query,
+      // Like the API: 10 by default, 100 at most, and `limit` is not a parameter.
+      { page: query.page, size: String(Math.min(100, Number(query.size || 10))) },
     );
   api.get('/api/users', usersHandler);
   api.get('/api/users/', usersHandler);

@@ -130,37 +130,120 @@ export type InstitutionType = 'university' | 'corporate';
 /** "feedback" = AI never suggests a grade (required for MEC/CNE); "score" = corporate only. */
 export type GradingMode = 'feedback' | 'score';
 
-export interface GradingQuizUsage {
-  externalCourseId: number;
-  externalQuizId: number;
-  courseName?: string | null;
-  runs: number;
-  reanalysesToday: number;
-  reanalysesTotal: number;
-  dailyLimit: number;
-  totalLimit: number;
-  extraGranted: number;
-  analysedAnswers: number;
-  lastRunAt?: string | null;
-  nextDailySlotAt?: string | null;
+/** Corrections (pricing v3): 1 correction = one student's whole test; per-test attempt limits by mode. */
+export type CorrectionSource = 'moodle' | 'dashboard' | 'provas';
+
+export interface CorrectionLimits {
+  perDay: number;
+  total: number;
 }
 
-export interface GradingExtraAllowance {
-  id: number;
-  externalCourseId: number;
-  externalQuizId: number;
-  extraReanalyses: number;
-  priceBRL: number;
-  note?: string | null;
-  grantedByUserId: number;
-  createdAt?: string | null;
+/** Active Licensed contract with corrections; null otherwise. */
+export interface CorrectionBalance {
+  contractId: number;
+  included: number;
+  topUps: number;
+  used: number;
+  left: number;
 }
 
-export interface GradingLimits {
-  dailyLimit: number;
-  totalLimit: number;
-  quizzes: GradingQuizUsage[];
-  extras: GradingExtraAllowance[];
+export interface CorrectionQuiz {
+  source: CorrectionSource;
+  quizKey: string;
+  courseId: number | null;
+  courseName: string | null;
+  /** Moodle quiz cmid, or "exam:{id}" for Provas. */
+  quizRef: string | null;
+  tests: number;
+  unitsUsed: number;
+  testsAtLimit: number;
+  lastAnalysedAt: string | null;
+}
+
+export interface CorrectionOverview {
+  pricingMode: PricingMode | null;
+  limits: CorrectionLimits;
+  balance: CorrectionBalance | null;
+  quizzes: CorrectionQuiz[];
+}
+
+export interface CorrectionTest {
+  attemptKey: string;
+  student: string | null;
+  analysesToday: number;
+  analysesTotal: number;
+  unitConsumed: boolean;
+  lastAnalysedAt: string | null;
+  availableAt: string | null;
+  atLimit: boolean;
+  resetCount: number;
+  lastResetAt: string | null;
+}
+
+export interface CorrectionTests {
+  pricingMode: PricingMode | null;
+  limits: CorrectionLimits;
+  balance: CorrectionBalance | null;
+  tests: CorrectionTest[];
+}
+
+/** The institution's contract usage (GET api/universities/{id}/usage): counts only, no formula. */
+export type UsageAlertCode =
+  | 'corrections_low'
+  | 'corrections_very_low'
+  | 'corrections_empty'
+  | 'students_over_contract'
+  | 'pool_low'
+  | 'pool_very_low'
+  | 'pool_full';
+
+export interface UniversityUsage {
+  universityId: number;
+  pricingMode: PricingMode | null;
+  contract: {
+    startsAt: string;
+    endsAt: string;
+    lengthMonths: number;
+    chatOnlyStudents: number;
+    bothStudents: number;
+    gradingOnlyStudents: number;
+    priceChatOnly: number;
+    priceBoth: number;
+    priceGradingOnly: number;
+    monthlyTotal: number;
+  } | null;
+  chat: {
+    month: string;
+    dailyLimit: number;
+    messageLimitPerStudent: number | null;
+    capScope: MessageCapScope | null;
+    studentsUsing: number;
+    studentsContracted: number | null;
+    studentsAtLimit: number | null;
+    poolSize: number | null;
+    poolUsed: number | null;
+    renewsOn: string;
+  };
+  corrections: {
+    limits: CorrectionLimits;
+    maxOpenQuestions: number;
+    balance: { total: number; used: number; left: number } | null;
+    runOutDate: string | null;
+    runsOutAfterEnd: boolean;
+  };
+  /** Banner codes, most urgent first. */
+  alerts: UsageAlertCode[];
+}
+
+/** What an upload did with the corrections (POST api/grading-jobs). */
+export interface CorrectionRunSummary {
+  testsAnalysed: number;
+  newCorrections: number;
+  regrades: number;
+  answersOverQuestionLimit: number;
+  maxOpenQuestions: number;
+  balanceLeft: number | null;
+  skipped: Array<{ attempt: string; student: string; reason: string; availableAt: string | null }>;
 }
 
 /**
@@ -241,6 +324,9 @@ export interface University {
   /** Professors may create their own disciplines (institution setting). */
   allowProfessorCourseCreation?: boolean;
   dailyChatMessageLimit?: number;
+  /** Pricing mode of the active contract ("PerStudentUnlimited" also when there is none). */
+  pricingMode?: PricingMode;
+  hasContract?: boolean;
   // Grading assistant mode (read-only here; changed via the grading-mode endpoint, super_admin).
   institutionType?: InstitutionType;
   gradingMode?: GradingMode;
@@ -284,6 +370,7 @@ export interface UniversityCreate {
   isEnterprise?: boolean;
   hasAssignments?: boolean;
   hasAIQuizzes?: boolean;
+  hasExams?: boolean;
   hasTutorChat?: boolean;
   dailyChatMessageLimit?: number;
   maxCourses?: number | null;
@@ -458,6 +545,8 @@ export interface GradingJob {
   createdByName?: string;
   createdAt: string;
   updatedAt?: string;
+  /** Only on create: what the upload did with the corrections (pricing v3). */
+  corrections?: CorrectionRunSummary | null;
 }
 
 // Quiz Upload Jobs
@@ -2280,6 +2369,8 @@ export interface ExamAttemptReview {
   approvedByName: string | null;
   releasedAt: string | null;
   releasedByName: string | null;
+  /** "Corrigir prova" requests used since the last super admin reset. */
+  assistantRequestsUsed: number;
   reviewedCount: number;
   questionCount: number;
   /** Sum of the points given so far. */
@@ -2337,6 +2428,20 @@ export interface ExamAppeal {
 }
 
 /** Python `POST …/ai-draft` response. */
+/** Python "Corrigir prova": the assistant drafted the whole test (1 correction, up to 3 requests). */
+export interface ExamAiCorrectionResponse {
+  requests_used: number;
+  requests_left: number;
+  max_open_questions: number;
+  over_question_limit: number;
+  failed: number;
+  answers: Array<{
+    question_id: number;
+    status: 'drafted' | 'failed' | 'reviewed' | 'blank' | 'over_limit';
+    read_required?: boolean;
+  }>;
+}
+
 export interface ExamAiDraftResponse {
   ai_draft: ExamAiDraft;
   ai_draft_at: string;
@@ -2576,4 +2681,225 @@ export interface CourseAssistant {
   courseId: number;
   instructions: string | null;
   modules: CourseAssistantModule[];
+}
+
+// ---------------------------------------------------------------------------
+// Pricing v3 (Calculadora, contracts). Every number comes from TutoriaApi's
+// pricing engine; the dashboard never computes a price.
+// ---------------------------------------------------------------------------
+
+export type PricingMode = 'PerStudentUnlimited' | 'Licensed';
+export type StudentType = 'chatOnly' | 'both' | 'gradingOnly';
+export type MessageCapScope = 'student' | 'institution';
+
+export interface StudentCounts {
+  chatOnly: number;
+  both: number;
+  gradingOnly: number;
+}
+
+export interface TypePrices {
+  chatOnly: number;
+  both: number;
+  gradingOnly: number;
+}
+
+export interface NegotiatedPrices {
+  chatOnly?: number | null;
+  both?: number | null;
+  gradingOnly?: number | null;
+}
+
+export interface PricingTypeLine {
+  type: StudentType;
+  students: number;
+  pricePerStudent: number;
+  monthlyTotal: number;
+  /** Super admin "Visão interna" only (null in the default view). */
+  minimum: number | null;
+  belowMinimum: boolean;
+  negotiated: boolean;
+}
+
+export interface PaymentRow {
+  month: number;
+  setup: number;
+  monthly: number;
+  total: number;
+}
+
+export interface LicensedBlocks {
+  platform: number;
+  chat: number;
+  grading: number;
+  platformFloor: number;
+}
+
+export interface PricingBreakEven {
+  type: StudentType;
+  /** null = never cheaper. */
+  students: number | null;
+}
+
+export interface PricingScenario {
+  key: string;
+  mode: PricingMode;
+  messageLimit: number | null;
+  correctionsPerYear: number | null;
+  lengthMonths: number;
+  students: StudentCounts;
+  prices: TypePrices;
+  lines: PricingTypeLine[];
+  monthlyTotal: number;
+  contractTotal: number;
+  setupFee: number;
+  chargeSetup: boolean;
+  totalWithSetup: number;
+  averagePerStudent: number;
+  correctionsIncluded: number | null;
+  schedule: PaymentRow[];
+  savingPerMonth: number | null;
+  isCheapest: boolean;
+  anyBelowMinimum: boolean;
+  blocks: LicensedBlocks | null;
+  minimums: TypePrices | null;
+  breakEvens: PricingBreakEven[];
+}
+
+export interface SimulationResult {
+  pricingVersion: string;
+  perStudent: PricingScenario;
+  licensed: PricingScenario[];
+  messageAxis: number[];
+  correctionAxis: number[];
+  cheapestKey: string;
+}
+
+export interface SimulateRequest {
+  chatOnlyStudents: number;
+  bothStudents: number;
+  gradingOnlyStudents: number;
+  lengthMonths: number;
+  setupFee: number;
+  chargeSetup: boolean;
+  /** Negotiated prices by scenario key. */
+  negotiated?: Record<string, NegotiatedPrices>;
+}
+
+export interface PricingCatalog {
+  version: string;
+  platformMonthly: number;
+  platformFloorMonthly: number;
+  pricePerExpectedMessage: number;
+  pricePerCorrection: number;
+  setupFee: number;
+  messageOptions: { limit: number; expectedMessages: number; block: number }[];
+  correctionOptions: { perYear: number; block: number }[];
+  lengthOptions: number[];
+  perStudentPrices: TypePrices;
+  perStudentMinimums: TypePrices;
+  licensedCorrectionLimits: CorrectionLimits;
+  perStudentCorrectionLimits: CorrectionLimits;
+  maxOpenQuestionsPerTest: number;
+  sliderSteps: { from: number; to: number; step: number }[];
+}
+
+export interface PricingSimulationSummary {
+  id: number;
+  number: number;
+  institutionName: string;
+  universityId: number | null;
+  pricingVersion: string;
+  createdByName: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface PricingSimulation extends PricingSimulationSummary {
+  input: SimulateRequest;
+  results: SimulationResult | null;
+  selectedScenarios: string[];
+}
+
+export interface SaveSimulationRequest {
+  institutionName?: string | null;
+  universityId?: number | null;
+  input: SimulateRequest;
+  selectedScenarios: string[];
+}
+
+export type ContractManualField =
+  | 'priceChatOnly'
+  | 'priceBoth'
+  | 'priceGradingOnly'
+  | 'monthlyTotal'
+  | 'contractTotal'
+  | 'correctionsIncluded';
+
+export interface ContractRequest {
+  pricingMode: PricingMode;
+  chatOnlyStudents: number;
+  bothStudents: number;
+  gradingOnlyStudents: number;
+  messageLimitPerStudent: number | null;
+  messageCapScope: MessageCapScope;
+  correctionsPerStudentPerYear: number | null;
+  lengthMonths: number;
+  startsAt?: string | null;
+  setupFee: number;
+  chargeSetup: boolean;
+  priceChatOnly?: number | null;
+  priceBoth?: number | null;
+  priceGradingOnly?: number | null;
+  monthlyTotal?: number | null;
+  contractTotal?: number | null;
+  correctionsIncluded?: number | null;
+  manualFields: ContractManualField[];
+  confirmBelowMinimum: boolean;
+  confirmSetupOverride: boolean;
+  billingNote?: string | null;
+}
+
+export interface ContractTopUp {
+  id: number;
+  kind: string;
+  quantity: number;
+  priceBRL: number;
+  note: string | null;
+  grantedByUserId: number;
+  createdAt: string | null;
+}
+
+export interface UniversityContract {
+  id: number;
+  universityId: number;
+  pricingMode: PricingMode;
+  status: 'active' | 'ended';
+  chatOnlyStudents: number;
+  bothStudents: number;
+  gradingOnlyStudents: number;
+  messageLimitPerStudent: number | null;
+  messageCapScope: MessageCapScope;
+  correctionsPerStudentPerYear: number | null;
+  lengthMonths: number;
+  startsAt: string;
+  endsAt: string;
+  priceChatOnly: number;
+  priceBoth: number;
+  priceGradingOnly: number;
+  monthlyTotal: number;
+  contractTotal: number;
+  setupFee: number;
+  chargeSetup: boolean;
+  correctionsIncluded: number | null;
+  correctionsTopUps: number;
+  manualFields: ContractManualField[];
+  belowMinimumConfirmed: boolean;
+  setupOverrideConfirmed: boolean;
+  billingNote: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  endedAt: string | null;
+  endReason: string | null;
+  topUps: ContractTopUp[];
 }

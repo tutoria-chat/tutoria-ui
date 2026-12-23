@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,8 @@ interface ComboboxProps {
   searchPlaceholder?: string;
   emptyMessage?: string;
   disabled?: boolean;
+  /** Picking the current option again keeps it (default: it clears the value). */
+  required?: boolean;
   className?: string;
   /** Associates a <label htmlFor> with the trigger. */
   id?: string;
@@ -42,21 +45,24 @@ export function Combobox({
   options,
   value,
   onValueChange,
-  placeholder = 'Select option...',
-  searchPlaceholder = 'Search...',
-  emptyMessage = 'No option found.',
+  placeholder,
+  searchPlaceholder,
+  emptyMessage,
   disabled = false,
+  required = false,
   className,
   id,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledby,
 }: ComboboxProps) {
+  const t = useTranslations('common.asyncCombobox');
   const [open, setOpen] = React.useState(false);
 
   const selectedOption = options.find((option) => option.value === value);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    // modal: inside a Dialog, the dialog's scroll lock would otherwise swallow the wheel over this list.
+    <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           id={id}
@@ -68,15 +74,15 @@ export function Combobox({
           className={cn('w-full justify-between', className)}
           disabled={disabled}
         >
-          <span className="min-w-0 truncate" title={selectedOption?.label}>{selectedOption ? selectedOption.label : placeholder}</span>
+          <span className="min-w-0 truncate" title={selectedOption?.label}>{selectedOption ? selectedOption.label : placeholder ?? t('placeholder')}</span>
           <ChevronsUpDown aria-hidden="true" className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) min-w-48 max-w-(--radix-popover-content-available-width) p-0" align="start">
         <Command>
-          <CommandInput placeholder={searchPlaceholder} />
+          <CommandInput placeholder={searchPlaceholder ?? t('search')} />
           <CommandList>
-            <CommandEmpty>{emptyMessage}</CommandEmpty>
+            <CommandEmpty>{emptyMessage ?? t('empty')}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
@@ -84,7 +90,8 @@ export function Combobox({
                   value={option.value}
                   keywords={[option.label]}
                   onSelect={(currentValue) => {
-                    onValueChange(currentValue === value ? '' : currentValue);
+                    if (currentValue !== value) onValueChange(currentValue);
+                    else if (!required) onValueChange('');
                     setOpen(false);
                   }}
                 >

@@ -14,7 +14,8 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/components/auth/auth-provider';
-import type { UserRole, University, BulkInviteResult } from '@/lib/types';
+import { UniversityCombobox } from '@/components/universities/university-combobox';
+import type { UserRole, BulkInviteResult } from '@/lib/types';
 
 export default function CreateUserPage() {
   const t = useTranslations('users.create');
@@ -28,32 +29,28 @@ export default function CreateUserPage() {
   const [userType, setUserType] = useState<string>('');
   const [universityId, setUniversityId] = useState<string>('');
   const [languagePreference, setLanguagePreference] = useState('pt-br');
-  const [universities, setUniversities] = useState<University[]>([]);
+  // Kept here: the picker unmounts when the role changes, and it only knows the label of what it loaded.
+  const [universityName, setUniversityName] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<BulkInviteResult | null>(null);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const emailInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    fetchUniversities();
-  }, []);
-
   // Pre-select university for non-super-admin users
   useEffect(() => {
     if (currentUser?.universityId) {
-      setUniversityId(currentUser.universityId.toString());
+      const id = currentUser.universityId;
+      setUniversityId(id.toString());
+      const known = currentUser.universities?.find((u) => u.id === id)?.name;
+      if (known) {
+        setUniversityName(known);
+      } else {
+        apiClient.getUniversity(id)
+          .then((u) => setUniversityName((current) => current ?? u.name))
+          .catch(() => { /* only the label is missing; the id is still sent */ });
+      }
     }
-  }, [currentUser?.universityId]);
-
-  const fetchUniversities = async () => {
-    try {
-      const response = await apiClient.get<{ items: University[]; total: number } | University[]>('/api/universities?size=100');
-      const items = Array.isArray(response) ? response : (response?.items ?? []);
-      setUniversities(items);
-    } catch (error) {
-      console.error('Failed to fetch universities:', error);
-    }
-  };
+  }, [currentUser?.universityId, currentUser?.universities]);
 
   const isUniversityScopedRole = (role: string) => {
     if (!role) return false;
@@ -240,27 +237,21 @@ export default function CreateUserPage() {
             {isUniversityScopedRole(userType) && (
               <div className="space-y-2">
                 <Label htmlFor="universityId">{t('fields.university.label')} *</Label>
-                <Select
+                <UniversityCombobox
+                  id="universityId"
+                  required
                   value={universityId}
-                  onValueChange={(value) => {
+                  selectedLabel={universityName}
+                  onValueChange={(value, option) => {
                     setUniversityId(value);
+                    setUniversityName(option?.label);
                     if (errors.universityId) {
                       setErrors(prev => ({ ...prev, universityId: '' }));
                     }
                   }}
                   disabled={!isSuperAdmin && !!currentUser?.universityId}
-                >
-                  <SelectTrigger id="universityId">
-                    <SelectValue placeholder={t('fields.university.placeholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {universities.map((university) => (
-                      <SelectItem key={university.id} value={university.id.toString()}>
-                        {university.name} ({university.code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder={t('fields.university.placeholder')}
+                />
                 {errors.universityId && <p className="text-sm text-destructive">{errors.universityId}</p>}
               </div>
             )}
@@ -321,9 +312,9 @@ export default function CreateUserPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pt-br">Portugues (Brasil)</SelectItem>
+                  <SelectItem value="pt-br">Português (Brasil)</SelectItem>
                   <SelectItem value="en">English</SelectItem>
-                  <SelectItem value="es">Espanol</SelectItem>
+                  <SelectItem value="es">Español</SelectItem>
                 </SelectContent>
               </Select>
             </div>

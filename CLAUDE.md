@@ -41,6 +41,35 @@ Navigation follows the person's job, not the feature list (plan: `tutoria-guides
 - Naming: "Alunos" (never "Estudantes") and "Tarefas" for assignments in pt-BR; keep the three locales in step.
 - `e2e/accessibility.spec.ts` runs axe (WCAG 2.2 AA tags) on the main pages and fails on serious/critical issues.
 
+## Pricing v3: Calculadora and "Contrato e preço" (super admin)
+
+- `/admin/calculator` (`components/pricing/calculator.tsx`, sidebar "Calculadora", super_admin only) and the
+  `?section=contract` tab of `/universities/[id]/edit` (`contract-section.tsx`) share the same pieces: `PricingInputs`
+  (three student counts with the stepped `StudentCountInput`: 100–1.000 by 50, 1.000–10.000 by 250, 10.000–50.000 by
+  1.000; prazo; implantação + "Cobrar implantação"), `useSimulation` (POST `api/pricing/simulate`, 250 ms debounce) and
+  `ScenarioDetail`. **The dashboard never computes a price**: every value comes from TutoriaApi's engine; negotiated
+  prices go to the server and come back with totals. Labels: "Por aluno, sem limite" / "Licenciado" (`pricing.modes`).
+- The default view never asks for internals; "Visão interna" refetches with `includeInternal=true` (blocks, minimums,
+  break-even). Never AI costs. Use it only off-screen from the customer.
+- "Exportar PDF" (`lib/pricing-pdf.ts`, jspdf + autotable, logo `public/brand/tutoria-logo.png`) saves the simulation
+  first (the PDF needs its number). It prints only customer values; `e2e/pricing.spec.ts` reads the PDF text and fails
+  on blocks, 4.990, minimums, break-even, percentages, vendors, costs or any e-mail but servico@tutoria40.com.br.
+- "Usar no contrato" passes the chosen option through sessionStorage `tutoria_contract_prefill`. Contract derived fields
+  follow the engine until edited by hand (manual lock, "Voltar ao automático", "Recalcular tudo"); 400 `below_minimum`
+  / `setup_override_required` open a confirm dialog and resend with the confirmation (the API audits it).
+- Contract start/end are calendar days stored at midnight UTC: format them with `timeZone: 'UTC'`; timestamps stay local.
+- e2e: `e2e/support/pricing-engine.ts` is a TEST-ONLY copy of the formula so the mocked API answers like the real one.
+- Corrections (1 = one student's whole test): `?section=grading` shows `components/universities/corrections-card.tsx`
+  (limits of the mode, Licensed balance, tests per quiz, "Zerar" with a reason → `api/universities/{id}/corrections/reset`).
+  Provas review: "Corrigir prova" (`review-correct-test.tsx`, Python `ai-correction`, up to 3 per test, count = the API's `assistantRequestsUsed`) drafts the whole
+  test; each suggestion shows only after this reviewer's "Li a resposta inteira" (the API hides it). The PDF prints each
+  option's attempt limits from the catalog (`licensedCorrectionLimits` / `perStudentCorrectionLimits`).
+- Usage (phase 5): `components/pricing/usage-card.tsx` ("Uso do contrato", `GET api/universities/{id}/usage`) on
+  Assinatura (staff with subscription:manage) and on the university detail `?section=institution` (super admin); counts
+  only ("X de Y"), never percentages or the formula. `components/layout/usage-banner.tsx` (in the dashboard layout, staff
+  with subscription:manage, not super admins) shows the most urgent `alerts` code; "Fechar" hides that code for 24 h
+  (localStorage `tutoria_usage_banner_dismissed`). `e2e/support/world.ts` answers usage with no contract and no alerts.
+
 ## Architecture Overview
 
 This is a Next.js 15 application with App Router using TypeScript and Tailwind CSS. The project follows modern React patterns with shadcn/ui components.
@@ -64,6 +93,16 @@ This is a Next.js 15 application with App Router using TypeScript and Tailwind C
 - Components follow Radix UI + class-variance-authority pattern
 - Utility-first CSS with Tailwind and custom utility functions
 - Path aliases configured: `@/` maps to project root
+
+### Pickers
+Anything that lists records (institutions, disciplines, modules, people) is a searchable combobox, never a plain
+`Select`/`<select>`; those are for short fixed lists (role, language, status). `e2e/pickers.spec.ts` fails otherwise.
+- `UniversityCombobox` and `CourseCombobox` search on the server. The API caps every page at 100 (and ignores `limit`),
+  so a list loaded once and filtered in the browser misses records. Keep the picked label in state (`selectedLabel`).
+- `Combobox` is for lists already complete in memory (a discipline's modules); `getCoursesByUniversity` and
+  `getEveryProfessor` read every page for the multi-selects and for tables that filter in the browser (Equipe).
+- Picking the current option again clears it unless `required` or `clearOptionLabel` is set: set one of them whenever
+  empty means something wider ("whole institution").
 
 ### Loading States
 **IMPORTANT**: Always use the custom `LoadingSpinner` component for loading states in pages.

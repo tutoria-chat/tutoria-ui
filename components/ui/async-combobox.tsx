@@ -47,6 +47,8 @@ export interface AsyncComboboxProps<T = unknown> {
   errorMessage?: string;
   /** When set, a first item with this label clears the value (e.g. "All institutions"). */
   clearOptionLabel?: string;
+  /** Picking the current option again keeps it (default: it clears the value). Always so with clearOptionLabel. */
+  required?: boolean;
   /** Rendered before the label on the trigger. */
   icon?: React.ReactNode;
   disabled?: boolean;
@@ -80,6 +82,7 @@ export function AsyncCombobox<T = unknown>({
   loadMoreLabel,
   errorMessage,
   clearOptionLabel,
+  required = false,
   icon,
   disabled = false,
   className,
@@ -161,7 +164,7 @@ export function AsyncCombobox<T = unknown>({
 
   const select = (option: AsyncComboboxOption<T>) => {
     if (option.value === value) {
-      onValueChange('', undefined);
+      if (!required && !clearOptionLabel) onValueChange('', undefined);
     } else {
       setPicked(option);
       onValueChange(option.value, option);
@@ -178,7 +181,8 @@ export function AsyncCombobox<T = unknown>({
   const initialLoading = loading && items.length === 0;
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
+    // modal: inside a Dialog, the dialog's scroll lock would otherwise swallow the wheel over this list.
+    <Popover modal open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           id={id}

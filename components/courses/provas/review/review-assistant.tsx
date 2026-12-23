@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * "Ajuda do assistente" for one open answer. A suggestion only: it never ticks
- * "Conferida"; the professor may copy the feedback into the comment box. Max 3
- * drafts per answer (server-enforced). The python API answers 409
- * already_reviewed for an answer already ticked "Conferida".
+ * The assistant's suggestion for one open answer. A suggestion only: it never ticks
+ * "Conferida"; the professor may copy the feedback into the comment box. Drafts are
+ * made for the whole test at once ("Corrigir prova", ReviewCorrectTest: 1 correction
+ * per test, up to 3 requests), never one answer at a time.
  *
  * Read gate (education institution, any grading mode, CNE/CP 1/2026): locked
  * until THIS reviewer ticks "Li a resposta inteira" (avoids anchoring; both APIs
@@ -16,19 +16,13 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Loader2, Lock, MessageSquarePlus, RefreshCw, Sparkles, ArrowDownToLine, X } from 'lucide-react';
+import { Check, Lock, MessageSquarePlus, Sparkles, ArrowDownToLine, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ApiError, apiClient } from '@/lib/api';
 import type { ExamAiDraft } from '@/lib/types';
 import { formatPoints } from '../exam-utils';
-import { apiMessage } from './review-window';
 
 interface ReviewAssistantProps {
-  examId: number;
-  attemptId: number;
-  questionId: number;
   initialDraft: ExamAiDraft | null;
-  initialLeft: number;
   /** Approved attempt: show an existing draft, no actions. */
   readOnly: boolean;
   onUseFeedback: (feedback: string) => void;
@@ -49,11 +43,7 @@ interface ReviewAssistantProps {
 }
 
 export function ReviewAssistant({
-  examId,
-  attemptId,
-  questionId,
   initialDraft,
-  initialLeft,
   readOnly,
   onUseFeedback,
   guarded = false,
@@ -66,18 +56,11 @@ export function ReviewAssistant({
 }: ReviewAssistantProps) {
   const t = useTranslations('provas.review.assistant');
   const [draft, setDraft] = useState<ExamAiDraft | null>(initialDraft);
-  const [left, setLeft] = useState(initialLeft);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   // The review payload has no draft until this reviewer read the answer; the read PUT
   // returns it (e.g. one another professor asked for), so pick it up when it arrives.
   useEffect(() => {
-    if (initialDraft) setDraft((current) => current ?? initialDraft);
+    if (initialDraft) setDraft(initialDraft);
   }, [initialDraft]);
-  useEffect(() => {
-    setLeft(initialLeft);
-  }, [initialLeft]);
 
   // Guarded score: once this reviewer read the answer and a suggestion is on screen, hand it to the card so
   // it can fill EMPTY points. "Conferida" stays the professor's tick, answer by answer.
@@ -90,49 +73,22 @@ export function ReviewAssistant({
     onSuggestionShown(visiblePoints);
   }, [guarded, readRequired, answerRead, readOnly, draft, visiblePoints, onSuggestionShown]);
 
-  const ask = async (regenerate: boolean) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiClient.requestExamAiDraft(examId, attemptId, questionId, regenerate);
-      setDraft(res.ai_draft);
-      setLeft(res.ai_drafts_left);
-    } catch (err) {
-      console.error('AI draft failed:', err);
-      if (err instanceof ApiError && err.code === 'ai_draft_limit') setLeft(0);
-      const alreadyReviewed = err instanceof ApiError && err.code === 'already_reviewed';
-      setError(apiMessage(err, alreadyReviewed ? t('alreadyReviewed') : t('error')));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   if (readOnly && !draft) return null;
 
   // Read gate: nothing of the suggestion before this reviewer read the whole answer.
   if (readRequired && !answerRead) {
     if (readOnly) return null;
     return (
-      <div className="space-y-1">
-        <Button type="button" variant="outline" size="sm" disabled>
-          <Lock className="mr-1.5 h-4 w-4" />
-          {t('button')}
-        </Button>
-        <p className="text-xs text-muted-foreground">{t('readFirst')}</p>
-      </div>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Lock className="h-3.5 w-3.5" />
+        {t('readFirst')}
+      </p>
     );
   }
 
   if (!draft) {
-    return (
-      <div className="space-y-1.5">
-        <Button type="button" variant="outline" size="sm" onClick={() => void ask(false)} disabled={loading}>
-          {loading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1.5 h-4 w-4" />}
-          {loading ? t('loading') : t('button')}
-        </Button>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-      </div>
-    );
+    if (readOnly) return null;
+    return <p className="text-xs text-muted-foreground">{t('noDraft')}</p>;
   }
 
   const verdict = draft.suggested_verdict;
@@ -145,19 +101,6 @@ export function ReviewAssistant({
           <Sparkles className="h-3.5 w-3.5" />
           {t('label')}
         </p>
-        {!readOnly && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={() => void ask(true)}
-            disabled={loading || left <= 0}
-          >
-            {loading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
-            {loading ? t('loading') : t('regenerate', { count: Math.max(0, left) })}
-          </Button>
-        )}
       </div>
 
       <div className="space-y-2.5">
@@ -254,7 +197,6 @@ export function ReviewAssistant({
           </div>
         )}
       </div>
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
     </div>
   );
 }

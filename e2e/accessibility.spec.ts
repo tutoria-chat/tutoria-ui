@@ -23,6 +23,8 @@ const PAGES: Array<[StaffRole, string]> = [
   ['super_admin', '/models'],
   ['super_admin', '/universities/9/edit'],
   ['super_admin', '/universities/9/edit?section=plan'],
+  ['super_admin', '/universities/9/edit?section=contract'],
+  ['super_admin', '/admin/calculator'],
 ];
 
 for (const [role, path] of PAGES) {
@@ -58,4 +60,19 @@ test('professor ultrawide course workspace (outline, editor and live test)', asy
     .analyze();
   const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(blocking.map((v) => `${v.impact} ${v.id}: ${v.help}`), 'serious or critical accessibility violations').toEqual([]);
+});
+
+test('super admin Calculadora with every Licensed option on screen', async ({ page, as }) => {
+  await as('super_admin');
+  await page.goto('/admin/calculator');
+  await page.getByRole('spinbutton', { name: 'Só Central de apoio', exact: true }).fill('7400');
+  await page.getByRole('spinbutton', { name: 'Central de apoio e correção', exact: true }).fill('600');
+  await expect(page.getByRole('table', { name: /Licenciado: valor por mês/ }).getByText('R$ 15.600,00')).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .exclude('nextjs-portal')
+    .analyze();
+  const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(blocking.map((v) => `${v.impact} ${v.id}: ${v.help} — ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`),
+    'serious or critical accessibility violations').toEqual([]);
 });
